@@ -3,7 +3,7 @@ import type {
   CwSecondaryTabItem,
   CwSecondaryTabsProps,
 } from './types'
-import { secondaryTabsBase } from './styles'
+import { resolveSecondaryTabsStyles } from './styles'
 import { defaultTexts } from './texts'
 
 const ROOT_SCROLL_CLASS =
@@ -14,6 +14,7 @@ export function CwSecondaryTabs({
   tabs,
   equalWidth = false,
   variant = 'default',
+  appearance = 'default',
   texts: textsProp,
   tabSlot,
   onActiveTabChange,
@@ -21,7 +22,7 @@ export function CwSecondaryTabs({
   className,
   ...rest
 }: CwSecondaryTabsProps) {
-  const styles = secondaryTabsBase
+  const styles = resolveSecondaryTabsStyles(appearance)
   const texts = useMemo(
     () => ({ ...defaultTexts, ...(textsProp ?? {}) }),
     [textsProp],
@@ -88,6 +89,7 @@ export function CwSecondaryTabs({
                 className={[
                   styles.tabText,
                   variant === 'stats' ? styles.tabTextStats : '',
+                  active ? styles.tabTextActive : '',
                 ]
                   .filter(Boolean)
                   .join(' ')}

@@ -11,6 +11,9 @@ export interface CwSecondaryTabItem {
   count?: number
 }
 
+/** 场景外观：default 灰色填充；outline 描边 + 选中浅蓝填充 */
+export type CwSecondaryTabsAppearance = 'default' | 'outline'
+
 export interface CwSecondaryTabsStyles {
   root: string
   rootEqualWidth: string
@@ -21,6 +24,7 @@ export interface CwSecondaryTabsStyles {
   tabActive: string
   tabDisabled: string
   tabText: string
+  tabTextActive: string
   tabTextStats: string
 }
 
@@ -43,6 +47,8 @@ export interface CwSecondaryTabsProps
   equalWidth?: boolean
   /** 外观变体：default 默认灰色底；stats 白色底、小字号 */
   variant?: 'default' | 'stats'
+  /** 场景外观：default 灰色填充；outline 描边 + 选中浅蓝填充 */
+  appearance?: CwSecondaryTabsAppearance
   texts?: Partial<CwSecondaryTabsTexts>
   /** 具名作用域插槽 `tab` */
   tabSlot?: ReactNode | ((scope: CwSecondaryTabsTabScope) => ReactNode)

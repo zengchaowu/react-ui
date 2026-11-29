@@ -13,5 +13,26 @@ export const secondaryTabsBase: CwSecondaryTabsStyles = {
   tabDisabled: 'cursor-not-allowed opacity-60',
   tabText:
     'text-sm leading-5 text-center whitespace-nowrap text-[var(--text-color-primary)]',
+  tabTextActive: '',
   tabTextStats: 'text-xs leading-4',
+}
+
+/** outline 外观：描边 + 选中实心品牌蓝填充、白字；tab 完整替换默认底色/边框 */
+export const secondaryTabsOutline: Pick<
+  CwSecondaryTabsStyles,
+  'tab' | 'tabActive' | 'tabTextActive'
+> = {
+  tab:
+    'rounded-lg py-1.5 px-4 flex items-center justify-center cursor-pointer box-border border border-solid border-[var(--border-color)] bg-transparent outline-none transition-colors select-none',
+  tabActive:
+    '!border-[var(--brand-color-6)] !bg-[var(--brand-color-6)] font-semibold',
+  tabTextActive: 'text-[var(--button-primary-onbrand-fg)]',
+}
+
+/** 按 appearance 合成最终样式（只覆盖与默认外观不同的键） */
+export function resolveSecondaryTabsStyles(
+  appearance: 'default' | 'outline' = 'default',
+): CwSecondaryTabsStyles {
+  if (appearance !== 'outline') return secondaryTabsBase
+  return { ...secondaryTabsBase, ...secondaryTabsOutline }
 }
