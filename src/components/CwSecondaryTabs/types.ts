@@ -16,8 +16,8 @@ export type CwSecondaryTabsAppearance = 'default' | 'outline'
 
 export interface CwSecondaryTabsStyles {
   root: string
-  rootEqualWidth: string
-  rootStats: string
+  strip: string
+  stripEqualWidth: string
   tab: string
   tabEqualWidth: string
   tabStats: string

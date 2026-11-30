@@ -1,9 +1,10 @@
 import type { CwSecondaryTabsStyles } from './types'
 
 export const secondaryTabsBase: CwSecondaryTabsStyles = {
-  root: 'cw-secondary-tabs flex items-center gap-2 py-2 px-3 w-full box-border bg-transparent',
-  rootEqualWidth: 'flex-wrap',
-  rootStats: '',
+  // 根是 CwDiv（自带统一滚动条），tab 排在内部条带里，溢出时由 CwDiv 横向滚动
+  root: 'cw-secondary-tabs w-full box-border bg-transparent px-3 py-2',
+  strip: 'flex w-max min-w-full items-center gap-2',
+  stripEqualWidth: 'flex w-full flex-wrap items-center gap-2',
   tab:
     'border-none rounded-lg py-1.5 px-4 flex items-center justify-center cursor-pointer box-border bg-[var(--bg-color-secondarycontainer)] outline-none transition-colors select-none',
   tabEqualWidth: 'flex-1 min-w-0 flex-[1_0_0]',
