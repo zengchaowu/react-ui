@@ -26,7 +26,7 @@ export const secondaryTabsOutline: Pick<
     'rounded-lg py-1.5 px-4 flex items-center justify-center cursor-pointer box-border border border-solid border-[var(--border-color)] bg-transparent outline-none transition-colors select-none',
   tabActive:
     '!border-[var(--brand-color-6)] !bg-[var(--brand-color-6)] font-semibold',
-  tabTextActive: 'text-[var(--button-primary-onbrand-fg)]',
+  tabTextActive: '!text-[var(--button-primary-onbrand-fg)]',
 }
 
 /** 按 appearance 合成最终样式（只覆盖与默认外观不同的键） */
