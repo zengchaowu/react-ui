@@ -14,6 +14,7 @@ import type { CwSegmentProps } from './types'
 import type { CwSegmentOption } from '@zengchaowu/ui-shared/components/CwSegment/types'
 import { resolveSegmentStyles } from '@zengchaowu/ui-shared/components/CwSegment/styles'
 import { CwIcon } from '../CwIcon'
+import { CwTooltip } from '../CwTooltip'
 
 const EMPTY_SLIDER_STYLE: CSSProperties = {
   width: '0px',
@@ -173,7 +174,6 @@ export function CwSegment({
             aria-selected={isActive}
             aria-disabled={isDisabled}
             aria-label={!opt.label && opt.title ? opt.title : undefined}
-            title={opt.title}
             className={[
               styles.item,
               opt.label ? sizeHeightClass : iconOnlySizeClass,
@@ -195,6 +195,16 @@ export function CwSegment({
               </span>
             ) : null}
             {opt.label ? <span>{opt.label}</span> : null}
+            {/* 纯图标项：触发器铺满按钮区域，tooltip 在下方展示说明，不影响分段器布局 */}
+            {!opt.label && opt.title ? (
+              <CwTooltip
+                content={opt.title}
+                placement="bottom"
+                appearance="inline"
+                className="absolute inset-0"
+                triggerSlot={<span className="block h-full w-full" />}
+              />
+            ) : null}
           </div>
         )
       })}
