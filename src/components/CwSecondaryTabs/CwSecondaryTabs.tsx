@@ -1,4 +1,4 @@
-import { useMemo, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import type {
   CwSecondaryTabItem,
   CwSecondaryTabsProps,
@@ -7,7 +7,7 @@ import { resolveSecondaryTabsStyles } from './styles'
 import { defaultTexts } from './texts'
 
 const ROOT_SCROLL_CLASS =
-  'flex-nowrap overflow-x-auto overflow-y-hidden [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]'
+  'flex-nowrap overflow-x-auto overflow-y-hidden [scrollbar-width:thin] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[color-mix(in_srgb,var(--text-color-primary)_18%,transparent)]'
 
 export function CwSecondaryTabs({
   activeTab,
@@ -27,6 +27,28 @@ export function CwSecondaryTabs({
     () => ({ ...defaultTexts, ...(textsProp ?? {}) }),
     [textsProp],
   )
+
+  const rootRef = useRef<HTMLDivElement | null>(null)
+  const tabRefs = useRef(new Map<string | number, HTMLDivElement>())
+  /** 首次定位不做动画，后续切换用平滑滚动 */
+  const centeredOnce = useRef(false)
+
+  /** 选中项自动居中：只在横向溢出时滚动，避免无溢出时整页跳动 */
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root || root.scrollWidth <= root.clientWidth) return
+    const el = tabRefs.current.get(activeTab)
+    if (!el) return
+    const rootRect = root.getBoundingClientRect()
+    const elRect = el.getBoundingClientRect()
+    const delta =
+      elRect.left - rootRect.left - (rootRect.width - elRect.width) / 2
+    root.scrollTo({
+      left: root.scrollLeft + delta,
+      behavior: centeredOnce.current ? 'smooth' : 'auto',
+    })
+    centeredOnce.current = true
+  }, [activeTab, tabs])
 
   function handleClick(tab: CwSecondaryTabItem) {
     if (tab.disabled) return
@@ -48,6 +70,7 @@ export function CwSecondaryTabs({
   return (
     <div
       {...rest}
+      ref={rootRef}
       className={[
         styles.root,
         equalWidth ? styles.rootEqualWidth : ROOT_SCROLL_CLASS,
@@ -64,6 +87,10 @@ export function CwSecondaryTabs({
         return (
           <div
             key={tab.value}
+            ref={(el) => {
+              if (el) tabRefs.current.set(tab.value, el)
+              else tabRefs.current.delete(tab.value)
+            }}
             role="tab"
             tabIndex={tab.disabled ? -1 : 0}
             className={[
