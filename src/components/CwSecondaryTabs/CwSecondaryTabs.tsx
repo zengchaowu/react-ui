@@ -47,7 +47,8 @@ export function CwSecondaryTabs({
     const elRect = el.getBoundingClientRect()
     const delta =
       elRect.left - viewportRect.left - (viewportRect.width - elRect.width) / 2
-    viewport.scrollTo({
+    // 走 CwDiv 的 scrollTo：程序滚动不点亮滚动条
+    scrollRef.current?.scrollTo({
       left: viewport.scrollLeft + delta,
       behavior: centeredOnce.current ? 'smooth' : 'auto',
     })

@@ -12,6 +12,8 @@ import type { CwDivScrollbarMap } from '@zengchaowu/ui-shared/components/CwDiv/t
 
 const MIN_THUMB_SIZE = 24
 const SCROLLBAR_FADE_DELAY = 600
+/** 程序滚动的抑制时长：覆盖 smooth 滚动动画期间的 scroll 事件 */
+const PROGRAMMATIC_SCROLL_GRACE_MS = 1000
 
 export type CwDivAxis = 'vertical' | 'horizontal'
 
@@ -117,6 +119,8 @@ export function useCwDivScrollbar(
   const savedUserSelectRef = useRef('')
   const rafIdRef = useRef(0)
   const scrollFadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /** 程序滚动抑制窗口：滚动事件在窗口内不点亮滚动条（平滑滚动可能持续数百毫秒） */
+  const programmaticScrollUntilRef = useRef(0)
   const viewportObserverRef = useRef<ResizeObserver | null>(null)
   const contentObserverRef = useRef<ResizeObserver | null>(null)
   const documentMoveRef = useRef<((event: PointerEvent) => void) | null>(null)
@@ -368,6 +372,8 @@ export function useCwDivScrollbar(
   const handleScroll = (event: Event) => {
     optionsRef.current.scrollListener?.(event)
     scheduleUpdate()
+    // 程序滚动（scrollTo / scrollBy，如 tab 居中）不唤起滚动条，只有用户手势滚动才显示
+    if (Date.now() < programmaticScrollUntilRef.current) return
     setIsScrolling(true)
     if (scrollFadeTimerRef.current) clearTimeout(scrollFadeTimerRef.current)
     scrollFadeTimerRef.current = setTimeout(() => {
@@ -455,24 +461,39 @@ export function useCwDivScrollbar(
   // scrollTo / scrollBy 只读 ref，保持稳定引用：它们会进入 CwDiv 的
   // useImperativeHandle 依赖，若每次渲染新建会导致 handle 每帧重建，
   // 回调 ref 反复 setState → Maximum update depth exceeded。
+  /** 程序触发的滚动：立即收起滚动条，并在窗口期内忽略 scroll 事件 */
+  const runProgrammaticScroll = (run: () => void) => {
+    programmaticScrollUntilRef.current = Date.now() + PROGRAMMATIC_SCROLL_GRACE_MS
+    setIsScrolling(false)
+    if (scrollFadeTimerRef.current) {
+      clearTimeout(scrollFadeTimerRef.current)
+      scrollFadeTimerRef.current = null
+    }
+    run()
+  }
+
   const scrollTo = useCallback((scrollOptions?: ScrollToOptions | number, y?: number) => {
     const viewport = viewportRef.current
     if (!viewport) return
-    if (typeof scrollOptions === 'number') {
-      viewport.scrollTo(scrollOptions, y ?? 0)
-    } else {
-      viewport.scrollTo(scrollOptions)
-    }
+    runProgrammaticScroll(() => {
+      if (typeof scrollOptions === 'number') {
+        viewport.scrollTo(scrollOptions, y ?? 0)
+      } else {
+        viewport.scrollTo(scrollOptions)
+      }
+    })
   }, [])
 
   const scrollBy = useCallback((scrollOptions?: ScrollToOptions | number, y?: number) => {
     const viewport = viewportRef.current
     if (!viewport) return
-    if (typeof scrollOptions === 'number') {
-      viewport.scrollBy(scrollOptions, y ?? 0)
-    } else {
-      viewport.scrollBy(scrollOptions)
-    }
+    runProgrammaticScroll(() => {
+      if (typeof scrollOptions === 'number') {
+        viewport.scrollBy(scrollOptions, y ?? 0)
+      } else {
+        viewport.scrollBy(scrollOptions)
+      }
+    })
   }, [])
 
   return {
