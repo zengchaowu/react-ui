@@ -201,6 +201,7 @@ export function CwSegment({
                 content={opt.title}
                 placement="bottom"
                 appearance="inline"
+                showDelay={500}
                 className="absolute inset-0"
                 triggerSlot={<span className="block h-full w-full" />}
               />
