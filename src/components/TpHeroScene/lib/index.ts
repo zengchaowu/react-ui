@@ -4,13 +4,13 @@
  */
 
 // 场景管理
-export { initScene, cleanupScene, type SceneState, type InitSceneConfig } from '@zengchaowu/ui-shared/components/TpHeroScene/lib/scene'
+export { initScene, cleanupScene, type SceneState, type InitSceneConfig } from '@zengchaowu/ui-shared-3d/TpHeroScene/scene'
 
 // 动画更新
 export { updateAllAnimations, type AnimationState } from '@zengchaowu/ui-shared/components/TpHeroScene/lib/animation'
 
 // 资源加载
-export { loadThreeJS, type LoadersResult } from '@zengchaowu/ui-shared/components/TpHeroScene/lib/loaders'
+export { loadThreeJS, type LoadersResult } from '@zengchaowu/ui-shared-3d/TpHeroScene/loaders'
 
 // 噪声生成
 export { perlinNoise, multiOctaveNoise, fade, lerp, grad } from '@zengchaowu/ui-shared/components/TpHeroScene/lib/noise'

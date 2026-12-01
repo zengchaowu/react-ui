@@ -28,10 +28,10 @@ import {
   parsePptx,
   readPptSource,
   sameDeck,
-} from '@zengchaowu/ui-shared/components/CwPptEditor/functions/pptx'
+} from '@zengchaowu/ui-shared-office/CwPptEditor/pptx'
 // Worker 必须内联进产物：lib 模式下 new URL('./x.ts', import.meta.url) 会内联成无法执行的原始源码，
 // 而独立 worker 资源在消费方应用里的 /assets/* 绝对路径会 404。inline 在构建时把打包结果做成 blob，产物自包含
-import FontDecompressWorker from '@zengchaowu/ui-shared/components/CwPptEditor/functions/fontDecompress.worker?worker&inline'
+import FontDecompressWorker from '@zengchaowu/ui-shared-office/CwPptEditor/fontDecompress.worker?worker&inline'
 
 const SLIDE_GAP = 12
 const PPT_FONT_FALLBACK = '"Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif'
@@ -656,7 +656,7 @@ export const CwPptEditor = forwardRef<CwPptEditorHandle, CwPptEditorProps>(
       const worker = getFontWorker()
       if (!worker) {
         // 只有 Worker 不可用的宿主才降级到主线程，优先保证字体能用
-        const { eotToTtf } = await import('mtx-decompressor')
+        const { eotToTtf } = await import('@zengchaowu/ui-shared-office/mtx-decompressor')
         return eotToTtf(bytes)
       }
       return new Promise<Uint8Array>((resolve, reject) => {

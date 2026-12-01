@@ -1,4 +1,4 @@
-import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react'
+import { NodeViewWrapper, type NodeViewProps } from '@zengchaowu/ui-shared-rich-text-react'
 import CwViewportImg from '../../CwViewportImg/CwViewportImg'
 import {
   CW_INLINE_EMOJI_IMG_CLASS,

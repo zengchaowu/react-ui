@@ -1,6 +1,6 @@
 import type { HTMLAttributes } from 'react'
-import type { Extension } from '@codemirror/state'
-import type { EditorView } from '@codemirror/view'
+import type { Extension } from '@zengchaowu/ui-shared-editor/codemirror-state'
+import type { EditorView } from '@zengchaowu/ui-shared-editor/codemirror-view'
 import type { TpCodeEditorTexts } from '@zengchaowu/ui-shared/components/TpCodeEditor/types'
 
 export interface TpCodeEditorProps

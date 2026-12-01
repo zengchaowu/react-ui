@@ -1,20 +1,20 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, type CSSProperties } from 'react'
-import { MergeView } from '@codemirror/merge'
-import { EditorState, type Extension } from '@codemirror/state'
+import { MergeView } from '@zengchaowu/ui-shared-editor/codemirror-merge'
+import { EditorState, type Extension } from '@zengchaowu/ui-shared-editor/codemirror-state'
 import {
   EditorView,
   lineNumbers,
   drawSelection,
   highlightActiveLine,
   highlightActiveLineGutter,
-} from '@codemirror/view'
-import { oneDark } from '@codemirror/theme-one-dark'
+} from '@zengchaowu/ui-shared-editor/codemirror-view'
+import { oneDark } from '@zengchaowu/ui-shared-editor/codemirror-theme-one-dark'
 import {
   bracketMatching,
   defaultHighlightStyle,
   syntaxHighlighting,
-} from '@codemirror/language'
-import { loadCodeMirrorLanguage } from '@zengchaowu/ui-shared/components/TpCodeEditor/loadCodeMirrorLanguage'
+} from '@zengchaowu/ui-shared-editor/codemirror-language'
+import { loadCodeMirrorLanguage } from '@zengchaowu/ui-shared-editor/TpCodeEditor/loadCodeMirrorLanguage'
 import { resolveDesignCssSize } from '@zengchaowu/ui-shared/functions/ui/cwRemSize'
 import { readAppTheme, useAppThemeTick } from '../../utils/appThemeDom'
 import type { TpCodeMergeViewHandle, TpCodeMergeViewProps } from './types'

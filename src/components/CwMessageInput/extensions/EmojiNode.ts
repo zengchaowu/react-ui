@@ -1,5 +1,5 @@
-import { Node, mergeAttributes } from '@tiptap/core'
-import { ReactNodeViewRenderer } from '@tiptap/react'
+import { Node, mergeAttributes } from '@zengchaowu/ui-shared-rich-text/core'
+import { ReactNodeViewRenderer } from '@zengchaowu/ui-shared-rich-text-react'
 import {
   EMOJI_WRAP_CLASS,
   INLINE_CHIP_REACT_RENDERER_CLASS,

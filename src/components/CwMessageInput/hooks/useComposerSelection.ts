@@ -1,5 +1,5 @@
 import { useCallback, useRef, type RefObject } from 'react'
-import type { Editor } from '@tiptap/core'
+import type { Editor } from '@zengchaowu/ui-shared-rich-text/core'
 
 /**
  * 光标记忆（点击表情/工具栏导致失焦后插入仍落在原光标处）+ 输入区光标滚动定位

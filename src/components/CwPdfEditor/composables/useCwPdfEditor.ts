@@ -25,7 +25,7 @@ import {
   readPdfSource,
   samePdfDocument,
   type CwPdfViewport,
-} from '@zengchaowu/ui-shared/components/CwPdfEditor/functions/pdfDocument'
+} from '@zengchaowu/ui-shared-pdf/CwPdfEditor/pdfDocument'
 import {
   buildPageSlots,
   pageIndexAtScroll,
@@ -38,7 +38,7 @@ import {
   noteFontPx,
   runEditorInheritedStyle,
   runOverlayStyle,
-} from '@zengchaowu/ui-shared/components/CwPdfEditor/functions/pdfOverlayStyle'
+} from '@zengchaowu/ui-shared-pdf/CwPdfEditor/pdfOverlayStyle'
 import {
   isRunEditorTarget,
   mountRunEditorContent,
@@ -46,7 +46,7 @@ import {
   queryRunEditor,
   selectAllInRunEditor,
   syncRunEditorDom,
-} from '@zengchaowu/ui-shared/components/CwPdfEditor/functions/pdfRunEditorDom'
+} from '@zengchaowu/ui-shared-pdf/CwPdfEditor/pdfRunEditorDom'
 import { usePdfEditorCanvasPaint } from './usePdfEditorCanvasPaint'
 
 /** Vue nextTick 的等价：等本轮 state 落地、DOM 画完再执行。 */

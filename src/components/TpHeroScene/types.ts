@@ -1,4 +1,4 @@
-import type * as THREE from 'three'
+import type * as THREE from '@zengchaowu/ui-shared-3d/three'
 
 export interface TpHeroSceneReadyPayload {
   scene: THREE.Scene

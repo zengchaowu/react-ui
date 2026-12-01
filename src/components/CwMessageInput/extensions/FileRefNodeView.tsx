@@ -1,4 +1,4 @@
-import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react'
+import { NodeViewWrapper, type NodeViewProps } from '@zengchaowu/ui-shared-rich-text-react'
 import CwTooltip from '../../CwTooltip/CwTooltip'
 import CwFileIcon from '../../CwFileIcon/CwFileIcon'
 import CwMessageInputInlineChip from '../chips/CwMessageInputInlineChip'

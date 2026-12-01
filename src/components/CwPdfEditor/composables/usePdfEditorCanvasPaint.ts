@@ -6,7 +6,7 @@ import {
   paintEditedRunsOnCanvas,
   paintPdfRunEditBackdrop,
   type CwPdfViewport,
-} from '@zengchaowu/ui-shared/components/CwPdfEditor/functions/pdfDocument'
+} from '@zengchaowu/ui-shared-pdf/CwPdfEditor/pdfDocument'
 import { pageEditSignature, type PdfPageSlot } from '@zengchaowu/ui-shared/components/CwPdfEditor/functions/pdfPageLayout'
 
 type PdfJsDoc = Awaited<ReturnType<typeof openPdfDocument>>
@@ -29,7 +29,23 @@ export interface UsePdfEditorCanvasPaintOptions {
   stageViewport: () => ParentNode | null | undefined
 }
 
-export function usePdfEditorCanvasPaint(options: UsePdfEditorCanvasPaintOptions) {
+export interface UsePdfEditorCanvasPaintResult {
+  getPdfDoc: () => PdfJsDoc | null
+  setPdfDoc: (doc: PdfJsDoc | null) => void
+  bumpPaintEpoch: () => void
+  cancelPaint: () => void
+  invalidatePageCanvas: (pageIndex: number) => void
+  repaintPage: (pageIndex: number) => void
+  repaintPages: (pageIndices: number[], after?: () => void) => Promise<void>
+  paintVisible: () => Promise<void>
+  paintEditBackdrop: (pageIndex: number, runId: string) => void
+  capturePageViews: () => Promise<void>
+  destroyPdfDoc: () => Promise<void>
+}
+
+export function usePdfEditorCanvasPaint(
+  options: UsePdfEditorCanvasPaintOptions,
+): UsePdfEditorCanvasPaintResult {
   // 函数体每次渲染都重建（和 Vue 闭包读 ref 一样总能拿到最新值），只有可变的绘制现场留在 ref 里。
   const optionsRef = useRef(options)
   optionsRef.current = options

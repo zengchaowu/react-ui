@@ -91,10 +91,14 @@ function libAssetPostProcess() {
   }
 }
 
+// 未在 package.json 声明的按需依赖：不打包，交给使用方自行安装（xlsx 由业务方声明）
+// skia-canvas 是 Node 原生模块，只能保持裸说明符（与 vue-ui 产物一致），否则会被解析成本机绝对路径
+const manualExternals = ['xlsx', 'skia-canvas']
+
 function isExternal(id: string) {
   if (id.startsWith('\0') || id.startsWith(srcRoot)) return false
   if (id.includes('node_modules')) return true
-  for (const dep of packageDeps) {
+  for (const dep of [...packageDeps, ...manualExternals]) {
     if (id === dep || id.startsWith(`${dep}/`)) return true
   }
   return false

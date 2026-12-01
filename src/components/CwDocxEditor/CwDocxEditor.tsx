@@ -21,7 +21,7 @@ import {
   parseDocx,
   readDocxSource,
   sameDocument,
-} from '@zengchaowu/ui-shared/components/CwDocxEditor/functions/docx'
+} from '@zengchaowu/ui-shared-office/CwDocxEditor/docx'
 import { listLabelsForBlocks } from '@zengchaowu/ui-shared/components/CwDocxEditor/functions/listNumbering'
 
 export const CwDocxEditor = forwardRef<CwDocxEditorHandle, CwDocxEditorProps>(

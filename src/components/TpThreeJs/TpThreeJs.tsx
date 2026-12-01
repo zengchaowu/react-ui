@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import type * as THREE from 'three'
-import type { GLTFLoader as GLTFLoaderClass } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import type { OrbitControls as OrbitControlsClass } from 'three/examples/jsm/controls/OrbitControls.js'
-import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import type * as THREE from '@zengchaowu/ui-shared-3d/three'
+import type { GLTFLoader as GLTFLoaderClass } from '@zengchaowu/ui-shared-3d/three-gltf-loader'
+import type { OrbitControls as OrbitControlsClass } from '@zengchaowu/ui-shared-3d/three-orbit-controls'
+import type { GLTF } from '@zengchaowu/ui-shared-3d/three-gltf-loader'
 import type { TpThreeJsProps } from './types'
 import { threeJsBase } from '@zengchaowu/ui-shared/components/TpThreeJs/styles'
 import { defaultTexts } from '@zengchaowu/ui-shared/components/TpThreeJs/texts'
@@ -119,14 +119,14 @@ export function TpThreeJs({
       try {
         console.log(`尝试加载 Three.js (第${attempt}次)...`)
 
-        threeRef.current = await import('three')
+        threeRef.current = await import('@zengchaowu/ui-shared-3d/three')
         console.log('Three.js 核心库加载成功')
 
         // 动态导入GLTFLoader
         if (propsRef.current.modelUrl) {
           try {
             const { GLTFLoader: Loader } = await import(
-              'three/examples/jsm/loaders/GLTFLoader.js'
+              '@zengchaowu/ui-shared-3d/three-gltf-loader'
             )
             gltfLoaderRef.current = Loader
             console.log('GLTFLoader 加载成功')
@@ -140,7 +140,7 @@ export function TpThreeJs({
         if (propsRef.current.enableOrbitControls) {
           try {
             const { OrbitControls: OrbitControlsCtor } = await import(
-              'three/examples/jsm/controls/OrbitControls.js'
+              '@zengchaowu/ui-shared-3d/three-orbit-controls'
             )
             orbitControlsRef.current = OrbitControlsCtor
             console.log('OrbitControls 加载成功')

@@ -1,4 +1,4 @@
-import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react'
+import { NodeViewWrapper, type NodeViewProps } from '@zengchaowu/ui-shared-rich-text-react'
 import {
   IM_RICH_LABEL_ATTR,
   IM_RICH_MENTION_ATTR,

@@ -1,5 +1,5 @@
-import type { Extension } from '@tiptap/core'
-import type { Editor } from '@tiptap/core'
+import type { Extension } from '@zengchaowu/ui-shared-rich-text/core'
+import type { Editor } from '@zengchaowu/ui-shared-rich-text/core'
 import type { TpTipTapEditorToolbarIcons, TpTipTapEditorTexts } from '@zengchaowu/ui-shared/components/TpTipTapEditor/types'
 
 export interface TpTipTapEditorProps {

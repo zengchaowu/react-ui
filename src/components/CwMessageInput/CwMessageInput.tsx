@@ -8,12 +8,12 @@ import {
   type FormHTMLAttributes,
   type MouseEvent as ReactMouseEvent,
 } from 'react'
-import type { Editor } from '@tiptap/core'
-import { EditorContent, useEditor } from '@tiptap/react'
-import StarterKit from '@tiptap/starter-kit'
-import Placeholder from '@tiptap/extension-placeholder'
-import type { EditorView } from '@tiptap/pm/view'
-import type { Slice } from '@tiptap/pm/model'
+import type { Editor } from '@zengchaowu/ui-shared-rich-text/core'
+import { EditorContent, useEditor } from '@zengchaowu/ui-shared-rich-text-react'
+import StarterKit from '@zengchaowu/ui-shared-rich-text/starter-kit'
+import Placeholder from '@zengchaowu/ui-shared-rich-text/extension-placeholder'
+import type { EditorView } from '@zengchaowu/ui-shared-rich-text/pm-view'
+import type { Slice } from '@zengchaowu/ui-shared-rich-text/pm-model'
 import {
   materializeImRichHtmlToPlainText,
   normalizeImRichEditorClipboardHtml,
@@ -32,7 +32,7 @@ import {
   hasEditorClipboardHtmlMarkers,
   restorablePlainFromEditorSlice,
   writeImRichClipboardData,
-} from '@zengchaowu/ui-shared/components/CwMessageInput/functions/imRichEditorClipboard'
+} from '@zengchaowu/ui-shared-rich-text/CwMessageInput/imRichEditorClipboard'
 import {
   focusEditorWithKeyboardPolicy,
   syncEditorVirtualKeyboardPolicy,

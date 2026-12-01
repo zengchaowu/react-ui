@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react'
-import type { Editor } from '@tiptap/core'
-import type { Node as PMNode } from '@tiptap/pm/model'
+import type { Editor } from '@zengchaowu/ui-shared-rich-text/core'
+import type { Node as PMNode } from '@zengchaowu/ui-shared-rich-text/pm-model'
 import {
   getEmojionePngUrl,
   splitTextToEmojiParts,

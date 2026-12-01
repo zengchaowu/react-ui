@@ -1,6 +1,6 @@
 import type { CwExcelBorderEdge, CwExcelCellBorders, CwExcelCellStyle, CwExcelCellValue, CwExcelMerge, CwExcelSource, CwExcelWorkbook } from '@zengchaowu/ui-shared/components/CwExcelEditor/types'
 import { tokenSolidColors } from '@zengchaowu/ui-shared/assets/tokens/tokenSolidColors'
-import { patchXlsx, workbookContentSame, type ExcelSourcePackage } from '@zengchaowu/ui-shared/components/CwExcelEditor/functions/patchXlsx'
+import { patchXlsx, workbookContentSame, type ExcelSourcePackage } from '@zengchaowu/ui-shared-office/CwExcelEditor/patchXlsx'
 import { cloneWorkbook, normalizeCell, normalizeWorkbook } from '@zengchaowu/ui-shared/components/CwExcelEditor/functions/workbook'
 
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -359,7 +359,7 @@ async function readSheetLayouts(buffer: ArrayBuffer, sheetCount: number): Promis
     rowHeightsPx: [],
   })
   try {
-    const { default: JSZip } = await import('jszip')
+    const { default: JSZip } = await import('@zengchaowu/ui-shared-office/jszip')
     const zip = await JSZip.loadAsync(buffer)
     const stylesXml = await zip.file('xl/styles.xml')?.async('string')
     const themeFile = zip.file('xl/theme/theme1.xml') || zip.file(/^xl\/theme\/theme\d+\.xml$/)?.[0]

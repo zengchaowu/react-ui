@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import type { Editor } from '@tiptap/core'
+import type { Editor } from '@zengchaowu/ui-shared-rich-text/core'
 import { isRasterImageFile } from '@zengchaowu/shared/functions/file/isRasterImageFile'
 import { clampIndex } from '@zengchaowu/shared/functions/number/clampIndex'
 import { resolveDroppedFilePath } from '@zengchaowu/ui-shared/components/CwMessageInput/functions/resolveDroppedFilePath'

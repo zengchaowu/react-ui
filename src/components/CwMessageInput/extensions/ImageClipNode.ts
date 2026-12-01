@@ -1,5 +1,5 @@
-import { Node, mergeAttributes } from '@tiptap/core'
-import { ReactNodeViewRenderer } from '@tiptap/react'
+import { Node, mergeAttributes } from '@zengchaowu/ui-shared-rich-text/core'
+import { ReactNodeViewRenderer } from '@zengchaowu/ui-shared-rich-text-react'
 import { IM_RICH_INLINE_IMAGE_ATTR } from '@zengchaowu/shared/functions/im/imRichContentHtml'
 import { INLINE_IMAGE_CHIP_REACT_RENDERER_CLASS } from '../chips/chipStyles'
 import { ImageClipNodeView } from './ImageClipNodeView'

@@ -7,19 +7,19 @@ import {
   useRef,
   type CSSProperties,
 } from 'react'
-import { EditorView, placeholder as placeholderExtension } from '@codemirror/view'
-import { EditorState, type Extension } from '@codemirror/state'
-import { searchKeymap } from '@codemirror/search'
-import { keymap } from '@codemirror/view'
-import { indentWithTab } from '@codemirror/commands'
+import { EditorView, placeholder as placeholderExtension } from '@zengchaowu/ui-shared-editor/codemirror-view'
+import { EditorState, type Extension } from '@zengchaowu/ui-shared-editor/codemirror-state'
+import { searchKeymap } from '@zengchaowu/ui-shared-editor/codemirror-search'
+import { keymap } from '@zengchaowu/ui-shared-editor/codemirror-view'
+import { indentWithTab } from '@zengchaowu/ui-shared-editor/codemirror-commands'
 import type { TpCodeEditorHandle, TpCodeEditorProps, TpCodeEditorSelection } from './types'
 import { codeEditorBase } from '@zengchaowu/ui-shared/components/TpCodeEditor/styles'
 import {
   createTpCodeEditorBaseExtensions,
   tpCodeEditorGutterTheme,
-} from '@zengchaowu/ui-shared/components/TpCodeEditor/createTpCodeEditorBaseExtensions'
-import { createTpCodeEditorHighlightTheme } from '@zengchaowu/ui-shared/components/TpCodeEditor/tpCodeEditorHighlightTheme'
-import { loadCodeMirrorLanguage } from '@zengchaowu/ui-shared/components/TpCodeEditor/loadCodeMirrorLanguage'
+} from '@zengchaowu/ui-shared-editor/TpCodeEditor/createTpCodeEditorBaseExtensions'
+import { createTpCodeEditorHighlightTheme } from '@zengchaowu/ui-shared-editor/TpCodeEditor/tpCodeEditorHighlightTheme'
+import { loadCodeMirrorLanguage } from '@zengchaowu/ui-shared-editor/TpCodeEditor/loadCodeMirrorLanguage'
 import { resolveDesignCssSize } from '@zengchaowu/ui-shared/functions/ui/cwRemSize'
 import { readAppTheme, useAppThemeTick } from '../../utils/appThemeDom'
 import '../../assets/asset/asset.css'

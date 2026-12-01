@@ -1,12 +1,12 @@
 import { useCallback } from 'react'
-import type { Editor } from '@tiptap/core'
+import type { Editor } from '@zengchaowu/ui-shared-rich-text/core'
 import { normalizeImRichEditorClipboardHtml } from '@zengchaowu/shared/functions/im/imRichContentHtml'
 import { hasImRichClipboardPlainMarkers } from '@zengchaowu/shared/functions/im/imRichClipboardPlain'
 import {
   buildEditorContentFromImRichPlainText,
   type ImRichEditorContentNode,
 } from '../functions/buildEditorContentFromImRichPlain'
-import { hasEditorClipboardHtmlMarkers } from '@zengchaowu/ui-shared/components/CwMessageInput/functions/imRichEditorClipboard'
+import { hasEditorClipboardHtmlMarkers } from '@zengchaowu/ui-shared-rich-text/CwMessageInput/imRichEditorClipboard'
 import { backfillInlineImageDimensions } from '@zengchaowu/ui-shared/components/CwMessageInput/functions/backfillInlineImageDimensions'
 
 /** IM 富文本剪贴板粘贴：HTML wire format 与纯文本 marker 两种来源 */

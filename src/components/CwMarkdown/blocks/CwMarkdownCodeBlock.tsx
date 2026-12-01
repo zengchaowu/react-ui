@@ -9,7 +9,7 @@ import { CwIcon } from '../../CwIcon'
 import {
   escapeMarkdownCodeHtml,
   highlightMarkdownCode,
-} from '@zengchaowu/ui-shared/components/CwMarkdown/functions/highlightMarkdownCode'
+} from '@zengchaowu/ui-shared-editor/CwMarkdown/highlightMarkdownCode'
 import { CwMarkdownCodeBlockFrame } from './CwMarkdownCodeBlockFrame'
 import './cw-markdown-code-highlight.css'
 

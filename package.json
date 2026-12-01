@@ -1,6 +1,6 @@
 {
   "name": "@zengchaowu/react-ui",
-  "version": "0.1.7",
+  "version": "0.1.11",
   "description": "React 版 @zengchaowu/vue-ui 设计系统组件库（公共 API 按 Vue ⊆ React 对齐）",
   "type": "module",
   "publishConfig": {
@@ -789,6 +789,18 @@
       "node": "./dist/components/CwEditableEmail/index.js",
       "import": "./dist/components/CwEditableEmail/index.js",
       "default": "./dist/components/CwEditableEmail/index.js"
+    },
+    "./CwEditableTable": {
+      "types": "./dist/components/CwEditableTable/index.d.ts",
+      "node": "./dist/components/CwEditableTable/index.js",
+      "import": "./dist/components/CwEditableTable/index.js",
+      "default": "./dist/components/CwEditableTable/index.js"
+    },
+    "./components/CwEditableTable": {
+      "types": "./dist/components/CwEditableTable/index.d.ts",
+      "node": "./dist/components/CwEditableTable/index.js",
+      "import": "./dist/components/CwEditableTable/index.js",
+      "default": "./dist/components/CwEditableTable/index.js"
     },
     "./CwEditableText": {
       "types": "./dist/components/CwEditableText/index.d.ts",
@@ -2250,55 +2262,42 @@
     "type-check": "tsc --noEmit"
   },
   "peerDependencies": {
+    "@zengchaowu/ui-shared-3d": "workspace:^0.1.2",
+    "@zengchaowu/ui-shared-editor": "workspace:^0.1.1",
+    "@zengchaowu/ui-shared-office": "workspace:^0.1.1",
+    "@zengchaowu/ui-shared-pdf": "workspace:^0.1.0",
+    "@zengchaowu/ui-shared-rich-text": "workspace:^0.1.3",
+    "@zengchaowu/ui-shared-rich-text-react": "workspace:^0.1.0",
+    "@zengchaowu/ui-shared-visual": "workspace:^0.1.0",
     "react": "^18.2.0 || ^19.0.0",
     "react-dom": "^18.2.0 || ^19.0.0"
   },
+  "peerDependenciesMeta": {
+    "@zengchaowu/ui-shared-3d": {
+      "optional": true
+    },
+    "@zengchaowu/ui-shared-editor": {
+      "optional": true
+    },
+    "@zengchaowu/ui-shared-office": {
+      "optional": true
+    },
+    "@zengchaowu/ui-shared-pdf": {
+      "optional": true
+    },
+    "@zengchaowu/ui-shared-rich-text": {
+      "optional": true
+    },
+    "@zengchaowu/ui-shared-rich-text-react": {
+      "optional": true
+    },
+    "@zengchaowu/ui-shared-visual": {
+      "optional": true
+    }
+  },
   "dependencies": {
-    "@codemirror/autocomplete": "^6.19.1",
-    "@codemirror/commands": "^6.10.0",
-    "@codemirror/lang-cpp": "^6.0.3",
-    "@codemirror/lang-css": "^6.3.1",
-    "@codemirror/lang-html": "^6.4.11",
-    "@codemirror/lang-java": "^6.0.2",
-    "@codemirror/lang-javascript": "^6.2.4",
-    "@codemirror/lang-json": "^6.0.2",
-    "@codemirror/lang-markdown": "^6.5.0",
-    "@codemirror/lang-python": "^6.2.1",
-    "@codemirror/lang-sql": "^6.10.0",
-    "@codemirror/lang-vue": "^0.1.3",
-    "@codemirror/lang-xml": "^6.1.0",
-    "@codemirror/language": "6.11.3",
-    "@codemirror/merge": "^6.12.2",
-    "@codemirror/search": "^6.5.11",
-    "@codemirror/state": "6.7.6",
-    "@codemirror/theme-one-dark": "6.1.3",
-    "@codemirror/view": "6.43.15",
-    "@lezer/highlight": "1.2.3",
-    "@tiptap/core": "^2.27.2",
-    "@tiptap/extension-image": "^2.27.2",
-    "@tiptap/extension-placeholder": "^2.27.2",
-    "@tiptap/pm": "^2.27.2",
-    "@tiptap/react": "^2.27.3",
-    "@tiptap/starter-kit": "^2.27.2",
     "@zengchaowu/shared": "workspace:*",
-    "@zengchaowu/ui-shared": "workspace:*",
-    "cherry-markdown": "0.10.1",
-    "docx-preview": "^0.4.1",
-    "emoji-datasource": "^16.0.0",
-    "emoji-datasource-emojione": "^4.0.4",
-    "gsap": "3.13.0",
-    "highlight.js": "11.11.1",
-    "jszip": "3.10.1",
-    "leaflet": "1.9.4",
-    "marked": "15.0.12",
-    "monaco-editor": "0.53.0",
-    "mtx-decompressor": "1.8.0",
-    "pdf-lib": "1.17.1",
-    "pdfjs-dist": "4.10.38",
-    "pptx-preview": "^1.0.7",
-    "sortablejs": "1.15.6",
-    "three": "0.180.0",
-    "xlsx": "^0.18.5"
+    "@zengchaowu/ui-shared": "workspace:*"
   },
   "devDependencies": {
     "@storybook/addon-essentials": "^8.1.0",
@@ -2309,7 +2308,15 @@
     "@types/react-dom": "^18.2.0",
     "@types/three": "^0.180.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "@zengchaowu/ui-shared-3d": "workspace:^0.1.2",
+    "@zengchaowu/ui-shared-editor": "workspace:^0.1.1",
+    "@zengchaowu/ui-shared-office": "workspace:^0.1.1",
+    "@zengchaowu/ui-shared-pdf": "workspace:^0.1.0",
+    "@zengchaowu/ui-shared-rich-text": "workspace:^0.1.3",
+    "@zengchaowu/ui-shared-rich-text-react": "workspace:^0.1.0",
+    "@zengchaowu/ui-shared-visual": "workspace:^0.1.0",
     "autoprefixer": "^10.4.20",
+    "gsap": "3.13.0",
     "oxlint": "~1.50.0",
     "postcss": "^8.4.49",
     "react": "^18.2.0",
@@ -2319,7 +2326,8 @@
     "tailwindcss": "^3.4.2",
     "typescript": "^5.4.5",
     "vite": "^5.2.0",
-    "vite-plugin-dts": "^3.9.0"
+    "vite-plugin-dts": "^3.9.0",
+    "xlsx": "^0.18.5"
   },
   "keywords": [
     "react",

@@ -1,5 +1,5 @@
 import type { HTMLAttributes } from 'react'
-import type { MergeView } from '@codemirror/merge'
+import type { MergeView } from '@zengchaowu/ui-shared-editor/codemirror-merge'
 
 export interface TpCodeMergeViewProps
   extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {

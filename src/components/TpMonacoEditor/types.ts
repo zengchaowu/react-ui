@@ -1,5 +1,5 @@
 import type { HTMLAttributes } from 'react'
-import type * as Monaco from 'monaco-editor'
+import type * as Monaco from '@zengchaowu/ui-shared-editor/monaco'
 import type { TpMonacoEditorTexts } from '@zengchaowu/ui-shared/components/TpMonacoEditor/types'
 
 export interface TpMonacoEditorProps

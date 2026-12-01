@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { getTextBetween, getTextSerializersFromSchema, type Editor } from '@tiptap/core'
+import { getTextBetween, getTextSerializersFromSchema, type Editor } from '@zengchaowu/ui-shared-rich-text/core'
 import { getActiveMentionQuery } from '@zengchaowu/shared/functions/im/getActiveMentionQuery'
 import type { CwMessageInputMentionPanelHandle } from '../../CwMessageInputMentionPanel'
 import type { CwMessageInputMentionItem } from '@zengchaowu/ui-shared/components/CwMessageInput/types'

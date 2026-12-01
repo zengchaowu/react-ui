@@ -6,8 +6,8 @@ export {
   createTpCodeEditorBaseExtensions,
   highlightHoveredLineGutter,
   tpCodeEditorGutterTheme,
-} from '@zengchaowu/ui-shared/components/TpCodeEditor/createTpCodeEditorBaseExtensions'
-export { createTpCodeEditorHighlightTheme } from '@zengchaowu/ui-shared/components/TpCodeEditor/tpCodeEditorHighlightTheme'
-export { loadCodeMirrorLanguage } from '@zengchaowu/ui-shared/components/TpCodeEditor/loadCodeMirrorLanguage'
-export type { CodeMirrorLanguageFactory } from '@zengchaowu/ui-shared/components/TpCodeEditor/loadCodeMirrorLanguage'
+} from '@zengchaowu/ui-shared-editor/TpCodeEditor/createTpCodeEditorBaseExtensions'
+export { createTpCodeEditorHighlightTheme } from '@zengchaowu/ui-shared-editor/TpCodeEditor/tpCodeEditorHighlightTheme'
+export { loadCodeMirrorLanguage } from '@zengchaowu/ui-shared-editor/TpCodeEditor/loadCodeMirrorLanguage'
+export type { CodeMirrorLanguageFactory } from '@zengchaowu/ui-shared-editor/TpCodeEditor/loadCodeMirrorLanguage'
 export { defaultTexts } from '@zengchaowu/ui-shared/components/TpCodeEditor/texts'

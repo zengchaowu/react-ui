@@ -9,7 +9,6 @@ import {
 import type { TpCherryMarkdownHandle, TpCherryMarkdownInstance, TpCherryMarkdownProps } from './types'
 import type { TpCherryMarkdownThemeSettings } from '@zengchaowu/ui-shared/components/TpCherryMarkdown/types'
 import { resolveDesignCssSize } from '@zengchaowu/ui-shared/functions/ui/cwRemSize'
-import 'cherry-markdown/dist/cherry-markdown.css'
 import './tp-cherry-markdown.css'
 
 const BUILTIN_THEME_LIST: Array<{ className: string; label: string }> = [
@@ -123,7 +122,7 @@ export const TpCherryMarkdown = forwardRef<TpCherryMarkdownHandle, TpCherryMarkd
 
       const initCherry = async () => {
         try {
-          const mod = (await import('cherry-markdown')) as unknown as {
+          const mod = (await import('@zengchaowu/ui-shared-editor/cherry-markdown')) as unknown as {
             default: new (config: Record<string, unknown>) => TpCherryMarkdownInstance
           }
           const Cherry = mod.default

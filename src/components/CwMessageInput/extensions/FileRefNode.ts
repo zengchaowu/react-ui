@@ -1,11 +1,11 @@
-import { Node, mergeAttributes } from '@tiptap/core'
+import { Node, mergeAttributes } from '@zengchaowu/ui-shared-rich-text/core'
 import {
   IM_RICH_FILE_ATTR,
   IM_RICH_FILE_PATH_ATTR,
   IM_RICH_FILE_LINES_ATTR,
   IM_RICH_LABEL_ATTR,
 } from '@zengchaowu/shared/functions/im/imRichContentHtml'
-import { ReactNodeViewRenderer } from '@tiptap/react'
+import { ReactNodeViewRenderer } from '@zengchaowu/ui-shared-rich-text-react'
 import { INLINE_CHIP_REACT_RENDERER_CLASS } from '../chips/chipStyles'
 import { FileRefNodeView } from './FileRefNodeView'
 
