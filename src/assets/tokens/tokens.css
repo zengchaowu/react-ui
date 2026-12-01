@@ -198,24 +198,11 @@
    *
    * 浮层 modal 档（Dialog/Sheet/Popup/全屏预览等）用 --z-index-modal，同档内顺序由 DOM 末尾决定（bringOverlayHostToFront）。
    * Toast / Hud 用 --z-index-toast，始终高于 modal 档。
+   /*
    * 嵌套 Popup 挂入 Dialog/Sheet 的 data-cw-overlay-scope；dismiss 由 cwOverlayStack 按 DOM 序处理。
+   *
+   * 实际取值统一定义在文件末尾的 html:root 防覆盖块（见「层级令牌防覆盖」注释）。
    */
-  /** 同 stacking context 内压到内容下方（如 Popup 菱形 arrow） */
-  --z-index-below: -1;
-  --z-index-base: 0;
-  --z-index-above: 1;
-  --z-index-above-high: 2;
-  /** 组件内部再抬一级（同一 stacking context 内的线/文字/描边等局部叠放） */
-  --z-index-above-top: 3;
-  --z-index-sticky: 10;
-  --z-index-float: 20;
-  --z-index-fixed-column-header: 30;
-  --z-index-fixed-column-shadow: 40;
-  /** 滚动视口内自绘滚动条（CwDiv 等），须高于表格固定列栈以便拖拽 */
-  --z-index-scrollbar: 45;
-  --z-index-scene-overlay: 50;
-  --z-index-modal: 100;
-  --z-index-toast: 200;
 
   --toast-inset-top: max(24px, calc(var(--app-safe-area-top) + 10px));
   --toast-inset-bottom: max(16px, var(--app-safe-area-bottom));
@@ -664,10 +651,25 @@ html {
 }
 
 /*
- * 层级令牌防覆盖：部分第三方样式（如 cherry-markdown）也用 :root 声明
- * --z-index-modal（1050），会把弹窗抬到 toast 之上。用 html:root 提高优先级。
+ * 层级令牌防覆盖：部分第三方样式（如 cherry-markdown）也用 :root 声明整套
+ * z-index 阶梯（--z-index-sticky: 1020 / --z-index-modal: 1050 …），会把顶栏
+ * 抬到弹窗之上。这里用 html:root 提高优先级，把库内整套层级栈固定住。
  */
 html:root {
+  /** 同 stacking context 内压到内容下方（如 Popup 菱形 arrow） */
+  --z-index-below: -1;
+  --z-index-base: 0;
+  --z-index-above: 1;
+  --z-index-above-high: 2;
+  /** 组件内部再抬一级（同一 stacking context 内的线/文字/描边等局部叠放） */
+  --z-index-above-top: 3;
+  --z-index-sticky: 10;
+  --z-index-float: 20;
+  --z-index-fixed-column-header: 30;
+  --z-index-fixed-column-shadow: 40;
+  /** 滚动视口内自绘滚动条（CwDiv 等），须高于表格固定列栈以便拖拽 */
+  --z-index-scrollbar: 45;
+  --z-index-scene-overlay: 50;
   --z-index-modal: 100;
   --z-index-toast: 200;
 }

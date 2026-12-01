@@ -1,8 +1,8 @@
 import type { HTMLAttributes } from 'react'
-import type { CwPptDeck, CwPptSource, CwPptEditorTexts } from '@zengchaowu/ui-shared/components/CwPptEditor/types'
+import type { CwPptDeck, CwPptSource, CwPptEditorError, CwPptEditorTexts } from '@zengchaowu/ui-shared/components/CwPptEditor/types'
 
 export interface CwPptEditorProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'className' | 'onChange'>,
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'className' | 'onChange' | 'onError'>,
     CwPptEditorEmits {
   /** 受控幻灯片。传入后以其为准，直到 src 再次变化。 */
   modelValue?: CwPptDeck
@@ -26,6 +26,8 @@ export interface CwPptEditorEmits {
   onModelValueChange?: (deck: CwPptDeck) => void
   /** 对应 Vue `change` */
   onChange?: (deck: CwPptDeck) => void
+  /** 读入 / 解析 pptx 失败（对应 Vue `error`） */
+  onError?: (error: CwPptEditorError) => void
 }
 
 /** defineExpose 对应的 imperative handle */

@@ -11,7 +11,7 @@ import type { CwPdfEditorProps } from '@zengchaowu/ui-shared/components/CwPdfEdi
 export interface CwPdfEditorComponentProps
   extends CwPdfEditorProps,
     CwPdfEditorEmits,
-    Omit<HTMLAttributes<HTMLDivElement>, 'className' | 'children' | 'onChange'> {
+    Omit<HTMLAttributes<HTMLDivElement>, 'className' | 'children' | 'onChange' | 'onError'> {
   className?: string
 }
 
@@ -27,6 +27,7 @@ export const CwPdfEditor = forwardRef<CwPdfEditorHandle, CwPdfEditorComponentPro
       texts: textsProp,
       onModelValueChange,
       onChange,
+      onError,
       className,
       ...rest
     } = props
@@ -82,6 +83,7 @@ export const CwPdfEditor = forwardRef<CwPdfEditorHandle, CwPdfEditorComponentPro
         texts: textsProp,
         onModelValueChange,
         onChange,
+        onError,
       },
       stageRef,
       rootRef,

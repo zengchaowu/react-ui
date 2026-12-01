@@ -35,6 +35,7 @@ export const CwDocxEditor = forwardRef<CwDocxEditorHandle, CwDocxEditorProps>(
       className,
       onModelValueChange,
       onChange,
+      onError,
       ...rest
     },
     ref,
@@ -109,11 +110,12 @@ export const CwDocxEditor = forwardRef<CwDocxEditorHandle, CwDocxEditorProps>(
         const next = await parseDocx(await readDocxSource(source))
         docRef.current = next
         setDoc(next)
-      } catch {
+      } catch (cause) {
         setError(textsRef.current.loadError)
         const empty: CwDocxDocument = { blocks: [] }
         docRef.current = empty
         setDoc(empty)
+        onError?.({ message: textsRef.current.loadError, cause })
       } finally {
         setLoading(false)
       }

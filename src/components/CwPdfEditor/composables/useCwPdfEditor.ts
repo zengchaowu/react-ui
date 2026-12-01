@@ -432,10 +432,12 @@ export function useCwPdfEditor(options: UseCwPdfEditorOptions) {
         })
       }
       await canvas.capturePageViews()
-    } catch {
+    } catch (cause) {
       canvas.bumpPaintEpoch()
-      setError({ ...defaultTexts, ...optionsRef.current.props.texts }.loadError)
+      const message = { ...defaultTexts, ...optionsRef.current.props.texts }.loadError
+      setError(message)
       setPdf({ pages: [] })
+      optionsRef.current.props.onError?.({ message, cause })
     } finally {
       setLoading(false)
       void canvas.paintVisible()

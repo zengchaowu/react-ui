@@ -52,6 +52,7 @@ export const CwPptEditor = forwardRef<CwPptEditorHandle, CwPptEditorProps>(
       className,
       onModelValueChange,
       onChange,
+      onError,
       ...rest
     },
     ref,
@@ -760,6 +761,7 @@ export const CwPptEditor = forwardRef<CwPptEditorHandle, CwPptEditorProps>(
         const empty: CwPptDeck = { ...blank, slides: [] }
         deckRef.current = empty
         setDeck(empty)
+        onError?.({ message: textsRef.current.loadError, cause: err })
       } finally {
         setLoading(false)
       }

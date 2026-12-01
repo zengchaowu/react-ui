@@ -1,4 +1,4 @@
-import type { CwExcelWorkbook } from '@zengchaowu/ui-shared/components/CwExcelEditor/types'
+import type { CwExcelWorkbook, CwExcelEditorError } from '@zengchaowu/ui-shared/components/CwExcelEditor/types'
 
 /** Emits（Vue defineEmits 的 React 回调等价） */
 export interface CwExcelEditorEmits {
@@ -7,6 +7,8 @@ export interface CwExcelEditorEmits {
   /** v-model:activeSheet */
   onActiveSheetChange?: (index: number) => void
   onChange?: (workbook: CwExcelWorkbook) => void
+  /** 读入 / 解析表格失败（对应 Vue `error`） */
+  onError?: (error: CwExcelEditorError) => void
 }
 
 /** defineExpose 暴露的实例 API */

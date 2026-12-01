@@ -49,7 +49,7 @@ export interface CwExcelEditorComponentProps
     CwExcelEditorEmits,
     Omit<
       HTMLAttributes<HTMLDivElement>,
-      'className' | 'children' | 'onChange' | 'onPointerDown' | 'onContextMenu'
+      'className' | 'children' | 'onChange' | 'onPointerDown' | 'onContextMenu' | 'onError'
     > {
   className?: string
 }
@@ -76,6 +76,7 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
       onModelValueChange,
       onActiveSheetChange,
       onChange,
+      onError,
       className,
       ...rest
     } = props
@@ -727,8 +728,9 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
         resetViewExtent(0)
         refreshGrid()
         onActiveSheetChange?.(0)
-      } catch {
+      } catch (cause) {
         setError(texts.loadError)
+        onError?.({ message: texts.loadError, cause })
       } finally {
         setLoading(false)
         afterRender(() => {

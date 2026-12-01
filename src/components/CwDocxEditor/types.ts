@@ -1,8 +1,8 @@
 import type { HTMLAttributes } from 'react'
-import type { CwDocxDocument, CwDocxSource, CwDocxEditorTexts, CwDocxInlineParagraph, CwDocxParagraph, CwDocxRun, CwDocxTable } from '@zengchaowu/ui-shared/components/CwDocxEditor/types'
+import type { CwDocxDocument, CwDocxSource, CwDocxEditorError, CwDocxEditorTexts, CwDocxInlineParagraph, CwDocxParagraph, CwDocxRun, CwDocxTable } from '@zengchaowu/ui-shared/components/CwDocxEditor/types'
 
 export interface CwDocxEditorProps
-  extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'className' | 'onChange'>,
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'className' | 'onChange' | 'onError'>,
     CwDocxEditorEmits {
   /** 受控文档。传入后以其为准，直到 src 再次变化。 */
   modelValue?: CwDocxDocument
@@ -26,6 +26,8 @@ export interface CwDocxEditorEmits {
   onModelValueChange?: (document: CwDocxDocument) => void
   /** 对应 Vue `change` */
   onChange?: (document: CwDocxDocument) => void
+  /** 读入 / 解析 docx 失败（对应 Vue `error`） */
+  onError?: (error: CwDocxEditorError) => void
 }
 
 /** defineExpose 对应的 imperative handle */

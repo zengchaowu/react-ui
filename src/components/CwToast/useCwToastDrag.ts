@@ -4,6 +4,8 @@ import type {
   PointerEvent as ReactPointerEvent,
   RefObject,
 } from 'react'
+import { cloneDomSelectionRangesInElement } from '@zengchaowu/shared/functions/dom/domSelectionInElement'
+import { asSharedHTMLElement } from '@zengchaowu/shared/functions/browser/browserSharedBridges'
 
 /** 判定为「上滑隐藏」的最小上移距离（px） */
 const DISMISS_MIN_PX = 20
@@ -115,8 +117,17 @@ export function useCwToastDrag(
     }
   }, [])
 
+  /** 盒子内已有非折叠文本选区：用户正在选中文本（准备复制），不应接管手势 */
+  function hasSelectionInBox(): boolean {
+    const el = elRef.current
+    if (!el) return false
+    return cloneDomSelectionRangesInElement(asSharedHTMLElement(el)).length > 0
+  }
+
   function onPointerDown(event: ReactPointerEvent<HTMLElement>) {
     if (!isVisible || animatingDismissRef.current || event.button !== 0) return
+    // 已有文本选区时按下：多为拖动选区手柄扩大选择（复制文本），不启动上滑手势
+    if (hasSelectionInBox()) return
 
     pointerIdRef.current = event.pointerId
     startYRef.current = event.clientY
@@ -134,8 +145,8 @@ export function useCwToastDrag(
     if (!decidedRef.current) {
       if (Math.abs(dy) < DIRECTION_THRESHOLD_PX) return
       decidedRef.current = true
-      if (upDistance <= 0) {
-        // 仅向上拖动生效；向下拖动不拦截
+      if (upDistance <= 0 || hasSelectionInBox()) {
+        // 仅向上拖动生效；向下拖动与文本选择中的拖动均不拦截
         resetGesture()
         return
       }
