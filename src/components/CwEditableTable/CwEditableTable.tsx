@@ -543,11 +543,15 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
         firstModelValueEffect.current = false
         return
       }
-      if (!modelValue || modelValue === gridStateRef.current) return
+      if (!modelValue) return
+      const current = gridStateRef.current
+      // 自己刚 publish 出去又被宿主原样传回来：cells/merges 是同一引用，直接跳过
+      if (modelValue.cells === current.cells && modelValue.merges === current.merges) return
       setEditing(false)
       setTypeover(null)
       setDraftValue('')
       setGridState(toGrid(modelValue))
+      resetColumnWidths()
       refreshGrid()
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [modelValue])
@@ -574,7 +578,11 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectionProp?.row, selectionProp?.col])
 
-    // 远端选区变化后重画单元格
+    // 远端选区只关心位置与配色，宿主每次重建数组不应触发重画
+    const remoteSignature = useMemo(
+      () => remoteSelections.map((item) => `${item.row}:${item.col}:${item.color}:${item.name ?? ''}`).join('|'),
+      [remoteSelections],
+    )
     const firstRemotesEffect = useRef(true)
     useEffect(() => {
       if (firstRemotesEffect.current) {
@@ -583,7 +591,7 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       }
       refreshGrid()
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [remoteSelections])
+    }, [remoteSignature])
 
     // 选中框 / 合并块跟随
     useEffect(() => {
@@ -692,7 +700,7 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       selectCell,
       editCell,
       refresh: () => {
-        syncViewExtent(gridStateRef.current.cells, gridStateRef.current.merges, contentLayout)
+        syncViewExtent(gridStateRef.current.cells, gridStateRef.current.merges, contentLayout, true)
         refreshGrid()
       },
     }))

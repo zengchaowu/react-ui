@@ -17,12 +17,12 @@ export const tagBase: CwTagStyles = {
   contentSizeSmall: 'text-xs',
   contentSizeMedium: 'text-sm',
   contentSizeLarge: 'text-base',
-  // 标签内容：正常状态
-  contentNormal: 'text-[var(--text-color-primary)]',
+  // 标签内容：正常状态（颜色继承根容器，才能跟随 type 的类型色）
+  contentNormal: '',
   // 标签内容：禁用状态
   contentDisabled: 'text-[var(--text-color-disabled)]',
-  // 标签内容：只读状态
-  contentReadonly: 'text-[var(--text-color-primary)]',
+  // 标签内容：只读状态（同样继承根容器的类型色）
+  contentReadonly: '',
   // 删除按钮：基础样式
   closeButton: 'inline-flex items-center justify-center transition-colors duration-200',
   // 删除按钮：正常状态
@@ -34,7 +34,7 @@ export const tagBase: CwTagStyles = {
   // 删除按钮：悬停状态
   closeButtonHover: '',
   // 类型样式：默认
-  typeDefault: 'bg-[var(--bg-color-component)] border border-[var(--border-color)]',
+  typeDefault: 'bg-[var(--bg-color-component)] border border-[var(--border-color)] text-[var(--text-color-primary)]',
   // 类型样式：主要
   typePrimary: 'bg-[var(--button-brand-tint-active-bg)] border border-[var(--brand-color-special)] text-[var(--brand-color-6)]',
   // 类型样式：成功

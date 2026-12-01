@@ -3,12 +3,20 @@ import type {
   CwEditableCellValue,
   CwEditableMerge,
 } from '@zengchaowu/ui-shared/components/CwEditableTable/types'
+import {
+  MIN_SHEET_COLS,
+  MIN_SHEET_ROWS,
+} from '@zengchaowu/ui-shared/components/CwEditableTable/functions/sheetMetrics'
 import { useMirroredState } from './useMirroredState'
 
 /**
  * 可视范围域：表格当前渲染多少行多少列。
  *
  * fill（Excel）至少铺满一屏；content（文档内嵌）与内容等高，不能凭空长出空白行。
+ */
+/**
+ * remount 只在切表/导入时用：重挂 CwDataTable 会丢掉滚动位置与输入焦点，
+ * 外部数据每次回写都重挂会把编辑器打成无限重建。React 侧由 refresh() 触发。
  */
 export function useEditableViewExtent(opts: {
   /** 重置视图尺寸时一并复位列宽缓存 */
@@ -30,13 +38,18 @@ export function useEditableViewExtent(opts: {
     return { rows: Math.max(rows, 1), cols: Math.max(cols, 1) }
   }
 
-  function syncViewExtent(cells: CwEditableCellValue[][], merges: CwEditableMerge[], content: boolean) {
+  function syncViewExtent(
+    cells: CwEditableCellValue[][],
+    merges: CwEditableMerge[],
+    content: boolean,
+    remount = false,
+  ) {
     const extent = contentExtent(cells, merges)
-    setViewRows(content ? extent.rows : Math.max(extent.rows, 24))
-    setViewCols(content ? extent.cols : Math.max(extent.cols, 8))
+    setViewRows(content ? extent.rows : Math.max(extent.rows, MIN_SHEET_ROWS))
+    setViewCols(content ? extent.cols : Math.max(extent.cols, MIN_SHEET_COLS))
     opts.setWindowStart(0)
     opts.resetColumnWidths()
-    opts.bumpTableLayoutKey()
+    if (remount) opts.bumpTableLayoutKey()
   }
 
   function ensureViewCovers(row: number, col: number, content: boolean) {
