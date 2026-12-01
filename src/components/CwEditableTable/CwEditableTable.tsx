@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'rea
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { CwDataTable } from '../CwDataTable'
 import EditableMergeOverlay from './EditableMergeOverlay'
+import EditableFormulaBar from './EditableFormulaBar'
 import {
   editableTableBase,
   editableTableLayoutContent,
@@ -41,12 +42,18 @@ import { useEditableSheetStructure } from './hooks/useEditableSheetStructure'
 import { useEditableTableScroll } from './hooks/useEditableTableScroll'
 import { useEditableViewExtent } from './hooks/useEditableViewExtent'
 import { useMirroredState } from './hooks/useMirroredState'
-import type { EditableCommitMove } from './types'
+import type { EditableCommitMove, EditableDraftStore } from './types'
 
 /** Vue nextTick 的等价：等本轮 state 落地、DOM 画完再执行。 */
 function afterRender(callback: () => void) {
   setTimeout(callback, 0)
 }
+
+/**
+ * 归一化结果按来源网格缓存：切回同一张工作表时直接复用，
+ * 避免每次切换都重新 rectangularize + 克隆全表样式（大表这是切换卡顿的主因）。
+ */
+const normalizedGridCache = new WeakMap<object, CwEditableGrid>()
 
 /**
  * 可编辑网格内核（文档内嵌表格 / 工作表共用）。
@@ -85,6 +92,10 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
     const layoutClass = contentLayout ? editableTableLayoutContent : editableTableLayoutFill
 
     function toGrid(value: CwEditableGrid | undefined): CwEditableGrid {
+      if (value) {
+        const cached = normalizedGridCache.get(value)
+        if (cached) return cached
+      }
       const normalized = normalizeSheet({
         name: '',
         cells: value?.cells ?? [[null]],
@@ -93,13 +104,15 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
         rowHeights: value?.rowHeights,
         styles: value?.styles,
       })
-      return {
+      const grid = {
         cells: normalized.cells,
         merges: normalized.merges,
         colWidths: normalized.colWidths,
         rowHeights: normalized.rowHeights,
         styles: normalized.styles,
       }
+      if (value) normalizedGridCache.set(value, grid)
+      return grid
     }
 
     /** 整张网格在内部以「单工作表工作簿」表示，复用工作表的度量/结构逻辑 */
@@ -110,7 +123,28 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       selectionProp ? { row: selectionProp.row, col: selectionProp.col } : null,
     )
     const [editing, setEditing, editingRef] = useMirroredState(false)
-    const [draft, setDraftValue, draftRef] = useMirroredState('')
+    /**
+     * 草稿只存在订阅源里：编辑栏与正在编辑的单元格各自 useSyncExternalStore，
+     * 内核不持有 draft state，击键才不会重渲染整张表。
+     */
+    const draftRef = useRef('')
+    const draftStore = useMemo<EditableDraftStore>(() => {
+      const listeners = new Set<() => void>()
+      return {
+        get: () => draftRef.current,
+        set: (value) => {
+          if (draftRef.current === value) return
+          draftRef.current = value
+          for (const listener of listeners) listener()
+        },
+        subscribe: (listener) => {
+          listeners.add(listener)
+          return () => {
+            listeners.delete(listener)
+          }
+        },
+      }
+    }, [])
     const [typeover, setTypeover] = useMirroredState<string | null>(null)
     const [editFocus, setEditFocus] = useMirroredState<'cell' | 'formula'>('cell')
     /** 只有进入或离开编辑时才让表格重画；方向键移动选中不走这里 */
@@ -185,9 +219,6 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
     const metrics = useEditableGridMetrics({
       getWorkbook,
       getActiveSheet,
-      editing,
-      draft,
-      getEditAt: () => editAtRef.current,
       previewing,
       publish,
       scheduleMergeLayoutSync: () => mergeSyncRef.current(),
@@ -328,7 +359,7 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
     }
 
     function setDraft(value: string) {
-      setDraftValue(value)
+      draftStore.set(value)
     }
 
     function placeSelection(row: number, col: number, reveal = false) {
@@ -357,7 +388,7 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       ensureViewCovers(row, col, contentLayout)
       const covered = mergeCovering(getActiveSheet().merges, row, col)
       updateSelection(covered ? { row: covered.row, col: covered.col } : { row, col })
-      setDraftValue(initial ?? cellTextAt(row, col))
+      setDraft(initial ?? cellTextAt(row, col))
       setTypeover(initial ?? null)
       setEditFocus(focus)
       setEditing(true)
@@ -367,7 +398,7 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
     function cancelEdit() {
       setEditing(false)
       setTypeover(null)
-      setDraftValue('')
+      draftStore.set('')
       refreshGrid()
       focusGrid()
     }
@@ -448,7 +479,7 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       anchor,
       getActiveSheet,
       setSelection,
-      setDraftValue,
+      setDraftValue: setDraft,
       setDraft,
       placeSelection,
       editCell,
@@ -549,9 +580,16 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       if (modelValue.cells === current.cells && modelValue.merges === current.merges) return
       setEditing(false)
       setTypeover(null)
-      setDraftValue('')
+      draftStore.set('')
       setGridState(toGrid(modelValue))
+      // 换源（切表 / 外部替换）后列宽、列窗与滚动位置回到新表
       resetColumnWidths()
+      setWindowStart(0)
+      const viewport = sheetViewport()
+      if (viewport) {
+        viewport.scrollTop = 0
+        viewport.scrollLeft = 0
+      }
       refreshGrid()
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [modelValue])
@@ -654,8 +692,6 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
         viewRows,
         committedRowHeights,
         committedWidths,
-        editing,
-        draft,
         gridEpoch,
       ],
     )
@@ -680,7 +716,7 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       cells: activeSheet?.cells ?? [],
       merges: activeSheet?.merges ?? [],
       styles: activeSheet?.styles ?? [],
-      draft,
+      draftStore,
       typeover,
       editFocus,
       editAt: editAtRef.current,
@@ -710,7 +746,7 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
     const mergeOverlayProps = {
       selectedKey,
       editingKey,
-      draft,
+      draftStore,
       typeover,
       autofocus: editFocus === 'cell',
       readonly: previewing,
@@ -736,19 +772,17 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
         onPaste={(event) => clipboard.onPaste(event.nativeEvent)}
       >
         {formulaBar ? (
-          <div className={editableTableBase.formulaBar}>
-            <div className={editableTableBase.nameBox}>{selectionLabelText}</div>
-            <span className={editableTableBase.formulaFx}>fx</span>
-            <input
-              className={editableTableBase.formulaInput}
-              readOnly={previewing}
-              value={editing ? draft : selectionText}
-              onFocus={formula.onFormulaFocus}
-              onChange={formula.onFormulaInput}
-              onKeyDown={formula.onFormulaKeydown}
-              onBlur={formula.onFormulaBlur}
-            />
-          </div>
+          <EditableFormulaBar
+            label={selectionLabelText}
+            text={selectionText}
+            readonly={previewing}
+            editing={editing}
+            draftStore={draftStore}
+            onFocus={formula.onFormulaFocus}
+            onInput={formula.onFormulaInput}
+            onKeydown={formula.onFormulaKeydown}
+            onBlur={formula.onFormulaBlur}
+          />
         ) : null}
 
         <CwDataTable

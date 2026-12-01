@@ -1,13 +1,15 @@
 import type { MouseEvent as ReactMouseEvent } from 'react'
 import EditableGridCell from './EditableGridCell'
 import { editableTableBase } from '@zengchaowu/ui-shared/components/CwEditableTable/styles'
-import type { EditableCommitMove, EditableMergePiece } from './types'
+import type { EditableCommitMove, EditableDraftStore, EditableMergePiece } from './types'
 
 export interface EditableMergeOverlayProps {
   pieces: EditableMergePiece[]
   selectedKey?: string
   editingKey?: string
   draft?: string
+  /** 草稿订阅源：只有正在编辑的合并格订阅它 */
+  draftStore?: EditableDraftStore | null
   typeover?: string | null
   autofocus?: boolean
   readonly?: boolean
@@ -33,6 +35,7 @@ export default function EditableMergeOverlay({
   selectedKey = '',
   editingKey = '',
   draft = '',
+  draftStore = null,
   typeover = null,
   autofocus = false,
   readonly = false,
@@ -93,6 +96,7 @@ export default function EditableMergeOverlay({
               readonly={readonly}
               editing={editingKey === piece.anchorKey}
               draft={draft}
+              draftStore={draftStore}
               typeover={typeover}
               autofocus={autofocus && editingKey === piece.anchorKey}
               onSelect={() => onSelect?.(piece.row, piece.col)}

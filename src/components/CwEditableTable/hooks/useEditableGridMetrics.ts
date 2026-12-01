@@ -24,9 +24,6 @@ export interface UseEditableGridMetricsOptions {
   /** 读最新工作簿：同一事件里 publish 之后还要继续写度量，不能用渲染时的快照 */
   getWorkbook: () => CwEditableWorkbook
   getActiveSheet: () => CwEditableSheet | undefined
-  editing: boolean
-  draft: string
-  getEditAt: () => EditableCellPosition | null
   previewing: boolean
   publish: (next: CwEditableWorkbook) => void
   scheduleMergeLayoutSync: () => void
@@ -90,9 +87,10 @@ export function useEditableGridMetrics(options: UseEditableGridMetricsOptions) {
     return fitRowHeight({
       sheet: current.getActiveSheet(),
       row,
-      editing: current.editing,
-      editAt: current.getEditAt(),
-      draft: current.draft,
+      // 行高只按已提交内容算：编辑中的草稿每敲一个字都重算行高会把整表重排一遍，输入直接掉帧
+      editing: false,
+      editAt: null,
+      draft: '',
       widthAt: layoutWidth,
     })
   }

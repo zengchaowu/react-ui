@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import type {
   CSSProperties,
   ChangeEvent,
@@ -8,7 +8,9 @@ import type {
 } from 'react'
 import { editableTableBase } from '@zengchaowu/ui-shared/components/CwEditableTable/styles'
 import { designPxToRem } from '@zengchaowu/ui-shared/functions/ui/cwRemSize'
-import type { EditableCommitMove, EditableRemoteBadge } from './types'
+import type { EditableCommitMove, EditableDraftStore, EditableRemoteBadge } from './types'
+
+const NOOP_SUBSCRIBE = () => () => {}
 
 export type EditableGridCellProps = Omit<
   HTMLAttributes<HTMLSpanElement | HTMLTextAreaElement>,
@@ -25,6 +27,11 @@ export type EditableGridCellProps = Omit<
   readonly: boolean
   /** 正在编辑时的内容，和上方编辑栏共用 */
   draft?: string
+  /**
+   * 草稿的订阅源：单元格直接订阅它，父组件就不用把 draft 放进表格配置里，
+   * 否则每敲一个字都会重建整张表。
+   */
+  draftStore?: EditableDraftStore | null
   /** 选中后直接打字时，光标放在末尾 */
   typeover?: string | null
   autofocus?: boolean
@@ -51,6 +58,7 @@ export function EditableGridCell({
   editing,
   readonly,
   draft = '',
+  draftStore = null,
   typeover = null,
   autofocus = false,
   surface = 'grid',
@@ -112,6 +120,16 @@ export function EditableGridCell({
   liveRef.current.editing = editing
   liveRef.current.draft = draft
 
+  /** 只有正在编辑的这一格订阅草稿，击键时父组件不需要重渲染 */
+  const liveDraft = useSyncExternalStore(
+    draftStore ? draftStore.subscribe : NOOP_SUBSCRIBE,
+    draftStore ? draftStore.get : getStaticDraft,
+  )
+  function getStaticDraft() {
+    return liveRef.current.draft
+  }
+  liveRef.current.draft = draftStore ? liveDraft : draft
+
   useLayoutEffect(() => {
     if (!editing) {
       focusTokenRef.current += 1
@@ -121,7 +139,7 @@ export function EditableGridCell({
     liveRef.current.session = true
     liveRef.current.closed = false
     const token = ++focusTokenRef.current
-    const original = draft
+    const original = liveRef.current.draft
     // useLayoutEffect 在 DOM 提交后、绘制前跑，等价 Vue watch + await nextTick，避免聚焦/全选晚一帧
     if (token !== focusTokenRef.current) return
     const input = inputRef.current
@@ -171,7 +189,9 @@ export function EditableGridCell({
       onCancel?.()
       return
     }
-    onCommit?.({ value: live.draft, move })
+    // 用输入框里的实时内容提交：草稿走订阅源时父组件可能还没把值传回来
+    const value = inputRef.current?.value ?? live.draft
+    onCommit?.({ value, move })
   }
   const finishRef = useRef(finish)
   finishRef.current = finish
@@ -225,7 +245,7 @@ export function EditableGridCell({
         data-excel-br={borderRight ? '' : undefined}
         data-excel-bb={borderBottom ? '' : undefined}
         style={editorCss}
-        value={draft}
+        value={liveDraft}
         placeholder={placeholder}
         onChange={handleInput}
         onFocus={handleFocus}

@@ -21,7 +21,7 @@ import {
   sumWidths,
   visibleCellBorders,
 } from '@zengchaowu/ui-shared/components/CwEditableTable/functions/sheetMetrics'
-import type { EditableCommitMove, EditableRemoteBadge } from '../types'
+import type { EditableCommitMove, EditableDraftStore, EditableRemoteBadge } from '../types'
 
 export interface EditableTableContext {
   headerRow: boolean
@@ -37,7 +37,8 @@ export interface EditableTableContext {
   cells: CwEditableCellValue[][]
   merges: CwEditableMerge[]
   styles: (CwEditableCellStyle | null)[][]
-  draft: string
+  /** 草稿订阅源：传字符串会让整张表格配置在每次击键时重建 */
+  draftStore: EditableDraftStore
   typeover: string | null
   editFocus: 'cell' | 'formula'
   editAt: { row: number; col: number } | null
@@ -143,7 +144,7 @@ export function buildSheetTable(ctx: EditableTableContext): CwDataTableConfig {
         selected={false}
         remote={remote}
         editing={cellEditing}
-        draft={cellEditing ? ctx.draft : ''}
+        draftStore={cellEditing ? ctx.draftStore : null}
         typeover={cellEditing ? ctx.typeover : null}
         autofocus={cellEditing && ctx.editFocus === 'cell'}
         data-excel-row={String(rowIndex)}

@@ -321,7 +321,6 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
         ) : null}
 
         <CwEditableTable
-          key={sheetIndex}
           modelValue={activeGrid}
           headerRow={headerRow}
           mode={mode}

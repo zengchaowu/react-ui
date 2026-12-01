@@ -45,6 +45,16 @@ export type CwEditableTableHandle = CwEditableTableExpose
 
 export type EditableCommitMove = 'stay' | 'down' | 'up' | 'left' | 'right'
 
+/**
+ * 草稿的订阅源：正在编辑的单元格与编辑栏各自订阅它。
+ * 草稿走内核 state 会让每次击键都重渲染整张表。
+ */
+export type EditableDraftStore = {
+  get: () => string
+  set: (value: string) => void
+  subscribe: (listener: () => void) => () => void
+}
+
 export type EditableRemoteBadge = {
   color: string
   name: string
