@@ -1,5 +1,9 @@
 # @zengchaowu/react-ui CHANGELOG
 
+## 0.1.13 (2026-12-01)
+
+- `@zengchaowu/shared` 依赖从 `workspace:*`（发布成精确 5.2.103）改成 `workspace:^5.2.103`。
+
 ## 0.1.12 (2026-12-01)
 
 - `@zengchaowu/ui-shared` 依赖提到 `workspace:^0.1.8`：0.1.7 的 optional peer 里还留着 `@tiptap/core` / `@tiptap/pm`，
