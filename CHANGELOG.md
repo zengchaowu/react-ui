@@ -1,5 +1,10 @@
 # @zengchaowu/react-ui CHANGELOG
 
+## 0.1.12 (2026-12-01)
+
+- `@zengchaowu/ui-shared` 依赖提到 `workspace:^0.1.8`：0.1.7 的 optional peer 里还留着 `@tiptap/core` / `@tiptap/pm`，
+  使用方会被装进 27 个 tiptap 包（约 3.4MB）。0.1.8 已删除这两个 peer。
+
 ## 0.1.11 (2026-12-01)
 
 - TipTap 的 React 适配器改引新包 `@zengchaowu/ui-shared-rich-text-react`（`@tiptap/react` 从
