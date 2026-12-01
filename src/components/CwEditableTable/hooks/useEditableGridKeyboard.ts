@@ -1,26 +1,25 @@
 import type { MutableRefObject } from 'react'
-import { stepFromMerge } from '@zengchaowu/ui-shared/components/CwExcelEditor/functions/workbook'
-import type { CwExcelWorkbook } from '@zengchaowu/ui-shared/components/CwExcelEditor/types'
-import type { CellPosition } from './useExcelGridLayout'
-
-type CommitMove = 'stay' | 'down' | 'up' | 'left' | 'right'
+import { stepFromMerge } from '@zengchaowu/ui-shared/components/CwEditableTable/functions/workbook'
+import type { CwEditableSheet } from '@zengchaowu/ui-shared/components/CwEditableTable/types'
+import type { EditableCommitMove } from '../types'
+import type { EditableCellPosition } from './useEditableGridMetrics'
 
 /**
  * 表格键盘域：方向键/Enter/Tab 移动、F2 编辑、Delete 清空、直接输入进入编辑。
  */
-export function useExcelGridKeyboard(opts: {
+export function useEditableGridKeyboard(opts: {
   previewing: boolean
-  selectionRef: MutableRefObject<CellPosition | null>
+  selectionRef: MutableRefObject<EditableCellPosition | null>
   editingRef: MutableRefObject<boolean>
   draftRef: MutableRefObject<string>
-  anchor: (index?: number) => CellPosition
-  getActiveSheet: () => CwExcelWorkbook['sheets'][number] | undefined
-  setSelection: (value: CellPosition) => void
+  anchor: () => EditableCellPosition
+  getActiveSheet: () => CwEditableSheet | undefined
+  setSelection: (value: EditableCellPosition) => void
   setDraftValue: (value: string) => void
   setDraft: (value: string) => void
   placeSelection: (row: number, col: number, reveal?: boolean) => void
   editCell: (row: number, col: number, initial?: string, focus?: 'cell' | 'formula') => void
-  commitAt: (row: number, col: number, text: string, move: CommitMove) => void
+  commitAt: (row: number, col: number, text: string, move: EditableCommitMove) => void
   undo: () => void
   redo: () => void
   focusActiveEditor: () => void

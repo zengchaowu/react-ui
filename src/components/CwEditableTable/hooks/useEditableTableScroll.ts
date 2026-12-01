@@ -5,13 +5,13 @@ import {
   SHEET_COL_CHUNK,
   SHEET_ROW_CHUNK,
   SHEET_ROW_HEIGHT,
-} from '@zengchaowu/ui-shared/components/CwExcelEditor/functions/sheetMetrics'
+} from '@zengchaowu/ui-shared/components/CwEditableTable/functions/sheetMetrics'
 
 /**
  * 表格滚动域：列窗同步、滚到边缘按块放大可视行列数，并保持横向停在增长后的右端。
  */
-export function useExcelTableScroll(opts: {
-  closeContextMenuRef: MutableRefObject<(() => void) | null>
+export function useEditableTableScroll(opts: {
+  onScrollStart: () => void
   ignoreEdgeGrowRef: MutableRefObject<number>
   rowGrowAtRef: MutableRefObject<number>
   colGrowAtRef: MutableRefObject<number>
@@ -24,7 +24,7 @@ export function useExcelTableScroll(opts: {
   schedulePaint: () => void
   sheetViewport: () => HTMLElement | null
 }) {
-  const { closeContextMenuRef, ignoreEdgeGrowRef, paintedScrollBucketRef } = opts
+  const { ignoreEdgeGrowRef, paintedScrollBucketRef } = opts
 
   function pinScrollLeft(viewport: HTMLElement, left: number) {
     const max = Math.max(0, viewport.scrollWidth - viewport.clientWidth)
@@ -55,7 +55,7 @@ export function useExcelTableScroll(opts: {
   }
 
   function onTableScroll(scrollTop: number, scrollLeft: number) {
-    closeContextMenuRef.current?.()
+    opts.onScrollStart()
     opts.syncColumnWindow(scrollLeft)
     // 合并块画在滚动内容里，跟着内容走，不必每个滚动像素重测。
     // 选中框在行被虚拟列表换掉之后补一次即可。

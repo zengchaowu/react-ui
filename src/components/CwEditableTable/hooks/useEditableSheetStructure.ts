@@ -1,5 +1,4 @@
 import type { MutableRefObject } from 'react'
-import type { CellPosition } from './useExcelGridLayout'
 import {
   cloneWorkbook,
   deleteSheetColumns,
@@ -7,37 +6,41 @@ import {
   insertSheetColumn,
   insertSheetRow,
   mergeCovering,
-} from '@zengchaowu/ui-shared/components/CwExcelEditor/functions/workbook'
-import type { CwExcelMerge, CwExcelSheet, CwExcelWorkbook } from '@zengchaowu/ui-shared/components/CwExcelEditor/types'
+} from '@zengchaowu/ui-shared/components/CwEditableTable/functions/workbook'
+import type {
+  CwEditableMerge,
+  CwEditableSheet,
+  CwEditableWorkbook,
+} from '@zengchaowu/ui-shared/components/CwEditableTable/types'
+import type { EditableCellPosition } from './useEditableGridMetrics'
 
 /**
  * 行列结构域：插入/删除行列。
  *
- * 行高列宽由布局 hook 平移，工作簿内容由这里改写，两者都完成后再把选中移到原位。
+ * 行高列宽由布局 hook 平移，网格内容由这里改写，两者都完成后再把选中移到原位。
  */
-export function useExcelSheetStructure(opts: {
-  workbookRef: MutableRefObject<CwExcelWorkbook>
-  sheetIndexRef: MutableRefObject<number>
-  selectionRef: MutableRefObject<CellPosition | null>
-  publish: (next: CwExcelWorkbook, record?: boolean) => void
-  getActiveSheet: () => CwExcelSheet | undefined
+export function useEditableSheetStructure(opts: {
+  getWorkbook: () => CwEditableWorkbook
+  selectionRef: MutableRefObject<EditableCellPosition | null>
+  getActiveSheet: () => CwEditableSheet | undefined
+  publish: (next: CwEditableWorkbook) => void
   /** 行高平移，insert=true 表示插入时补默认高度 */
   shiftRowHeights: (at: number, count: number, insert: boolean) => void
   /** 列宽平移，insert=true 表示插入时补默认宽度 */
   shiftColumnWidths: (at: number, count: number, insert: boolean) => void
   placeSelection: (row: number, col: number, reveal?: boolean) => void
 }) {
-  const { workbookRef, sheetIndexRef, selectionRef } = opts
+  const { selectionRef } = opts
 
-  function mutateSheet(change: (sheet: CwExcelSheet) => void) {
-    const next = cloneWorkbook(workbookRef.current)
-    const sheet = next.sheets[sheetIndexRef.current]
+  function mutateSheet(change: (sheet: CwEditableSheet) => void) {
+    const next = cloneWorkbook(opts.getWorkbook())
+    const sheet = next.sheets[0]
     if (!sheet) return
     change(sheet)
     opts.publish(next)
   }
 
-  function selectedSpan(row: number, col: number): CwExcelMerge | null {
+  function selectedSpan(row: number, col: number): CwEditableMerge | null {
     return mergeCovering(opts.getActiveSheet()?.merges ?? [], row, col)
   }
 
@@ -52,7 +55,7 @@ export function useExcelSheetStructure(opts: {
     const count = merge && merge.row === at ? merge.rowspan : 1
     opts.shiftRowHeights(at, count, false)
     mutateSheet((sheet) => deleteSheetRows(sheet, at, count))
-    const height = workbookRef.current.sheets[sheetIndexRef.current]?.cells.length ?? 1
+    const height = opts.getWorkbook().sheets[0]?.cells.length ?? 1
     opts.placeSelection(Math.min(at, Math.max(0, height - 1)), selectionRef.current?.col ?? 0)
   }
 
@@ -67,7 +70,7 @@ export function useExcelSheetStructure(opts: {
     const count = merge && merge.col === at ? merge.colspan : 1
     opts.shiftColumnWidths(at, count, false)
     mutateSheet((sheet) => deleteSheetColumns(sheet, at, count))
-    const width = workbookRef.current.sheets[sheetIndexRef.current]?.cells[0]?.length ?? 1
+    const width = opts.getWorkbook().sheets[0]?.cells[0]?.length ?? 1
     opts.placeSelection(selectionRef.current?.row ?? 0, Math.min(at, Math.max(0, width - 1)))
   }
 

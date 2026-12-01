@@ -1,28 +1,32 @@
 import type { MouseEvent as ReactMouseEvent, MutableRefObject, RefObject } from 'react'
 import { showCwContextMenu } from '../../CwContextMenu'
 import type { CwContextMenuItem } from '../../CwContextMenu'
-import { mergeCovering } from '@zengchaowu/ui-shared/components/CwExcelEditor/functions/workbook'
-import type { CwExcelEditorTexts, CwExcelWorkbook } from '@zengchaowu/ui-shared/components/CwExcelEditor/types'
-import type { CellPosition } from './useExcelGridLayout'
-
-type CommitMove = 'stay' | 'down' | 'up' | 'left' | 'right'
+import { mergeCovering } from '@zengchaowu/ui-shared/components/CwEditableTable/functions/workbook'
+import type {
+  CwEditableGrid,
+  CwEditableTableTexts,
+} from '@zengchaowu/ui-shared/components/CwEditableTable/types'
+import type { EditableCommitMove } from '../types'
+import type { EditableCellPosition } from './useEditableGridMetrics'
 
 /**
  * 单元格右键菜单域：命中单元格、菜单项与行/列结构操作分发。
+ *
+ * 工作表标签的右键菜单属于 Excel 外壳，留在 CwExcelEditor。
  */
-export function useExcelContextMenu(opts: {
+export function useEditableContextMenu(opts: {
   rootRef: RefObject<HTMLDivElement | null>
-  texts: CwExcelEditorTexts
+  texts: CwEditableTableTexts
   previewing: boolean
-  selectionRef: MutableRefObject<CellPosition | null>
-  anchor: (index?: number) => CellPosition
-  getActiveSheet: () => CwExcelWorkbook['sheets'][number] | undefined
+  selectionRef: MutableRefObject<EditableCellPosition | null>
+  anchor: () => EditableCellPosition
+  grid: CwEditableGrid | undefined
   canUndo: () => boolean
   canRedo: () => boolean
   undo: () => void
   redo: () => void
   copyCell: (row: number, col: number) => Promise<void>
-  commitAt: (row: number, col: number, text: string, move: CommitMove) => void
+  commitAt: (row: number, col: number, text: string, move: EditableCommitMove) => void
   pasteFromClipboard: () => Promise<void>
   placeSelection: (row: number, col: number, reveal?: boolean) => void
   insertRow: (at: number) => void
@@ -30,7 +34,6 @@ export function useExcelContextMenu(opts: {
   insertColumn: (at: number) => void
   deleteColumn: (at: number) => void
   closeContextMenuRef: MutableRefObject<(() => void) | null>
-  openSheetMenu: (event: MouseEvent, index: number) => void
 }) {
   const { rootRef, selectionRef } = opts
 
@@ -48,13 +51,6 @@ export function useExcelContextMenu(opts: {
   function onContextMenu(event: ReactMouseEvent<HTMLDivElement>) {
     const target = event.target
     if (!(target instanceof Element) || !rootRef.current?.contains(target)) return
-    const sheetTab = target.closest('[data-excel-sheet]')
-    if (sheetTab instanceof HTMLElement) {
-      event.preventDefault()
-      const index = Number(sheetTab.dataset.excelSheet)
-      if (Number.isFinite(index)) opts.openSheetMenu(event.nativeEvent, index)
-      return
-    }
     if (target.closest('input, textarea, button, a')) return
     event.preventDefault()
     const hit = hitCell(event)
@@ -136,7 +132,7 @@ export function useExcelContextMenu(opts: {
       opts.commitAt(row, col, '', 'stay')
       return
     }
-    const span = mergeCovering(opts.getActiveSheet()?.merges ?? [], row, col)
+    const span = mergeCovering(opts.grid?.merges ?? [], row, col)
     if (key === 'insert-row-above') opts.insertRow(row)
     else if (key === 'insert-row-below') opts.insertRow(row + (span?.rowspan ?? 1))
     else if (key === 'insert-col-left') opts.insertColumn(col)

@@ -6,12 +6,14 @@ import type {
   HTMLAttributes,
   KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
-import { excelEditorBase } from '@zengchaowu/ui-shared/components/CwExcelEditor/styles'
+import { editableTableBase } from '@zengchaowu/ui-shared/components/CwEditableTable/styles'
+import { designPxToRem } from '@zengchaowu/ui-shared/functions/ui/cwRemSize'
+import type { EditableCommitMove, EditableRemoteBadge } from './types'
 
-export type ExcelCommitMoveDirection = 'stay' | 'down' | 'up' | 'left' | 'right'
-
-export interface ExcelGridCellProps
-  extends Omit<HTMLAttributes<HTMLSpanElement | HTMLTextAreaElement>, 'onInput' | 'onSelect' | 'css'> {
+export type EditableGridCellProps = Omit<
+  HTMLAttributes<HTMLSpanElement | HTMLTextAreaElement>,
+  'onInput' | 'onSelect' | 'css'
+> & {
   /** Vue attrs 透传的 data-* 属性 */
   [dataAttr: `data-${string}`]: string | undefined
   text: string
@@ -31,14 +33,16 @@ export interface ExcelGridCellProps
   borderShadow?: string
   borderRight?: boolean
   borderBottom?: boolean
+  /** 其他协作者停在这一格时的标记 */
+  remote?: EditableRemoteBadge | null
   onSelect?: () => void
   onEdit?: () => void
   onInput?: (value: string) => void
-  onCommit?: (payload: { value: string; move: ExcelCommitMoveDirection }) => void
+  onCommit?: (payload: { value: string; move: EditableCommitMove }) => void
   onCancel?: () => void
 }
 
-export function ExcelGridCell({
+export function EditableGridCell({
   text,
   placeholder = '',
   align,
@@ -53,13 +57,14 @@ export function ExcelGridCell({
   borderShadow = '',
   borderRight = false,
   borderBottom = false,
+  remote = null,
   onSelect,
   onEdit,
   onInput,
   onCommit,
   onCancel,
   ...rest
-}: ExcelGridCellProps) {
+}: EditableGridCellProps) {
   const editorCss = {
     ...(css ?? {}),
     ...(borderShadow ? { boxShadow: borderShadow } : {}),
@@ -83,9 +88,20 @@ export function ExcelGridCell({
     return next as CSSProperties
   })()
 
+  /** 远端选区头像：贴单元格右下角，整格画一圈同色内描边 */
+  const remoteBadgeCss = {
+    width: designPxToRem(16),
+    height: designPxToRem(16),
+    backgroundColor: remote?.color ?? 'var(--cw-excel-selection)',
+  } as CSSProperties
+
   function alignClass(forInput: boolean) {
-    if (align === 'right') return forInput ? excelEditorBase.cellInputRight : excelEditorBase.cellTextRight
-    if (align === 'center') return forInput ? excelEditorBase.cellInputCenter : excelEditorBase.cellTextCenter
+    if (align === 'right') {
+      return forInput ? editableTableBase.cellInputRight : editableTableBase.cellTextRight
+    }
+    if (align === 'center') {
+      return forInput ? editableTableBase.cellInputCenter : editableTableBase.cellTextCenter
+    }
     return ''
   }
 
@@ -146,7 +162,7 @@ export function ExcelGridCell({
     onEdit?.()
   }
 
-  function finish(move: ExcelCommitMoveDirection | 'cancel') {
+  function finish(move: EditableCommitMove | 'cancel') {
     const live = liveRef.current
     if (!live.editing || !live.session || live.closed) return
     live.closed = true
@@ -202,7 +218,7 @@ export function ExcelGridCell({
         {...rest}
         ref={inputRef}
         rows={1}
-        className={[excelEditorBase.cellInput, alignClass(true), excelEditorBase.cellSelected]
+        className={[editableTableBase.cellInput, alignClass(true), editableTableBase.cellSelected]
           .filter(Boolean)
           .join(' ')}
         data-excel-grid={surface === 'grid' ? 'plain' : undefined}
@@ -224,10 +240,10 @@ export function ExcelGridCell({
     <span
       {...rest}
       className={[
-        excelEditorBase.cellText,
+        editableTableBase.cellText,
         alignClass(false),
-        !text && placeholder ? excelEditorBase.cellPlaceholder : '',
-        selected ? excelEditorBase.cellSelected : '',
+        !text && placeholder ? editableTableBase.cellPlaceholder : '',
+        selected ? editableTableBase.cellSelected : '',
         readonly ? '' : 'cursor-cell',
         borderShadow ? 'z-[var(--z-index-above-high)]' : '',
       ]
@@ -246,11 +262,38 @@ export function ExcelGridCell({
           style={{ boxShadow: borderShadow }}
         />
       ) : null}
-      <span className={[excelEditorBase.cellSpill, alignClass(false)].filter(Boolean).join(' ')} style={spillCss}>
+      <span
+        className={[editableTableBase.cellSpill, alignClass(false)].filter(Boolean).join(' ')}
+        style={spillCss}
+      >
         {text || placeholder}
       </span>
+      {remote ? (
+        <>
+          <span
+            className="pointer-events-none absolute inset-0 z-[var(--z-index-above-top)]"
+            style={{ boxShadow: `inset 0 0 0 2px ${remote.color}` }}
+          />
+          <span
+            className="pointer-events-none absolute bottom-0 right-0 z-[var(--z-index-above-top)] flex items-center justify-center overflow-hidden rounded-full text-xs font-semibold leading-none text-[var(--text-color-anti)]"
+            style={remoteBadgeCss}
+            title={remote.name}
+          >
+            {remote.avatar ? (
+              <img
+                src={remote.avatar}
+                alt=""
+                className="block h-full w-full object-cover"
+                draggable={false}
+              />
+            ) : (
+              remote.initial
+            )}
+          </span>
+        </>
+      ) : null}
     </span>
   )
 }
 
-export default ExcelGridCell
+export default EditableGridCell

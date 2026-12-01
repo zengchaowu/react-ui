@@ -1,20 +1,19 @@
 import type { ChangeEvent, FocusEvent, KeyboardEvent, MutableRefObject } from 'react'
-import type { CellPosition } from './useExcelGridLayout'
-
-type CommitMove = 'stay' | 'down' | 'up' | 'left' | 'right'
+import type { EditableCommitMove } from '../types'
+import type { EditableCellPosition } from './useEditableGridMetrics'
 
 /**
  * 公式栏输入域：聚焦进入编辑、输入同步草稿、Enter/Tab 提交、Esc 取消、失焦提交。
  */
-export function useExcelFormulaBar(opts: {
+export function useEditableFormulaBar(opts: {
   previewing: boolean
   editingRef: MutableRefObject<boolean>
-  selectionRef: MutableRefObject<CellPosition | null>
+  selectionRef: MutableRefObject<EditableCellPosition | null>
   draftRef: MutableRefObject<string>
-  anchor: (index?: number) => CellPosition
+  anchor: () => EditableCellPosition
   editCell: (row: number, col: number, initial?: string, focus?: 'cell' | 'formula') => void
   setDraft: (value: string) => void
-  commitAt: (row: number, col: number, text: string, move: CommitMove) => void
+  commitAt: (row: number, col: number, text: string, move: EditableCommitMove) => void
   cancelEdit: () => void
 }) {
   const { editingRef, selectionRef, draftRef } = opts

@@ -1,15 +1,18 @@
-import { type MutableRefObject, type RefObject } from 'react'
-import { GUTTER_WIDTH, scrollSpanIntoView, sumWidths } from '@zengchaowu/ui-shared/components/CwExcelEditor/functions/sheetMetrics'
-import { mergeCovering } from '@zengchaowu/ui-shared/components/CwExcelEditor/functions/workbook'
-import { excelEditorBase } from '@zengchaowu/ui-shared/components/CwExcelEditor/styles'
-import type { CwExcelWorkbook } from '@zengchaowu/ui-shared/components/CwExcelEditor/types'
-import type { CellPosition } from './useExcelGridLayout'
+import type { MutableRefObject, RefObject } from 'react'
+import {
+  GUTTER_WIDTH,
+  scrollSpanIntoView,
+  sumWidths,
+} from '@zengchaowu/ui-shared/components/CwEditableTable/functions/sheetMetrics'
+import { mergeCovering } from '@zengchaowu/ui-shared/components/CwEditableTable/functions/workbook'
+import { editableTableBase } from '@zengchaowu/ui-shared/components/CwEditableTable/styles'
+import type { CwEditableSheet } from '@zengchaowu/ui-shared/components/CwEditableTable/types'
+import type { EditableCellPosition } from './useEditableGridMetrics'
 
-const CELL_ON = excelEditorBase.cellSelected.split(/\s+/).filter(Boolean)
-const MERGE_ON = excelEditorBase.mergeSelected.split(/\s+/).filter(Boolean)
-const AXIS_ON = excelEditorBase.axisSelected.split(/\s+/).filter(Boolean)
+const CELL_ON = editableTableBase.cellSelected.split(/\s+/).filter(Boolean)
+const MERGE_ON = editableTableBase.mergeSelected.split(/\s+/).filter(Boolean)
+const AXIS_ON = editableTableBase.axisSelected.split(/\s+/).filter(Boolean)
 
-type Sheet = CwExcelWorkbook['sheets'][number]
 type PendingFrame = { row: number; col: number; scroll: boolean } | null
 
 /**
@@ -17,15 +20,15 @@ type PendingFrame = { row: number; col: number; scroll: boolean } | null
  *
  * 这些逻辑只碰 DOM 与布局访问器，不参与 React 渲染，单独成 hook 避免主组件膨胀。
  */
-export function useExcelSelectionPaint(opts: {
+export function useEditableSelectionPaint(opts: {
   rootRef: RefObject<HTMLDivElement | null>
   headerRow: boolean
   paintedRef: MutableRefObject<HTMLElement[]>
   ignoreEdgeGrowRef: MutableRefObject<number>
   frameHandleRef: MutableRefObject<number>
   pendingFrameRef: MutableRefObject<PendingFrame>
-  getActiveSheet: () => Sheet | undefined
-  getSelection: () => CellPosition | null
+  getActiveSheet: () => CwEditableSheet | undefined
+  getSelection: () => EditableCellPosition | null
   sheetViewport: () => HTMLElement | null
   layoutRowTop: (row: number, bodyStart: number) => number
   layoutRowSpanHeight: (row: number, span: number) => number

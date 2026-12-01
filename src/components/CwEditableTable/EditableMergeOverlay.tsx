@@ -1,12 +1,10 @@
 import type { MouseEvent as ReactMouseEvent } from 'react'
-import ExcelGridCell from './ExcelGridCell'
-import { excelEditorBase } from '@zengchaowu/ui-shared/components/CwExcelEditor/styles'
-import type { ExcelMergePiece } from './types'
+import EditableGridCell from './EditableGridCell'
+import { editableTableBase } from '@zengchaowu/ui-shared/components/CwEditableTable/styles'
+import type { EditableCommitMove, EditableMergePiece } from './types'
 
-export type ExcelMergeCommitMove = 'stay' | 'down' | 'up' | 'left' | 'right'
-
-export interface ExcelMergeOverlayProps {
-  pieces: ExcelMergePiece[]
+export interface EditableMergeOverlayProps {
+  pieces: EditableMergePiece[]
   selectedKey?: string
   editingKey?: string
   draft?: string
@@ -21,7 +19,7 @@ export interface ExcelMergeOverlayProps {
     row: number
     col: number
     value: string
-    move: ExcelMergeCommitMove
+    move: EditableCommitMove
   }) => void
 }
 
@@ -30,7 +28,7 @@ function isFieldTarget(event: ReactMouseEvent) {
   return target instanceof Element && !!target.closest('input, textarea')
 }
 
-export default function ExcelMergeOverlay({
+export default function EditableMergeOverlay({
   pieces,
   selectedKey = '',
   editingKey = '',
@@ -43,25 +41,25 @@ export default function ExcelMergeOverlay({
   onInput,
   onCancel,
   onCommit,
-}: ExcelMergeOverlayProps) {
-  function onPieceClick(event: ReactMouseEvent, piece: ExcelMergePiece) {
+}: EditableMergeOverlayProps) {
+  function onPieceClick(event: ReactMouseEvent, piece: EditableMergePiece) {
     if (isFieldTarget(event)) return
     onSelect?.(piece.row, piece.col)
   }
 
-  function onPieceEdit(event: ReactMouseEvent, piece: ExcelMergePiece) {
+  function onPieceEdit(event: ReactMouseEvent, piece: EditableMergePiece) {
     if (isFieldTarget(event)) return
     onEdit?.(piece.row, piece.col)
   }
 
   return (
-    <div className={excelEditorBase.mergeLayer}>
+    <div className={editableTableBase.mergeLayer}>
       {pieces.map((piece) => (
         <div
           key={piece.key}
           className={[
-            excelEditorBase.mergeCell,
-            selectedKey === piece.anchorKey ? excelEditorBase.mergeSelected : '',
+            editableTableBase.mergeCell,
+            selectedKey === piece.anchorKey ? editableTableBase.mergeSelected : '',
           ]
             .filter(Boolean)
             .join(' ')}
@@ -86,7 +84,7 @@ export default function ExcelMergeOverlay({
             />
           ) : null}
           {piece.showText ? (
-            <ExcelGridCell
+            <EditableGridCell
               surface="merge"
               text={piece.text}
               align={piece.align}
