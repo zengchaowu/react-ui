@@ -1138,6 +1138,18 @@
       "import": "./dist/components/CwImg/index.js",
       "default": "./dist/components/CwImg/index.js"
     },
+    "./CwInAppWeb": {
+      "types": "./dist/components/CwInAppWeb/index.d.ts",
+      "node": "./dist/components/CwInAppWeb/index.js",
+      "import": "./dist/components/CwInAppWeb/index.js",
+      "default": "./dist/components/CwInAppWeb/index.js"
+    },
+    "./components/CwInAppWeb": {
+      "types": "./dist/components/CwInAppWeb/index.d.ts",
+      "node": "./dist/components/CwInAppWeb/index.js",
+      "import": "./dist/components/CwInAppWeb/index.js",
+      "default": "./dist/components/CwInAppWeb/index.js"
+    },
     "./CwIndicator": {
       "types": "./dist/components/CwIndicator/index.d.ts",
       "node": "./dist/components/CwIndicator/index.js",
@@ -1209,6 +1221,18 @@
       "node": "./dist/components/CwLoading/index.js",
       "import": "./dist/components/CwLoading/index.js",
       "default": "./dist/components/CwLoading/index.js"
+    },
+    "./CwLocaleProvider": {
+      "types": "./dist/components/CwLocaleProvider/index.d.ts",
+      "node": "./dist/components/CwLocaleProvider/index.js",
+      "import": "./dist/components/CwLocaleProvider/index.js",
+      "default": "./dist/components/CwLocaleProvider/index.js"
+    },
+    "./components/CwLocaleProvider": {
+      "types": "./dist/components/CwLocaleProvider/index.d.ts",
+      "node": "./dist/components/CwLocaleProvider/index.js",
+      "import": "./dist/components/CwLocaleProvider/index.js",
+      "default": "./dist/components/CwLocaleProvider/index.js"
     },
     "./CwLoginDialog": {
       "types": "./dist/components/CwLoginDialog/index.d.ts",
@@ -1366,6 +1390,18 @@
       "import": "./dist/components/CwNameConfirmDialog/index.js",
       "default": "./dist/components/CwNameConfirmDialog/index.js"
     },
+    "./CwNarrowStackHost": {
+      "types": "./dist/components/CwNarrowStackHost/index.d.ts",
+      "node": "./dist/components/CwNarrowStackHost/index.js",
+      "import": "./dist/components/CwNarrowStackHost/index.js",
+      "default": "./dist/components/CwNarrowStackHost/index.js"
+    },
+    "./components/CwNarrowStackHost": {
+      "types": "./dist/components/CwNarrowStackHost/index.d.ts",
+      "node": "./dist/components/CwNarrowStackHost/index.js",
+      "import": "./dist/components/CwNarrowStackHost/index.js",
+      "default": "./dist/components/CwNarrowStackHost/index.js"
+    },
     "./CwNavBar": {
       "types": "./dist/components/CwNavBar/index.d.ts",
       "node": "./dist/components/CwNavBar/index.js",
@@ -1461,6 +1497,18 @@
       "node": "./dist/components/CwPendingComposerAttachments/index.js",
       "import": "./dist/components/CwPendingComposerAttachments/index.js",
       "default": "./dist/components/CwPendingComposerAttachments/index.js"
+    },
+    "./CwPerformancePanel": {
+      "types": "./dist/components/CwPerformancePanel/index.d.ts",
+      "node": "./dist/components/CwPerformancePanel/index.js",
+      "import": "./dist/components/CwPerformancePanel/index.js",
+      "default": "./dist/components/CwPerformancePanel/index.js"
+    },
+    "./components/CwPerformancePanel": {
+      "types": "./dist/components/CwPerformancePanel/index.d.ts",
+      "node": "./dist/components/CwPerformancePanel/index.js",
+      "import": "./dist/components/CwPerformancePanel/index.js",
+      "default": "./dist/components/CwPerformancePanel/index.js"
     },
     "./CwPopup": {
       "types": "./dist/components/CwPopup/index.d.ts",
@@ -2109,6 +2157,18 @@
       "node": "./dist/components/CwWorkbenchAiPanel/index.js",
       "import": "./dist/components/CwWorkbenchAiPanel/index.js",
       "default": "./dist/components/CwWorkbenchAiPanel/index.js"
+    },
+    "./PageInAppWebShellView": {
+      "types": "./dist/components/PageInAppWebShellView/index.d.ts",
+      "node": "./dist/components/PageInAppWebShellView/index.js",
+      "import": "./dist/components/PageInAppWebShellView/index.js",
+      "default": "./dist/components/PageInAppWebShellView/index.js"
+    },
+    "./components/PageInAppWebShellView": {
+      "types": "./dist/components/PageInAppWebShellView/index.d.ts",
+      "node": "./dist/components/PageInAppWebShellView/index.js",
+      "import": "./dist/components/PageInAppWebShellView/index.js",
+      "default": "./dist/components/PageInAppWebShellView/index.js"
     },
     "./TpCherryMarkdown": {
       "types": "./dist/components/TpCherryMarkdown/index.d.ts",
