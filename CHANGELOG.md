@@ -1,5 +1,20 @@
 # @zengchaowu/react-ui CHANGELOG
 
+## 0.2.0 (2026-12-02)
+
+- **破坏性**：`CwPdfEditor`、`CwPptEditor`、`CwDocxEditor`、`CwExcelEditor` 不再从根入口导出，改用子路径：
+
+  ```ts
+  import { CwPdfEditor } from '@zengchaowu/react-ui/CwPdfEditor'
+  import { CwPptEditor } from '@zengchaowu/react-ui/CwPptEditor'
+  import { CwDocxEditor } from '@zengchaowu/react-ui/CwDocxEditor'
+  import { CwExcelEditor } from '@zengchaowu/react-ui/CwExcelEditor'
+  ```
+
+  原因：运行时依赖是 optional peer `@zengchaowu/ui-shared-pdf` / `@zengchaowu/ui-shared-office`，
+  按 `AGENTS.md` 5.6：带三方运行时依赖的组件只走子路径。子路径导出仍在，只是不再出现在根 barrel 里。
+- 库构建新增 build-only 入口 `src/office-entries.ts`（同 `tp-entries.ts`），保证四个编辑器的 chunk 仍产出。
+
 ## 0.1.13 (2026-12-01)
 
 - `@zengchaowu/shared` 依赖从 `workspace:*`（发布成精确 5.2.103）改成 `workspace:^5.2.103`。
