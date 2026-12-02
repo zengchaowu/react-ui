@@ -1,5 +1,26 @@
 # @zengchaowu/react-ui CHANGELOG
 
+## 0.3.1 (2026-12-02)
+
+### `CwPdfEditor` 编辑内核拆包（使用方需按需安装）
+
+`@zengchaowu/ui-shared-pdf` 从 0.1.4 起只保留预览（`pdfjs-dist`），`pdf-lib` 写回内核迁移到新包
+`@zengchaowu/ui-shared-pdf-edit`。组件自身行为不变（编辑能力一直由宿主注入 `exportPdf`），
+但直接引用过旧路径的使用方需要改：
+
+```diff
+- import { pdfDocumentToArrayBuffer } from "@zengchaowu/ui-shared-pdf/CwPdfEditor/pdfEdit"
++ import { pdfDocumentToArrayBuffer } from "@zengchaowu/ui-shared-pdf-edit/CwPdfEditor/pdfEdit"
+```
+
+升级步骤：
+
+1. `pnpm add @zengchaowu/ui-shared-pdf@^0.1.4`（预览必需）。
+2. 需要编辑 / 导出时再 `pnpm add @zengchaowu/ui-shared-pdf-edit`。
+3. 升级后执行 `pnpm prune`，清掉旧 lockfile 残留的 `pdf-lib` 虚拟目录。
+
+只用预览时不要装 `ui-shared-pdf-edit`，`pnpm why pdf-lib` 为空、`node_modules` 中无 `pdf-lib` / `@pdf-lib/*`。
+
 ## 0.3.0 (2026-12-02)
 
 - **破坏性**：`CwPdfEditor` 不再内置 pdf-lib 写回管线，导出改为宿主注入 `exportPdf`：
