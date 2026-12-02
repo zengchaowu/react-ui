@@ -1,6 +1,6 @@
 # @zengchaowu/react-ui CHANGELOG
 
-## 0.7.0 (待发布)
+## 0.7.0 (2026-12-02)
 
 ### Sentry / uni 壳桥接改为运行时注入，去掉变量说明符绕过编译的临时方案
 
