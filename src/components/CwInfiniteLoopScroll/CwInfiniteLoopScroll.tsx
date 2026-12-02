@@ -150,6 +150,45 @@ export const CwInfiniteLoopScroll = forwardRef<
     bufferSize,
   })
 
+  /**
+   * 手势期间被手指按着的那一项（循环下标）。
+   *
+   * 虚拟列表按可见区间卸载节点，一旦按着的项被卸载，浏览器就会彻底停止派发
+   * touchmove / touchend（document / window 也收不到），手势就地冻结。
+   * 多指交替能把同一次手势拖得很远，越过缓冲区后按着的项必然会被移出可见区间，
+   * 所以手势期间单独把它钉在渲染列表里：只多渲染 1 项，虚拟化对其余项照常生效。
+   */
+  const [pressedLoopIndex, setPressedLoopIndex] = useState<number | null>(null)
+  const pressedIndexHandlerRef = useRef<(event: TouchEvent | MouseEvent) => void>(() => {})
+
+  function resolveLoopIndexFromEvent(event: TouchEvent | MouseEvent): number | null {
+    const target = event.target
+    if (!(target instanceof Element)) return null
+    const itemElement = target.closest<HTMLElement>('[data-loop-index]')
+    if (!itemElement) return null
+    const index = Number(itemElement.dataset.loopIndex)
+    return Number.isInteger(index) ? index : null
+  }
+
+  /** 每次 touchstart（含第二根手指）都刷新按下的项，手指交替时钉住的就是剩下那根手指下的项 */
+  pressedIndexHandlerRef.current = (event) => {
+    const index = resolveLoopIndexFromEvent(event)
+    if (index != null) setPressedLoopIndex(index)
+  }
+
+  /** 渲染列表 = 可见项 + 手势期间按着但已移出可见区间的项（最多 1 项，不影响虚拟化） */
+  const renderedItems = useMemo(() => {
+    if (pressedLoopIndex == null) return visibleItems
+    if (visibleItems.some((item) => item.index === pressedLoopIndex)) return visibleItems
+    const item = loopItems[pressedLoopIndex]
+    const position = itemPositions[pressedLoopIndex]
+    if (!item || !position) return visibleItems
+    return [
+      ...visibleItems,
+      { ...item, top: position.top, left: position.left, height: position.height, width: position.width },
+    ]
+  }, [pressedLoopIndex, visibleItems, loopItems, itemPositions])
+
   const contentTransform = useMemo(
     () => calculateContentTransform(scrollTop, scrollLeft, direction),
     [scrollTop, scrollLeft, direction],
@@ -305,6 +344,7 @@ export const CwInfiniteLoopScroll = forwardRef<
       : pageSnap.snapToNearestPageByDrag(startTop, startLeft, currentTop, currentLeft)
 
   function normalizeLoopScroll(top: number, left: number) {
+    if (draggingRef.current) return { top, left }
     const result = checkAndJumpToMiddleFn(
       top,
       left,
@@ -316,6 +356,30 @@ export const CwInfiniteLoopScroll = forwardRef<
       containerWidth,
     )
     return { top: result.newTop, left: result.newLeft }
+  }
+
+  /**
+   * 手势进行中不做循环跳转。
+   *
+   * 跳转的实现是把 scrollLeft 整体平移 ± 一份副本。平移后可见窗口整段换到另一份副本，
+   * 循环项 key 为 `${copyIndex}-${key}`，新旧窗口没有交集，只能卸载旧项、挂载新项
+   * （同 key 才会复用，换副本后 key 全变）。若手指正按在其中一项上，触摸目标被移除后
+   * 浏览器会彻底停止派发 touchmove / touchend（document / window 也收不到），
+   * 于是拖到阈值就"划不动"、松手也不吸附。
+   *
+   * 手势位移上限约一屏，单份副本至少一屏宽，因此拖拽期间不跳转也不会露出内容边界；
+   * 跳转交给松手后的吸附动画 / 惯性帧（那时已无触摸目标）。
+   */
+  const draggingRef = useRef(false)
+
+  function handleGestureStart() {
+    pageSnap.stopSnapAnimation()
+    draggingRef.current = true
+  }
+
+  function handleGestureEnd() {
+    draggingRef.current = false
+    setPressedLoopIndex(null)
   }
 
   // 拖拽：新手势只停吸附动画（勿瞬移页槽，避免连滑卡顿）；松手走绝对页吸附纠偏
@@ -335,6 +399,8 @@ export const CwInfiniteLoopScroll = forwardRef<
     onScroll: handleScroll,
     normalizeScroll: normalizeLoopScroll,
     stopSnapAnimation: pageSnap.stopSnapAnimation,
+    onGestureStart: handleGestureStart,
+    onGestureEnd: handleGestureEnd,
   })
 
   // 滚轮事件处理
@@ -538,9 +604,12 @@ export const CwInfiniteLoopScroll = forwardRef<
     if (!el) return
 
     const onWheel = (event: WheelEvent) => handleWheelEventRef.current(event)
-    const onTouchStart = (event: TouchEvent) => dragRef.current.handleTouchStart(event)
+    const onTouchStart = (event: TouchEvent) => {
+      pressedIndexHandlerRef.current(event)
+      dragRef.current.handleTouchStart(event)
+    }
     const onTouchMove = (event: TouchEvent) => dragRef.current.handleTouchMove(event)
-    const onTouchEnd = () => dragRef.current.handleTouchEnd()
+    const onTouchEnd = (event: TouchEvent) => dragRef.current.handleTouchEnd(event)
     const onMouseDown = (event: MouseEvent) => dragRef.current.handleMouseDown(event)
     const onMouseMove = (event: MouseEvent) => dragRef.current.handleMouseMove(event)
     const onMouseUp = () => dragRef.current.handleMouseUp()
@@ -595,7 +664,12 @@ export const CwInfiniteLoopScroll = forwardRef<
     height: number
     width: number
   }) => (
-    <div key={item.key} className={infiniteLoopScrollBase.item} style={getItemStyle(item)}>
+    <div
+      key={item.key}
+      data-loop-index={item.index}
+      className={infiniteLoopScrollBase.item}
+      style={getItemStyle(item)}
+    >
       {children?.({
         item: item.data,
         index: item.originalIndex,
@@ -639,7 +713,7 @@ export const CwInfiniteLoopScroll = forwardRef<
                 transform: contentTransform,
               }}
             >
-              {visibleItems.map((item) => renderItem(item))}
+              {renderedItems.map((item) => renderItem(item))}
             </div>
           </div>
         </div>
