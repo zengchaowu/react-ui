@@ -1,5 +1,5 @@
 export { default as CwPdfEditor } from './CwPdfEditor'
 export { defaultTexts as defaultCwPdfEditorTexts } from '@zengchaowu/ui-shared/components/CwPdfEditor/texts'
-export { createBlankPdfDocument, pdfDocumentToArrayBuffer } from '@zengchaowu/ui-shared-pdf/CwPdfEditor/pdfDocument'
+export { createBlankPdfDocument } from '@zengchaowu/ui-shared-pdf/CwPdfEditor/pdfDocument'
 export type * from './types'
 export type * from '@zengchaowu/ui-shared/components/CwPdfEditor/types'

@@ -6,6 +6,7 @@ import type { CwPdfEditorHandle } from './types'
 import type { CwPdfSource } from '@zengchaowu/ui-shared/components/CwPdfEditor/types'
 import { defaultTexts } from '@zengchaowu/ui-shared/components/CwPdfEditor/texts'
 import samplePdf from '../../storybook/assets/cw-pdf-editor/sample.pdf?url'
+import { pdfDocumentToArrayBuffer } from '@zengchaowu/ui-shared-pdf/CwPdfEditor/pdfEdit'
 
 const meta: Meta<typeof CwPdfEditor> = {
   title: '1. Components/Display/CwPdfEditor',
@@ -102,7 +103,7 @@ function WithFileActions(args: Story['args']) {
         />
       </div>
       <div className="min-h-0 flex-1">
-        <CwPdfEditor ref={editorRef} className="h-full" {...rest} src={src} />
+        <CwPdfEditor ref={editorRef} className="h-full" {...rest} src={src} exportPdf={pdfDocumentToArrayBuffer} />
       </div>
     </div>
   )

@@ -1,5 +1,18 @@
 # @zengchaowu/react-ui CHANGELOG
 
+## 0.3.0 (2026-12-02)
+
+- **破坏性**：`CwPdfEditor` 不再内置 pdf-lib 写回管线，导出改为宿主注入 `exportPdf`：
+
+  ```tsx
+  import { pdfDocumentToArrayBuffer } from '@zengchaowu/ui-shared-pdf/CwPdfEditor/pdfEdit'
+
+  <CwPdfEditor ref={editorRef} exportPdf={pdfDocumentToArrayBuffer} />
+  ```
+
+  `@zengchaowu/react-ui/CwPdfEditor` 也不再导出 `pdfDocumentToArrayBuffer`，需要导出时从
+  `@zengchaowu/ui-shared-pdf/CwPdfEditor/pdfEdit` 引入。只做预览的项目无需改动，产物里不会再出现 pdf-lib。
+
 ## 0.2.1 (2026-12-02)
 
 - 修复 `CwInfiniteLoopScroll`（`snap-to-page` 模式，如全屏图片预览）从末页往下一页拖时拖不动、松手不吸附：

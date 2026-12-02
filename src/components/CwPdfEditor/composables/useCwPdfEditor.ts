@@ -20,7 +20,6 @@ import {
   createBlankPdfDocument,
   createId,
   openPdfDocument,
-  pdfDocumentToArrayBuffer,
   readPageRuns,
   readPdfSource,
   samePdfDocument,
@@ -525,7 +524,11 @@ export function useCwPdfEditor(options: UseCwPdfEditorOptions) {
   }, [])
 
   async function toArrayBuffer() {
-    return pdfDocumentToArrayBuffer(sourceBytesRef.current, pdfRef.current)
+    // pdf-lib 由宿主通过 exportPdf 注入（`@zengchaowu/ui-shared-pdf/CwPdfEditor/pdfEdit`）：
+    // 预览模式不传，组件产物里就不会出现写回管线。
+    const exporter = optionsRef.current.props.exportPdf
+    if (!exporter) throw new Error('CwPdfEditor: 未注入 exportPdf，无法导出 PDF')
+    return exporter(sourceBytesRef.current, pdfRef.current)
   }
 
   return {
