@@ -18,7 +18,16 @@ import {
 } from '@zengchaowu/ui-shared/components/CwChatMessageCell/chatMessageBubbleLayout'
 import { defaultCwChatToolbarTexts } from '@zengchaowu/ui-shared/components/CwChatToolbar/texts'
 import { defaultCwMessageInputTexts } from '@zengchaowu/ui-shared/components/CwMessageInput/texts'
-import { CW_TREE_NODE_DRAG_MIME } from '@zengchaowu/ui-shared/components/CwTree/treeDragMime'
+import {
+  CW_TREE_NODE_DRAG_MIME,
+  CW_TREE_NODE_REF_MIME,
+  readCwTreeNodeDragIconKind,
+  readCwTreeNodeDragRef,
+} from '@zengchaowu/ui-shared/components/CwTree/treeDragMime'
+import type {
+  CwMessageInputFileRef,
+  CwMessageInputFileRefInput,
+} from '@zengchaowu/ui-shared/components/CwMessageInput/types'
 import type { CwChatToolbarItemConfig } from '../CwChatToolbar/types'
 import type { CwChatToolbarActionPayload } from '@zengchaowu/ui-shared/components/CwChatToolbar/types'
 import type {
@@ -82,6 +91,7 @@ export const CwChatMessageComposer = forwardRef<
     mentionAvatarFallbackSrc,
     mentionItems,
     enableAttachments = false,
+    fileDropMode = 'inline',
     onDroppedFiles,
     attachmentMultiple = true,
     attachmentAccept,
@@ -493,7 +503,8 @@ export const CwChatMessageComposer = forwardRef<
     const pending = pendingAttachmentsRef.current?.pendingFiles
     const merged = pending ? [...pending] : []
     if (!html && merged.length === 0) return
-    props.onSubmit?.({ html: payload.html, files: merged })
+    const refs = messageInputRef.current?.getFileRefs?.() ?? []
+    props.onSubmit?.({ html: payload.html, files: merged, refs })
     clearPendingFiles()
     pendingCountRef.current = 0
     setPendingCount(0)
@@ -503,12 +514,16 @@ export const CwChatMessageComposer = forwardRef<
 
   function ingestComposerDroppedFiles(files: File[]) {
     if (!enableAttachments || externalAttachmentUi) return
-    if (onDroppedFiles) {
-      onDroppedFiles(files)
+    if (composerDroppedFiles) {
+      composerDroppedFiles(files)
       return
     }
     messageInputRef.current?.ingestDroppedFiles(files)
   }
+
+  /** attach 模式下缺省把拖入 / 粘贴的本地文件加入待传附件栏 */
+  const composerDroppedFiles =
+    onDroppedFiles ?? (fileDropMode === 'attach' ? addPendingFiles : undefined)
 
   function onEmojiPick(emoji: string) {
     mobileShellRef.current?.exitVoiceMode()
@@ -540,7 +555,12 @@ export const CwChatMessageComposer = forwardRef<
     const dt = e.dataTransfer
     if (!dt) return
     const types = Array.from(dt.types ?? [])
-    if (types.includes(CW_TREE_NODE_DRAG_MIME) || types.includes('text/plain')) {
+    if (types.includes(CW_TREE_NODE_DRAG_MIME) || types.includes(CW_TREE_NODE_REF_MIME)) {
+      e.preventDefault()
+      dt.dropEffect = 'copy'
+      return
+    }
+    if (types.includes('text/plain')) {
       e.preventDefault()
       dt.dropEffect = 'copy'
     }
@@ -563,6 +583,21 @@ export const CwChatMessageComposer = forwardRef<
     if (!acceptTreePathDrop) return
     const dt = e.dataTransfer
     if (!dt) return
+    /** 结构化引用优先：业务对象（项目 / 文件夹 / 文件）直接带 id 进 chip */
+    const ref = readCwTreeNodeDragRef(dt)
+    if (ref) {
+      e.preventDefault()
+      e.stopPropagation()
+      messageInputRef.current?.insertFileRef({
+        kind: ref.kind,
+        id: ref.id,
+        path: ref.name,
+        label: ref.name,
+        isDirectory: ref.kind === 'folder',
+        ...(ref.icon ? { icon: ref.icon } : {}),
+      })
+      return
+    }
     const raw =
       dt.getData(CW_TREE_NODE_DRAG_MIME) || dt.getData('text/plain')
     const relOrKey = (raw.split(/\r?\n/)[0] ?? '').trim()
@@ -573,10 +608,11 @@ export const CwChatMessageComposer = forwardRef<
     const pathToInsert = root
       ? absolutePathFromTreeDrop(root, relOrKey)
       : relOrKey
-    messageInputRef.current?.insertFileRef(
-      pathToInsert,
-      pathToInsert.split('/').pop(),
-    )
+    messageInputRef.current?.insertFileRef({
+      path: pathToInsert,
+      label: pathToInsert.split('/').pop(),
+      isDirectory: readCwTreeNodeDragIconKind(dt) === 'directory',
+    })
   }
 
   function openAttachmentPicker() {
@@ -729,8 +765,10 @@ export const CwChatMessageComposer = forwardRef<
       ],
       ingestDroppedFiles: (files: File[]) =>
         messageInputRef.current?.ingestDroppedFiles(files),
-      insertFileRef: (path: string, label?: string, lines?: string) =>
-        messageInputRef.current?.insertFileRef(path, label, lines),
+      insertFileRef: (ref: CwMessageInputFileRefInput) =>
+        messageInputRef.current?.insertFileRef(ref),
+      getFileRefs: (): CwMessageInputFileRef[] =>
+        messageInputRef.current?.getFileRefs?.() ?? [],
       openAttachmentPicker,
       openToolbarFilePicker,
       getMessageInputRef: () => messageInputRef.current,
@@ -750,7 +788,8 @@ export const CwChatMessageComposer = forwardRef<
     mentionAvatarFallbackSrc,
     mentionPanelVariant: messageInputMentionPanelVariant,
     allowComposerAttachmentPipeline: injectPendingAttachmentToolbar,
-    onDroppedFiles,
+    fileDropMode,
+    onDroppedFiles: composerDroppedFiles,
     droppedFilePathResolver,
     onAttachmentPreviewContextMenu,
     pendingAttachmentCount: pendingCount,

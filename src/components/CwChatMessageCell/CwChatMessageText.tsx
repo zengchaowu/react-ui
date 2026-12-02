@@ -277,6 +277,8 @@ export function CwChatMessageText({
                     key={i}
                     kind="file"
                     value={seg.path}
+                    isDirectory={seg.isDirectory === true}
+                    icon={seg.icon}
                   />
                 )
               }

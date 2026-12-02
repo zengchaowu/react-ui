@@ -1,0 +1,166 @@
+/* 万人机台顶部条：默认皮肤为金色机台，宿主通过 --bs-mtbar-* 变量换肤 */
+.bs-mtbar {
+  --bs-mtbar-bar-height: 2rem;
+  --bs-mtbar-bar-padding: 0 0.35rem;
+  --bs-mtbar-bar-border-width: 0rem;
+  --bs-mtbar-bar-border-color: transparent;
+  --bs-mtbar-bar-image: none;
+  --bs-mtbar-bar-image-slice: 46;
+  --bs-mtbar-bar-radius: 0;
+  --bs-mtbar-bar-bg: transparent;
+  --bs-mtbar-bar-shadow: var(--gp-machine-topbar-shadow);
+  --bs-mtbar-bar-fg: var(--gp-machine-topbar-fg);
+  --bs-mtbar-round-border: var(--gp-machine-topbar-round-border);
+  --bs-mtbar-round-bg: var(--gp-machine-topbar-round-bg);
+  --bs-mtbar-round-color: var(--gp-machine-topbar-accent);
+  --bs-mtbar-status-color: var(--gp-machine-topbar-status);
+  --bs-mtbar-urgent-color: var(--gp-machine-topbar-urgent);
+  --bs-mtbar-balance-color: var(--bs-mtbar-bar-fg);
+  --bs-mtbar-accent: var(--gp-machine-topbar-accent);
+  --bs-mtbar-accent-glow: var(--gp-machine-topbar-accent-glow);
+  --bs-mtbar-history-title-color: var(--gp-machine-topbar-history-title);
+  --bs-mtbar-empty-color: var(--gp-machine-text-dim);
+  --bs-mtbar-hist-border: var(--gp-machine-topbar-hist-border);
+  --bs-mtbar-hist-accent: var(--bs-mtbar-hist-border);
+  --bs-mtbar-hist-bg: var(--gp-machine-topbar-hist-bg);
+  --bs-mtbar-hist-text: var(--gp-machine-topbar-accent);
+  --bs-mtbar-hist-special-border: var(--gp-machine-topbar-hist-special-border);
+  --bs-mtbar-hist-special-shadow: var(--gp-machine-topbar-hist-special-shadow);
+  --bs-mtbar-hist-size: 1.75rem;
+  --bs-mtbar-hist-radius: 0.25rem;
+  --bs-mtbar-hist-img-max: 88%;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.bs-mtbar__bar {
+  display: flex;
+  min-width: 0;
+  height: var(--bs-mtbar-bar-height);
+  align-items: center;
+  gap: 0.4rem;
+  border: solid var(--bs-mtbar-bar-border-color);
+  border-width: var(--bs-mtbar-bar-border-width);
+  border-image: var(--bs-mtbar-bar-image) var(--bs-mtbar-bar-image-slice) fill /
+    var(--bs-mtbar-bar-border-width) stretch;
+  border-radius: var(--bs-mtbar-bar-radius);
+  background: var(--bs-mtbar-bar-bg);
+  box-shadow: var(--bs-mtbar-bar-shadow);
+  padding: var(--bs-mtbar-bar-padding);
+  font-size: 0.75rem;
+  color: var(--bs-mtbar-bar-fg);
+}
+
+.bs-mtbar__round {
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid var(--bs-mtbar-round-border);
+  background: var(--bs-mtbar-round-bg);
+  padding: 0.1rem 0.45rem;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  color: var(--bs-mtbar-round-color);
+}
+
+.bs-mtbar__status {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.6875rem;
+  color: var(--bs-mtbar-status-color);
+}
+
+.bs-mtbar__status.is-urgent {
+  color: var(--bs-mtbar-urgent-color);
+}
+
+.bs-mtbar__balance {
+  flex-shrink: 0;
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--bs-mtbar-balance-color);
+}
+
+.bs-mtbar__balance b {
+  font-size: 0.8125rem;
+  color: var(--bs-mtbar-accent);
+  text-shadow: 0 0 0.5rem var(--bs-mtbar-accent-glow);
+}
+
+/* ---------------- 开奖记录 ---------------- */
+
+.bs-mtbar__history {
+  display: flex;
+  min-width: 0;
+  min-height: calc(1.75rem + 0.1rem);
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.bs-mtbar__history-title {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  color: var(--bs-mtbar-history-title-color);
+}
+
+.bs-mtbar__history-list {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  gap: 0.25rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 0.1rem;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.bs-mtbar__history-list::-webkit-scrollbar {
+  display: none;
+}
+
+.bs-mtbar__history-empty {
+  flex-shrink: 0;
+  font-size: 0.6rem;
+  color: var(--bs-mtbar-empty-color);
+}
+
+.bs-mtbar-hist {
+  position: relative;
+  display: flex;
+  min-width: var(--bs-mtbar-hist-size);
+  height: var(--bs-mtbar-hist-size);
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--bs-mtbar-hist-radius);
+  border: 1px solid var(--bs-mtbar-hist-accent);
+  background: var(--bs-mtbar-hist-bg);
+  padding: 0 0.2rem;
+}
+
+.bs-mtbar-hist.is-special {
+  border-color: var(--bs-mtbar-hist-special-border);
+  box-shadow: var(--bs-mtbar-hist-special-shadow);
+}
+
+.bs-mtbar-hist img {
+  max-width: var(--bs-mtbar-hist-img-max);
+  max-height: var(--bs-mtbar-hist-img-max);
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.bs-mtbar-hist i {
+  font-size: 0.6rem;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--bs-mtbar-hist-text);
+}

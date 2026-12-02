@@ -1,4 +1,10 @@
-import type { CwMessageInputMentionItem, CwMessageInputTexts } from '@zengchaowu/ui-shared/components/CwMessageInput/types'
+import type {
+  CwMessageInputFileDropMode,
+  CwMessageInputFileRef,
+  CwMessageInputFileRefInput,
+  CwMessageInputMentionItem,
+  CwMessageInputTexts,
+} from '@zengchaowu/ui-shared/components/CwMessageInput/types'
 
 export type CwMessageInputFieldLayout =
   | 'default'
@@ -39,6 +45,8 @@ export interface CwMessageInputEditorCommands {
   focus: () => void
   blur: () => void
   clearContent: () => void
+  /** 写入 HTML（对应 Vue tiptap `editor.commands.setContent`），用于草稿恢复 */
+  setContent: (html: string, emitUpdate?: boolean) => void
 }
 
 export interface CwMessageInputEditorHandle {
@@ -71,6 +79,11 @@ export interface CwMessageInputProps {
    * 仅在 `allowComposerAttachmentPipeline` 开启时生效。
    */
   onDroppedFiles?: (files: File[]) => void
+  /**
+   * 本地文件投放策略：`inline`（默认）插入内联 clip；`attach` 全部交给 `onDroppedFiles`
+   * 进入待传附件栏（AI 面板），不插任何图片 / 文件 clip。
+   */
+  fileDropMode?: CwMessageInputFileDropMode
   /** 由 Composer 维护的待传附件数量，用于「无文字仅有附件」时允许发送 */
   pendingAttachmentCount?: number
   mentionItems?: CwMessageInputMentionItem[] | null
@@ -135,8 +148,10 @@ export interface CwMessageInputExpose {
   getHTML: () => string
   /** 获取当前纯文本内容（不含文件引用等非文本节点） */
   getPlainText: () => string
-  /** 插入文件引用块到光标处 */
-  insertFileRef: (path: string, label?: string, lines?: string) => void
+  /** 插入文件引用块到光标处；`kind` + `id` 表示结构化业务引用 */
+  insertFileRef: (ref: CwMessageInputFileRefInput) => void
+  /** 读取编辑器内全部文件引用（含结构化业务引用） */
+  getFileRefs: () => CwMessageInputFileRef[]
   /** 拖入/程序化：光栅图 → 图片 clip，其它 → 文件 clip */
   ingestDroppedFiles: (files: File[]) => void
   /** 当前是否可发送（含纯文本 / 待传附件 / 内联图片等） */

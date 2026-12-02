@@ -90,6 +90,8 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
       headerRow = true,
       mode = 'edit',
       readonly = false,
+      collab = null,
+      remoteSelections = [],
       texts: textsProp,
       onModelValueChange,
       onActiveSheetChange,
@@ -128,7 +130,8 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
     }
 
     function applyWorkbook(next: CwExcelWorkbook, record = true) {
-      if (record) {
+      // 协同模式由宿主 UndoManager 负责撤销，本地快照栈不再记录
+      if (record && !collab) {
         undoStackRef.current.push(cloneWorkbook(workbookRef.current))
         if (undoStackRef.current.length > HISTORY_LIMIT) undoStackRef.current.shift()
         redoStackRef.current.length = 0
@@ -168,6 +171,36 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
       // undo/redo/canUndo 只读写 ref，首渲染的闭包永久有效
       // eslint-disable-next-line react-hooks/exhaustive-deps
       [previewing],
+    )
+
+    /** 内核的 Ctrl+Z / 右键撤销：协同模式交给宿主的 UndoManager，否则用本地快照栈 */
+    const kernelHistory = useMemo<CwEditableTableHistory>(
+      () =>
+        collab
+          ? {
+              undo: () => collab.undo(),
+              redo: () => collab.redo(),
+              canUndo: () => collab.canUndo(),
+              canRedo: () => collab.canRedo(),
+            }
+          : history,
+      [collab, history],
+    )
+
+    /** 只把当前工作表上的远端选区交给内核 */
+    const kernelRemoteSelections = useMemo(
+      () =>
+        remoteSelections
+          .filter((item) => (item.sheet ?? 0) === sheetIndex)
+          .map((item, index) => ({
+            clientId: index,
+            row: item.row,
+            col: item.col,
+            name: item.name,
+            color: item.color,
+            avatar: item.avatar,
+          })),
+      [remoteSelections, sheetIndex],
     )
 
     /** 内核回写：把当前工作表的网格写回工作簿 */
@@ -329,7 +362,8 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
           showRowNumber
           formulaBar={!error}
           selection={selection}
-          history={previewing ? null : history}
+          remoteSelections={kernelRemoteSelections}
+          history={previewing ? null : kernelHistory}
           revision={revision}
           texts={texts}
           onModelValueChange={handleGridChange}

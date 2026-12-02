@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import type { Map as LeafletMap, Marker, MarkerOptions } from '@zengchaowu/ui-shared-visual/leaflet'
+import type { Map as LeafletMap, Marker, MarkerOptions } from '@zengchaowu/ui-shared-map/leaflet'
 import type { TpLeafletHandle, TpLeafletLatLng, TpLeafletProps } from './types'
 
 export const TpLeaflet = forwardRef<TpLeafletHandle, TpLeafletProps>(function TpLeaflet(
@@ -54,7 +54,7 @@ export const TpLeaflet = forwardRef<TpLeafletHandle, TpLeafletProps>(function Tp
         setLoading(true)
 
         // 动态导入 Leaflet
-        const L = await import('@zengchaowu/ui-shared-visual/leaflet')
+        const L = await import('@zengchaowu/ui-shared-map/leaflet')
         if (cancelled || !mapContainerRef.current) return
 
         // 创建地图实例
@@ -186,7 +186,7 @@ export const TpLeaflet = forwardRef<TpLeafletHandle, TpLeafletProps>(function Tp
     addMarker: async (lat: number, lng: number, options?: MarkerOptions) => {
       const map = mapInstanceRef.current
       if (map) {
-        const L = await import('@zengchaowu/ui-shared-visual/leaflet')
+        const L = await import('@zengchaowu/ui-shared-map/leaflet')
         const marker: Marker = L.marker([lat, lng], options).addTo(map)
         return marker
       }

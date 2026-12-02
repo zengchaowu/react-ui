@@ -1,0 +1,116 @@
+/* 中奖结算浮层：机台通用金色主题，配色见 assets/tokens/tokens.css */
+.bs-game-settle {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  z-index: var(--z-index-scene-overlay);
+  width: min(74%, 17rem);
+  max-height: 52%;
+  transform: translate(-50%, -50%);
+  overflow-y: auto;
+  border-radius: 0.5rem;
+  border: 1px solid var(--gp-settle-line);
+  background: linear-gradient(180deg, var(--gp-settle-bg-top), var(--gp-settle-bg-bottom));
+  box-shadow:
+    0 0 0 1px var(--gp-settle-line-soft),
+    0 12px 30px var(--gp-settle-shadow);
+  padding: 0.55rem 0.65rem;
+  pointer-events: none;
+}
+
+.bs-game-settle.is-win {
+  border-color: var(--gp-settle-accent);
+  box-shadow:
+    0 0 0 1px var(--gp-settle-ring-strong),
+    0 0 26px var(--gp-settle-glow),
+    0 12px 30px var(--gp-settle-shadow-soft);
+}
+
+.bs-game-settle__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--gp-settle-line);
+  padding-bottom: 0.35rem;
+}
+
+.bs-game-settle__title {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--gp-settle-title);
+}
+
+/* 重点是赢了多少：金额放大、发光 */
+.bs-game-settle__total {
+  font-size: 1.3rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--gp-settle-accent);
+  text-shadow:
+    0 0 12px var(--gp-settle-total-glow),
+    0 0 26px var(--gp-settle-total-glow-far);
+}
+
+.bs-game-settle__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  padding: 0.35rem 0;
+}
+
+.bs-game-settle__row {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.66rem;
+  color: var(--gp-settle-row-text);
+}
+
+.bs-game-settle__icon {
+  height: 1.05rem;
+  width: 1.05rem;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.bs-game-settle__name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bs-game-settle__name i {
+  font-style: normal;
+  color: var(--gp-settle-soft);
+}
+
+.bs-game-settle__amt {
+  font-weight: 800;
+  color: var(--gp-settle-accent);
+}
+
+.bs-game-settle__foot {
+  border-top: 1px solid var(--gp-settle-line);
+  padding-top: 0.3rem;
+  font-size: 0.62rem;
+  color: var(--gp-settle-soft);
+}
+
+.bs-game-settle-enter-active,
+.bs-game-settle-leave-active {
+  transition:
+    opacity 0.24s ease,
+    transform 0.24s ease;
+}
+
+.bs-game-settle-enter-from,
+.bs-game-settle-leave-to {
+  transform: translate(-50%, -46%) scale(0.92);
+  opacity: 0;
+}

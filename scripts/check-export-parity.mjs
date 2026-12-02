@@ -6,7 +6,7 @@
  * - 默认模式：vueOnly 必须为 0；reactOnly 仅打印统计，不失败。
  * - --strict：额外要求 reactOnly 为 0（名字集合完全相同）。
  */
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -70,7 +70,18 @@ const ts = loadTypeScript()
 const vue = collectExports(ts, VUE_INDEX)
 const react = collectExports(ts, REACT_INDEX)
 
-const vueOnly = [...vue.keys()].filter((name) => !react.has(name)).sort()
+/**
+ * 允许清单：Vue 侧存在但 React 侧没有同名对应物的导出。
+ * 每条都必须在 allowlist 文件里写明原因（Vue Ref / Vue 命令式宿主组件 / 运行时重依赖子路径等）。
+ */
+const ALLOWLIST_FILE = resolve(__dirname, 'export-parity-allowlist.json')
+const allowlist = existsSync(ALLOWLIST_FILE)
+  ? new Set(Object.keys(JSON.parse(readFileSync(ALLOWLIST_FILE, 'utf8')).allow ?? {}))
+  : new Set()
+
+const vueOnly = [...vue.keys()]
+  .filter((name) => !react.has(name) && !allowlist.has(name))
+  .sort()
 const reactOnly = [...react.keys()].filter((name) => !vue.has(name)).sort()
 
 const strict = process.argv.includes('--strict')

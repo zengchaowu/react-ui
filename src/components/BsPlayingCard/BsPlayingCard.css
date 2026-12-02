@@ -1,0 +1,216 @@
+/* 扑克牌牌面：牌桌小牌走图集铺满，手牌带翻牌层与文字兜底 */
+.bs-pcard {
+  position: relative;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+/* ---------- 牌桌小牌（座位 / 庄家 / 底牌） ---------- */
+
+.bs-pcard--xs,
+.bs-pcard--sm,
+.bs-pcard--md,
+.bs-pcard--lg {
+  /* 小牌上圆角过大会显得像筹码，统一收小 */
+  border-radius: 0.16rem;
+  overflow: hidden;
+  background: var(--gp-card-paper-bg);
+  box-shadow:
+    0 2px 5px var(--gp-card-shadow-soft),
+    0 0 0 1px var(--gp-card-shadow-edge);
+}
+
+.bs-pcard--xs {
+  width: 1.7rem;
+  height: 2.3rem;
+}
+
+.bs-pcard--sm {
+  width: 2.2rem;
+  height: 2.95rem;
+}
+
+.bs-pcard--md {
+  width: 3rem;
+  height: 4.05rem;
+}
+
+.bs-pcard--lg {
+  width: 3.35rem;
+  height: 4.55rem;
+}
+
+/* ---------- 手牌（regular / compact / mini） ---------- */
+
+.bs-pcard--regular,
+.bs-pcard--compact,
+.bs-pcard--mini {
+  perspective: 40rem;
+  isolation: isolate;
+  transform-origin: center center;
+}
+
+.bs-pcard--regular {
+  width: 4rem;
+  height: 5.5rem;
+}
+
+.bs-pcard--compact {
+  width: 3rem;
+  height: 4.15rem;
+}
+
+.bs-pcard--mini {
+  width: 3.2rem;
+  height: 4.4rem;
+}
+
+/* ---------- 共用牌面 ---------- */
+
+.bs-pcard__art {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-size: 800% 700%;
+}
+
+/* 手牌的圆角由牌面自己收，牌桌小牌靠根节点 overflow 裁切 */
+.bs-pcard--regular .bs-pcard__art,
+.bs-pcard--compact .bs-pcard__art,
+.bs-pcard--mini .bs-pcard__art {
+  border-radius: 0.14rem;
+}
+
+.bs-pcard__plain {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  gap: 0.05rem;
+  color: var(--gp-card-paper-ink);
+  background: var(--gp-card-paper-bg);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.bs-pcard__plain-rank {
+  font-size: 0.62rem;
+}
+
+.bs-pcard__plain-suit {
+  font-size: 0.72rem;
+}
+
+.bs-pcard__face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  /* 小牌上圆角过大会显得像筹码，统一收小 */
+  border-radius: 0.14rem;
+  border: 1px solid transparent;
+  background: var(--gp-card-face-bg-plain);
+  border-color: var(--gp-card-face-border-plain);
+  color: var(--gp-card-ink-plain);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.bs-pcard__face--back {
+  background: var(--gp-card-back-bg-plain);
+  border-color: var(--gp-card-back-border-plain);
+}
+
+/* 素材自带牌框，避免与 DOM 边框叠成双线 */
+.bs-pcard__face--art {
+  border-color: transparent;
+}
+
+.bs-pcard__flip {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg);
+}
+
+.bs-pcard__flip--animate {
+  transition: transform 0.52s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.bs-pcard__flip--front {
+  transform: rotateY(180deg);
+}
+
+.bs-pcard__face--front {
+  transform: rotateY(180deg);
+}
+
+.bs-pcard__corner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 0.125rem 0.25rem 0;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.bs-pcard__corner--bottom {
+  align-items: flex-end;
+  padding: 0 0.25rem 0.125rem;
+  transform: rotate(180deg);
+}
+
+.bs-pcard__suit-center {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.bs-pcard--regular .bs-pcard__rank {
+  font-size: var(--font-size-body);
+}
+
+.bs-pcard--regular .bs-pcard__suit-corner {
+  font-size: var(--font-size-caption);
+}
+
+.bs-pcard--regular .bs-pcard__suit-center {
+  font-size: var(--font-size-body-lg);
+}
+
+.bs-pcard--compact .bs-pcard__rank {
+  font-size: var(--font-size-caption);
+}
+
+.bs-pcard--compact .bs-pcard__suit-corner {
+  font-size: var(--font-size-xs);
+}
+
+.bs-pcard--compact .bs-pcard__suit-center {
+  font-size: var(--font-size-body);
+}
+
+.bs-pcard--mini .bs-pcard__rank {
+  font-size: var(--font-size-xs);
+}
+
+.bs-pcard--mini .bs-pcard__suit-corner {
+  font-size: var(--font-size-xs);
+}
+
+.bs-pcard--mini .bs-pcard__suit-center {
+  font-size: var(--font-size-xs);
+}
+
+.bs-pcard__face--joker .bs-pcard__rank {
+  font-size: var(--font-size-xs);
+  line-height: 1.1;
+}
+
+.bs-pcard--regular .bs-pcard__face--joker .bs-pcard__rank {
+  font-size: var(--font-size-caption);
+}

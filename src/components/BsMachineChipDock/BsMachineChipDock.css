@@ -1,0 +1,59 @@
+/* 万人机台底部筹码坞：默认金色机台皮肤，宿主通过 --bs-mcd-* 变量换肤 */
+.bs-mcd {
+  --bs-mcd-gap: 0.75rem;
+  --bs-mcd-padding-top: 0.45rem;
+  --bs-mcd-padding-x: 0.35rem;
+  --bs-mcd-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --bs-mcd-border-width: 0rem 1.5rem;
+  --bs-mcd-border-color: transparent;
+  --bs-mcd-border-image: none;
+  --bs-mcd-border-slice: 46;
+  --bs-mcd-bg: transparent;
+  --bs-mcd-shadow: var(--gp-machine-dock-shadow);
+  --bs-mcd-label-color: var(--gp-machine-dock-label);
+  --bs-mcd-chips-gap: 0.45rem;
+  --bs-mcd-chips-padding: 0.3rem 0 0.15rem;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--bs-mcd-gap);
+  border: solid var(--bs-mcd-border-color);
+  border-width: var(--bs-mcd-border-width);
+  border-image: var(--bs-mcd-border-image) var(--bs-mcd-border-slice) fill /
+    var(--bs-mcd-border-width) stretch;
+  background: var(--bs-mcd-bg);
+  box-shadow: var(--bs-mcd-shadow);
+  padding: var(--bs-mcd-padding-top) var(--bs-mcd-padding-x)
+    calc(var(--bs-mcd-padding-top) + var(--bs-mcd-safe-bottom));
+}
+
+.bs-mcd__label {
+  flex-shrink: 0;
+  font-size: 0.625rem;
+  color: var(--bs-mcd-label-color);
+}
+
+.bs-mcd__chips {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: var(--bs-mcd-chips-gap);
+  padding: var(--bs-mcd-chips-padding);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.bs-mcd__chips::-webkit-scrollbar {
+  display: none;
+}
+
+.bs-mcd__actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+}

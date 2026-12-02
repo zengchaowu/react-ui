@@ -1,0 +1,1 @@
+export type { AiChatComposerDeps, KnowledgeCollection } from '../aiChat/types'

@@ -1,0 +1,169 @@
+/* 万人机台通用下注面板：深金主题，配色见 assets/tokens/tokens.css */
+.bs-mbt {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.45rem;
+  overflow: hidden;
+  padding: 0.6rem;
+  background:
+    radial-gradient(120% 75% at 50% 0%, var(--gp-machine-bg-radial), transparent 70%),
+    linear-gradient(180deg, var(--gp-machine-bg-top), var(--gp-machine-bg-bottom) 75%);
+  color: var(--gp-machine-text);
+}
+
+.bs-mbt__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.bs-mbt__brand {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.bs-mbt__title {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--gp-machine-gold);
+  text-shadow: 0 0 12px var(--gp-machine-gold-glow);
+}
+
+.bs-mbt__round {
+  font-size: 0.62rem;
+  color: var(--gp-machine-text-soft);
+}
+
+.bs-mbt__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.bs-mbt__chips {
+  border-radius: 0.25rem;
+  background: var(--gp-machine-gold-tint);
+  padding: 0.1rem 0.4rem;
+  font-size: 0.62rem;
+  color: var(--gp-machine-gold);
+}
+
+.bs-mbt__history {
+  border: 1px solid var(--gp-machine-soft-border);
+  border-radius: 0.25rem;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.6rem;
+  color: var(--gp-machine-text-soft);
+}
+
+.bs-mbt__status {
+  margin: 0;
+  font-size: 0.66rem;
+  color: var(--gp-machine-text-soft);
+  text-align: center;
+}
+
+.bs-mbt__areas {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.bs-mbt__area {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.06rem;
+  border: 1px solid var(--gp-machine-gold-border);
+  border-radius: 0.45rem;
+  background: linear-gradient(180deg, var(--gp-machine-cell-top), var(--gp-machine-cell-bottom));
+  padding: 0.42rem 0.1rem;
+  color: var(--gp-machine-text);
+}
+
+.bs-mbt__area b {
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+}
+
+.bs-mbt__area em {
+  font-size: 0.52rem;
+  font-style: normal;
+  color: var(--gp-machine-text-soft);
+}
+
+.bs-mbt__area.is-player {
+  border-color: var(--gp-machine-player);
+}
+
+.bs-mbt__area.is-banker {
+  border-color: var(--gp-machine-gold-border-active);
+}
+
+/* 下注格角标：筹码堆 + 紧凑总额 */
+.bs-mbt__area-chips {
+  position: absolute;
+  inset: 0;
+}
+
+.bs-mbt__dock {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.36rem;
+}
+
+/* 筹码行：固定高度，选中上浮不改变行高 */
+.bs-mbt__chip-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.2rem;
+}
+
+.bs-mbt__hint {
+  margin: 0;
+  font-size: 0.56rem;
+  color: var(--gp-machine-text-dim);
+  text-align: center;
+}
+
+.bs-mbt__road {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  justify-content: center;
+}
+
+.bs-mbt__road-item {
+  display: inline-flex;
+  min-width: 1.05rem;
+  height: 1.05rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--gp-machine-chip-bg);
+  padding: 0 0.18rem;
+  font-size: 0.5rem;
+  color: var(--gp-machine-text-body);
+}
+
+.bs-mbt__road-item.is-player {
+  background: var(--gp-machine-player-solid);
+}
+
+.bs-mbt__road-item.is-banker {
+  background: var(--gp-machine-banker-solid);
+}
+
+.bs-mbt__road-item.is-tie {
+  background: var(--gp-machine-gold-solid);
+  color: var(--gp-machine-on-gold);
+}

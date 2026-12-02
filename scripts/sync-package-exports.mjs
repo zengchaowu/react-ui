@@ -25,6 +25,12 @@ const STATIC_EXPORTS = {
     import: './dist/style.js',
     default: './dist/style.js',
   },
+  './chat': {
+    types: './dist/chatKit/index.d.ts',
+    node: './dist/chatKit/index.js',
+    import: './dist/chatKit/index.js',
+    default: './dist/chatKit/index.js',
+  },
   './dist/tailwind.css': './dist/tailwind.css',
   './dist/hairline.css': './dist/hairline.css',
   './dist/native-scrollbar.css': './dist/native-scrollbar.css',

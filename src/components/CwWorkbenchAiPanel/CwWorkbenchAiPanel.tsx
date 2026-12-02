@@ -11,6 +11,7 @@ import CwChatMessageList, {
 import { cwWorkbenchAiPanelStyles } from '@zengchaowu/ui-shared/components/CwWorkbenchAiPanel/styles'
 import { defaultCwWorkbenchAiPanelTexts } from '@zengchaowu/ui-shared/components/CwWorkbenchAiPanel/texts'
 import type { CwWorkbenchAiPanelProps } from '@zengchaowu/ui-shared/components/CwWorkbenchAiPanel/types'
+import type { CwMessageInputFileRef } from '@zengchaowu/ui-shared/components/CwMessageInput/types'
 import type { ChatMessage } from '@zengchaowu/shared/types/im-chat'
 
 export interface CwWorkbenchAiPanelComponentProps
@@ -31,7 +32,11 @@ export interface CwWorkbenchAiPanelComponentProps
   /** 等价 Vue `stop` */
   onStop?: () => void
   /** 等价 Vue `submit` */
-  onSubmit?: (payload: { html: string; files: File[] }) => void
+  onSubmit?: (payload: {
+    html: string
+    files: File[]
+    refs: CwMessageInputFileRef[]
+  }) => void
   className?: string
 }
 
@@ -47,6 +52,8 @@ export function CwWorkbenchAiPanel({
   avatarFallbackSrc,
   publicAssetBaseUrl,
   hasSelectionContext = false,
+  acceptTreePathDrop = false,
+  enableAttachments = false,
   texts: textsProp,
   bannerSlot,
   statusSlot,
@@ -137,13 +144,15 @@ export function CwWorkbenchAiPanel({
       <div className={styles.composerWrap}>
         <CwChatMessageComposer
           layoutVariant="workspace"
+          fileDropMode="attach"
           mentionAvatarFallbackSrc={avatarSrc}
           publicAssetBaseUrl={publicAssetBase}
           disabled={!ready}
-          enableAttachments={false}
+          enableAttachments={enableAttachments}
+          acceptTreePathDrop={acceptTreePathDrop}
           showToolbar={false}
           stopReplyActive={busy}
-          workspaceShowAttachButton={false}
+          workspaceShowAttachButton={enableAttachments}
           placeholder={composerPlaceholder}
           onSubmit={onSubmit}
           onStopAiReply={onStop}

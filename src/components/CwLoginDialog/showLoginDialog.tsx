@@ -5,8 +5,8 @@ import {
 } from '@zengchaowu/ui-shared/constants/appSafeAreaClasses'
 import { showDynamicDialog } from '../CwDynamicDialog'
 import { buildDialogModalContentClass } from '@zengchaowu/ui-shared/components/CwDynamicDialog/styles'
-import CwLoginDialogContent from './CwLoginDialogContent'
-import CwLoginDialogMobileStack from './CwLoginDialogMobileStack'
+import CwLoginDialogContent from '../CwLoginDialogContent/CwLoginDialogContent'
+import CwLoginDialogMobileStack from '../CwLoginDialogMobileStack/CwLoginDialogMobileStack'
 import type {
   CwLoginDialogContentProps,
   ShowLoginDialogOptions,

@@ -1,6 +1,7 @@
 import { NodeViewWrapper, type NodeViewProps } from '@zengchaowu/ui-shared-rich-text-react'
 import CwTooltip from '../../CwTooltip/CwTooltip'
 import CwFileIcon from '../../CwFileIcon/CwFileIcon'
+import CwIcon from '../../CwIcon/CwIcon'
 import CwMessageInputInlineChip from '../chips/CwMessageInputInlineChip'
 import {
   FILE_CHIP_INNER_CLASS,
@@ -26,6 +27,11 @@ export function FileRefNodeView({
   const path = String(node.attrs.path ?? '')
   const lines = node.attrs.lines as string | undefined
   const attachKey = node.attrs.attachKey as string | undefined
+  const isDirectory = node.attrs.isDirectory === true
+  const refKind = String(node.attrs.refKind ?? '')
+  const refId = String(node.attrs.refId ?? '')
+  /** 结构化引用自带字体图标（如项目图标），优先于文件 / 文件夹图标 */
+  const icon = String(node.attrs.icon ?? '')
   const label = String(node.attrs.label ?? '').trim() || basenameFromFilePath(path, '')
 
   function onClose() {
@@ -52,9 +58,26 @@ export function FileRefNodeView({
         'data-file-path': path,
         ...(lines ? { 'data-file-lines': lines } : {}),
         ...(attachKey ? { 'data-attach-key': attachKey } : {}),
+        ...(isDirectory ? { 'data-file-dir': '' } : {}),
+        ...(refKind ? { 'data-cw-ref-kind': refKind } : {}),
+        ...(refId ? { 'data-cw-ref-id': refId } : {}),
+        ...(icon ? { 'data-cw-ref-icon': icon } : {}),
       }}
       leadingSlot={
-        <CwFileIcon path={path} isDirectory={false} size={FILE_CHIP_CW_FILE_ICON_SIZE} />
+        icon ? (
+          <CwIcon
+            name={icon}
+            prefix="icon"
+            size={0.875}
+            className="shrink-0 text-[var(--text-color-secondary)]"
+          />
+        ) : (
+          <CwFileIcon
+            path={path}
+            isDirectory={isDirectory}
+            size={FILE_CHIP_CW_FILE_ICON_SIZE}
+          />
+        )
       }
       onClose={onClose}
     />

@@ -1,0 +1,1 @@
+export type { AiChatWelfareHome } from '../aiChat/types'

@@ -1,0 +1,69 @@
+/* 机台下注抽屉：默认深红漆面皮肤，宿主通过 --bs-mbs-* 变量换肤 */
+.bs-mbs {
+  --bs-mbs-max-height: min(16.5rem, 52vh, 100%);
+  --bs-mbs-peek: 8rem;
+  --bs-mbs-radius: 0.6rem 0.6rem 0 0;
+  --bs-mbs-border-width: 0.0625rem;
+  --bs-mbs-border-color: var(--gp-bet-sheet-border);
+  --bs-mbs-bg: var(--gp-bet-sheet-bg);
+  --bs-mbs-shadow: var(--gp-bet-sheet-shadow);
+  --bs-mbs-handle-color: var(--gp-bet-sheet-handle);
+  --bs-mbs-grip-color: var(--gp-bet-sheet-grip);
+  --bs-mbs-grip-width: 2.2rem;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: var(--bs-mbs-max-height);
+  overflow: hidden;
+  border-top: var(--bs-mbs-border-width) solid var(--bs-mbs-border-color);
+  border-radius: var(--bs-mbs-radius);
+  background: var(--bs-mbs-bg);
+  box-shadow: var(--bs-mbs-shadow);
+  transform: translateY(max(0rem, calc(100% - var(--bs-mbs-peek))));
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bs-mbs.is-open {
+  transform: translateY(0);
+}
+
+.bs-mbs__handle {
+  display: flex;
+  width: 100%;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: none;
+  background: transparent;
+  padding: 0.4rem 0.75rem 0.2rem;
+  color: var(--bs-mbs-handle-color);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bs-mbs__grip {
+  width: var(--bs-mbs-grip-width);
+  height: 0.1875rem;
+  border-radius: 999px;
+  background: var(--bs-mbs-grip-color);
+}
+
+.bs-mbs__body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.bs-mbs__body::-webkit-scrollbar {
+  display: none;
+}

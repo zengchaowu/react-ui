@@ -1,3 +1,5 @@
+export { default as CwNameConfirmDialogContent } from './CwNameConfirmDialogContent'
+export type { CwNameConfirmDialogContentProps } from './CwNameConfirmDialogContent'
 export { showNameConfirmDialog } from './showNameConfirmDialog'
 export { defaultCwNameConfirmDialogTexts } from '@zengchaowu/ui-shared/components/CwNameConfirmDialog/texts'
 export type { CwNameConfirmDialogOptions } from '@zengchaowu/ui-shared/components/CwNameConfirmDialog/types'

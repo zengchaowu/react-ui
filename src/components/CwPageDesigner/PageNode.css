@@ -1,0 +1,183 @@
+.page-node-wrapper {
+  position: relative;
+  box-sizing: border-box;
+  border-radius: 2px;
+  transition: box-shadow 0.12s ease, background-color 0.12s ease;
+  /* display / width 由 canvasStyle 按「画布布局契约」动态下发，不要写死 */
+}
+
+.page-node-content {
+  /* 保持子组件原有布局（不额外包一层盒模型），方便测量真实高度 */
+  display: contents;
+}
+
+.page-node-empty-hint {
+  box-sizing: border-box;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  border: 1px dashed var(--border-color);
+  border-radius: 4px;
+  color: var(--text-color-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+  pointer-events: none;
+  user-select: none;
+}
+
+.page-node-empty-hint--below {
+  margin-top: 4px;
+}
+
+/* 无数据组件占位：数据驱动组件在空 props 下高度为 0，用它保证可见可选 */
+.page-node-ghost {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 72px;
+  padding: 8px;
+  border: 1px dashed var(--border-color);
+  border-radius: 4px;
+  background: var(--bg-color-secondarycontainer);
+  color: var(--text-color-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+  user-select: none;
+}
+.page-node-ghost-icon {
+  font-size: 16px;
+  line-height: 1;
+}
+.page-node-ghost-name {
+  font-family: monospace;
+  color: var(--text-color-primary);
+}
+.page-node-ghost-tip {
+  font-size: 11px;
+  color: var(--text-color-disabled);
+}
+/* 悬停：最内层节点一条细虚线，和实线的选中态区分开 */
+.page-node-wrapper.is-hovered:not(.selected)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px dashed color-mix(in srgb, var(--brand-color-6) 60%, transparent);
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: var(--z-index-sticky);
+}
+
+/* 选中：白色内衬 + 品牌色描边，深色内容上也能看清 */
+.page-node-wrapper.selected {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--text-color-anti) 90%, transparent),
+    inset 0 0 0 2.5px var(--brand-color-6);
+  cursor: pointer;
+  z-index: var(--z-index-above-top);
+}
+
+/* 选中标签：左上角贴着描边的小徽标，不遮挡内容主体 */
+.page-node-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: var(--z-index-float);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  padding: 1px 6px 2px;
+  border-radius: 0 0 4px 0;
+  background: var(--brand-color-6);
+  color: var(--text-color-anti);
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  box-shadow: var(--shadow-1);
+}
+.page-node-tag-icon {
+  font-size: 10px;
+  line-height: 1;
+  opacity: 0.85;
+}
+.page-node-tag-name {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* 拖拽悬停：容器内部可放置 */
+.page-node-wrapper.is-drop-inside {
+  background-color: color-mix(in srgb, var(--brand-color-6) 6%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--text-color-anti) 90%, transparent),
+    inset 0 0 0 3px var(--brand-color-6);
+}
+
+/* 同辈插入指示线 */
+.page-node-drop-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--brand-color-6);
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand-color-6) 16%, transparent);
+  z-index: var(--z-index-sticky);
+  pointer-events: none;
+}
+.page-node-drop-line--before {
+  top: -1px;
+}
+.page-node-drop-line--after {
+  bottom: -1px;
+}
+
+/* 拖动把手：落在节点内部右上角，避免跑到画布可视区外被裁掉 */
+.page-node-drag-handle {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  z-index: var(--z-index-float);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: var(--brand-color-6);
+  color: var(--text-color-anti);
+  font-size: 11px;
+  line-height: 1;
+  cursor: grab;
+  user-select: none;
+  box-shadow: var(--shadow-1);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.page-node-wrapper.is-hovered > .page-node-drag-handle,
+.page-node-wrapper.selected > .page-node-drag-handle {
+  display: flex;
+}
+.page-node-drag-handle:hover {
+  transform: scale(1.08);
+  box-shadow: var(--shadow-2);
+}
+.page-node-drag-handle:active {
+  cursor: grabbing;
+}
+
+.page-node-unknown {
+  padding: 6px 12px;
+  background: var(--warning-color-1);
+  color: var(--warning-color-7);
+  border: 1px dashed var(--warning-color-6);
+  border-radius: 4px;
+  font-size: 12px;
+  font-family: monospace;
+}

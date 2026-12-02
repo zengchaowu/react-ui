@@ -1,0 +1,9 @@
+{
+  "$comment": "vue-ui 公共导出中，在 React 侧没有同名对应物的条目。每条必须写明原因；禁止把可移植的条目放进来。",
+  "allow": {
+    "BsCodeWorkspaceProjectRoomThree": "运行时静态依赖 @zengchaowu/ui-shared-3d（three），按 AGENTS 5.6 只从子路径入口暴露，不进根入口",
+    "CwContextMenuEphemeral": "Vue 命令式宿主组件（showCwContextMenu 内部 createApp 挂载）；React 由 showCwContextMenu 直接渲染 CwContextMenu",
+    "electronTitleBarLayoutChrome": "Vue Ref 对象；React 侧由 useElectronTitleBarLayoutChrome() 订阅取值",
+    "electronWindowTitleOverride": "Vue Ref 对象；React 侧由 useElectronWindowTitleOverride() 订阅取值"
+  }
+}

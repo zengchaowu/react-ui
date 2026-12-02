@@ -9,6 +9,10 @@ export {
   openTurnstileCaptchaToken,
 } from './showTurnstileCaptchaDialog'
 export {
+  CwTurnstileCaptchaDialogContent,
+  type CwTurnstileCaptchaDialogContentProps,
+} from './CwTurnstileCaptchaDialogContent'
+export {
   preloadTurnstileScript,
   resolveTurnstileWidgetSize,
 } from './composables/useTurnstile'

@@ -129,6 +129,7 @@ export default defineConfig(({ mode }) => {
                       'src/style.ts',
                       'src/tp-entries.ts',
                       'src/office-entries.ts',
+                      'src/chatKit/**/*',
                       'src/component-material/**/*',
                       'src/hooks/**/*',
                       'src/constants/**/*',
@@ -157,6 +158,7 @@ export default defineConfig(({ mode }) => {
           style: resolve(srcRoot, 'style.ts'),
           'tp-entries': resolve(srcRoot, 'tp-entries.ts'),
           'office-entries': resolve(srcRoot, 'office-entries.ts'),
+          chat: resolve(srcRoot, 'chatKit/index.ts'),
         },
         formats: ['es'],
       },
@@ -168,6 +170,8 @@ export default defineConfig(({ mode }) => {
           preserveModulesRoot: srcRoot,
           entryFileNames: (chunkInfo) => {
             const name = chunkInfo.name ?? 'index'
+            // chat 入口按源码位置输出到 dist/chatKit/index.js，供 `@zengchaowu/react-ui/chat` 使用
+            if (name === 'chat') return 'chatKit/index.js'
             if (LIB_ENTRIES.includes(name as (typeof LIB_ENTRIES)[number])) {
               return `${name}.js`
             }

@@ -10,6 +10,10 @@ import type {
   CwMessageInputAttachmentPreviewContextMenuEvent,
   CwMessageInputInlineImagePreviewPayload,
 } from '../types'
+import type {
+  CwMessageInputFileRef,
+  CwMessageInputFileRefInput,
+} from '@zengchaowu/ui-shared/components/CwMessageInput/types'
 
 type ImageClipNodePayload = {
   type: 'inlineImage'
@@ -225,11 +229,17 @@ export function useInlineImageClips(options: {
 
   // ---- 文件引用插入（供外部调用） ----
   const insertFileRef = useCallback(
-    (path: string, label?: string, lines?: string): void => {
+    (ref: CwMessageInputFileRefInput): void => {
       const ed = getEditor()
       if (!ed) return
-      const id = `ref_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
-      const display = label || path.split('/').pop() || path
+      const path = String(ref.path ?? '').trim()
+      if (!path) return
+      const id =
+        String(ref.id ?? '').trim() ||
+        `ref_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+      const display = ref.label?.trim() || path.split(/[/\\]/).pop() || path
+      const kind = String(ref.kind ?? '').trim()
+      const icon = String(ref.icon ?? '').trim()
       ed.chain()
         .focus()
         .insertContent({
@@ -238,7 +248,10 @@ export function useInlineImageClips(options: {
             id,
             path,
             label: display,
-            ...(lines ? { lines } : {}),
+            ...(ref.lines ? { lines: ref.lines } : {}),
+            ...(ref.isDirectory ? { isDirectory: true } : {}),
+            ...(kind ? { refKind: kind, refId: id } : {}),
+            ...(icon ? { icon } : {}),
           },
         })
         .run()
@@ -246,6 +259,33 @@ export function useInlineImageClips(options: {
     },
     [getEditor, notifyContentChanged],
   )
+
+  /** 读取编辑器内全部文件引用；结构化引用带 `kind` / 业务 id */
+  const getFileRefs = useCallback((): CwMessageInputFileRef[] => {
+    const ed = getEditor()
+    if (!ed) return []
+    const list: CwMessageInputFileRef[] = []
+    ed.state.doc.descendants((node) => {
+      if (node.type.name !== 'fileRef') return
+      const kind = String(node.attrs.refKind ?? '').trim()
+      const id =
+        String(node.attrs.refId ?? '').trim() || String(node.attrs.id ?? '').trim()
+      if (!id) return
+      const lines = String(node.attrs.lines ?? '').trim()
+      const label = String(node.attrs.label ?? '').trim()
+      const icon = String(node.attrs.icon ?? '').trim()
+      list.push({
+        id,
+        path: String(node.attrs.path ?? ''),
+        ...(label ? { label } : {}),
+        ...(lines ? { lines } : {}),
+        ...(node.attrs.isDirectory === true ? { isDirectory: true } : {}),
+        ...(kind ? { kind } : {}),
+        ...(icon ? { icon } : {}),
+      })
+    })
+    return list
+  }, [getEditor])
 
   return {
     insertImageClipsAt,
@@ -255,5 +295,6 @@ export function useInlineImageClips(options: {
     dispatchDroppedFiles,
     ingestDroppedFiles,
     insertFileRef,
+    getFileRefs,
   }
 }

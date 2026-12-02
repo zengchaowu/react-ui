@@ -1,4 +1,4 @@
-import CwLoginDialogContent from './CwLoginDialogContent'
+import CwLoginDialogContent from '../CwLoginDialogContent/CwLoginDialogContent'
 import type { CwLoginDialogContentProps } from './types'
 
 export type CwLoginDialogProps = CwLoginDialogContentProps

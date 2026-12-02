@@ -14,6 +14,564 @@
 组件库不再 import 上述任何包，`package.json` 不需要声明对应 peer；升级步骤与 Vue 版一致（见
 `packages/vue-ui/CHANGELOG.md` 的 2.7.0 一节）。
 
+### `/chat` 入口补全：组件别名 + shared 再导出 + 导出对齐门禁
+
+`@zengchaowu/react-ui/chat` 此前只透出通话 / 远程协助运行时（88 个导出），本轮按 Vue 入口补齐到 748 个：
+
+- **组件别名**（59 个，与 Vue 同名）：`ChatMobileNavBar` / `ChatOverlayStackShell` / `ChatMessageColumn` /
+  `ChatMessageComposerArea` / `ChatMessageListArea` / `ChatConversationManageView` / `ChatConversationHistoryView` /
+  `ChatShellEmbedView` / `ConversationManageSheet` / `ConversationManageSettingsBody` / `ChatImCallOverlay` /
+  `ImPeerProfileDialog` / `ChatImRemoteAssistOverlay` / `RemoteAssistTypeSheetContent` /
+  `RemoteAssistTargetMachineSheetContent` / `ChatRedEnvelope*` / `ChatTransfer*` / `ChatWallet*` /
+  `Contacts*` / `MemberGridCell` / `MessageAttachmentGridCell` / `WelfareView` / `ChatMarkdownMermaidBlock` 等。
+- **shared / ui-shared 再导出**：`@zengchaowu/shared/functions/chat/{api,lib,utils}`、`functions/im/adminImDexie`、
+  `functions/im/{imApiBridge,imGroupPickMember,conversationOutboundSerialSingleton}`、
+  `@zengchaowu/ui-shared/constants/chat/*`，与 Vue 入口同一批模块。
+- **React 本地能力**：`chatKit/{hooks,lib,constants}` 现有实现全部经入口透出（会话管理、钱包、语音录制、
+  通话 / 远程协助、observability、下载、markdown 等），并补 `useChatMessagesPanelScroll`（消息视口锚点）、
+  `hooks/shell/capacitor/microphonePermission`、`PageChatConversationHistoryView/openChatConversationHistoryDialog`、
+  `CwChatForwardBundleDetailDialog/openChatForwardBundleDetailDialog`、`useConversationListOverflow`。
+
+新增门禁 `pnpm run check:chat-export-parity`（`scripts/check-chat-export-parity.mjs`）：对比两端 `/chat` 入口的
+导出名，要求 `vueOnly = 0`；Vue 专属条目登记在 `scripts/chat-export-parity-allowlist.json`
+（**75 条**，每条写明原因）。允许清单里一旦出现「React 已实现」的条目会直接失败，避免清单腐化。
+
+已知差异（尚未移植，均在允许清单内）：
+
+- Vue Composition API 专属 composable 与 `createUseXxx` 工厂（`useChatView*` / `createUseChatView*` /
+  `createUseAiChat*` / `createUseChatLayoutShell` 等约 250 个）及其 Options / Deps 类型：React 侧按 hooks 约定
+  重写后再从入口导出。
+- 页面 / 调试组件：`PageChatView`、`PageChatLayout`、`BsChatMusicMiniPlayer`、`BsChatShellUpdateButton`、
+  `BsDeviceFarmDebugPanel` 尚未在 react-ui 落地。
+- Vue 本地编排模块：`createElectronAppUpdate`、`provideChatShellCapabilities`、`chatShellImmersiveMode`、
+  `bindChatAppRouter` 等。
+
+### `/chat` 按域移植 Vue composable（第一批：chatView / im，允许清单 353 → 340）
+
+- `chatKit/hooks/chatView/useChatStickerPacks.ts`：`createUseChatStickerPacks(deps)` + 默认 `useChatStickerPacks`
+  （`listActive` 注入，首次打开表情面板才拉取、并发去重），类型 `ChatStickerPacksDeps` /
+  `UseChatStickerPacksResult`。
+- `chatKit/hooks/useChatAppearanceMode.ts`：复用 `createUseAppearanceMode` + shared
+  `applyEffectiveAppTheme`，与 Vue 同一套存储键 / storage 事件同步。
+- `chatKit/lib/showConfirmAfterContextMenu.ts`：rAF + `setTimeout(0)` 后再开 `showConfirmDialog`，
+  避免与右键菜单遮罩/焦点冲突。
+- `chatKit/hooks/chatView/useChatViewDesktopImNotify.ts`：桌面通知 enricher（会话标题 + 发送者昵称），
+  enricher 始终读最新会话列表（`optionsRef`），注册一次并在卸载时反注册。
+- `chatKit/hooks/chatView/useChatMessageReply.ts`：引用回复状态机，切换会话自动清空；
+  返回 `replyingToMessageId` / `replyingPreview` / `startReply` / `clearReply` / `buildReplyExtraData`。
+- `chatKit/hooks/chatView/useChatMediaBubbleResize.ts`：图/视频气泡最大边长，`ResizeObserver` +
+  窄屏 / 宽屏比例；React 侧入参为 `isBelowMd` / `getMessagesViewport` / `attachKey`（替代 Vue 的 Ref 监听）。
+- `chatKit/lib/desktopToolManifestSync.ts`、`chatKit/lib/imDesktopToolBridge.ts`：shared 协议实现的薄包装，
+  注入浏览器 storage 与 React 侧 `readImCallElectronApi` / `readImCallProjectMachineId`。
+
+上述文件均已从 `@zengchaowu/react-ui/chat` 导出，并在 `chat-export-parity-allowlist.json` 中删除对应条目
+（门禁会拦截「已实现仍留在清单」的情况）。
+
+### `/chat` 按域移植 Vue composable（第二批：背景 / @ 候选 / 多选 / 命令式弹层 / 桌面下载，允许清单 340 → 318）
+
+- `chatKit/hooks/chatView/useChatConversationBackgroundDisplay.ts`：按当前会话 + `chatBackground` 偏好加载
+  自定义背景 object URL，生成铺满居中样式；切换会话时释放旧 URL，卸载时全部回收。
+- `chatKit/hooks/chatView/useChatViewMentionInputs.ts`：多人会话的 @ 候选（`messageInputMentionItems`）与
+  `chatMentionLabelResolver` / `chatMentionProfileResolver`；缓存版本号为普通 number（对应 Vue 的 Ref 依赖）。
+  同时导出 `ChatViewMentionProfile`。
+- `chatKit/hooks/chatView/useChatViewMessageMultiSelect.ts`：从消息列 ref（`selectedMessageIds` /
+  `exitMessageSelection`）解析选中消息并派发批量操作，导出 `ChatViewMessageColumnHandle`。
+- `chatKit/lib/openChatOverlayDialog.ts` / `openChatOverlayStackDialog.ts`：复用 `openResponsiveOverlayDialog`，
+  `render` 返回 `ReactNode`；`chrome` / `wrapHost` / `config` 语义与 Vue 一致。
+- `chatKit/lib/openConversationManageSheet.ts`：`showDynamicSheet` + `BsConversationManageSheet`
+  （`layoutHost: 'sheet'`），回调与 Vue 的 emits 一一对应。
+- `chatKit/lib/openChatMessageInlineAttachmentsDialog.tsx` / `openChatForwardPickerDialog.ts`：消息内联附件只读
+  弹窗与转发目标选择弹层；标题用域内 i18n（新增 `commonChatShell.forwardPicker.title`）而非硬编码文案，
+  同时导出 `ChatForwardPickerOptions` / `OpenChatForwardPicker`。
+
+顺带修正 `components/CwWorkbenchAiPanel/useAgentAssistWorkbenchAi.ts` 的 `AgentAssistAiStreamParams`：
+补齐 Vue 侧已有的 `sessionId` / `attachments` / `onSession` 字段（否则调用处传 `attachments` 类型报错）。
+
+- `chatKit/lib/browserShell.ts` / `chatKit/lib/chatDesktopClientDownload.ts`：与 Vue 同名模块一一对应
+  （`readBrowserDetectDeps` / `isNonNativeBrowserShell` / `readBrowserOsDisplayName` /
+  `readBrowserOsPlatform` / `detectDesktopClientDownloadPlatform` / `isDesktopClientDownloadTarget` /
+  `openDesktopClientDownload`），均为 shared 能力的浏览器依赖绑定。
+- `chatKit/hooks/chatLayout/useDesktopClientDownload.ts`：`busy` / `platformLabel`（兜底文案走
+  `commonChatShell.shell.desktopLabel`）/ `showWideScreenDownloadEntry` / `showDownloadEntry` /
+  `downloadDesktopClient`，`isBelowMd` 取 `useChatLayoutViewport()`。
+
+### `/chat` 按域移植 Vue composable（第三批：壳层状态 / 窄视口壳 / 路由协同 / 桌面机器在线态，允许清单 318 → 305）
+
+- `chatKit/lib/chatShellState.ts`：对应 Vue `composables/chat/chatShellState` 的两个全局 `ref`。React 侧同时提供
+  - `chatShellHideMobileBottomTabbar` / `chatShellImmersiveMode`：与 `.value` 同形的读写对象，供命令式代码使用；
+  - `subscribeChatShellState` / `get*` / `set*` 与 `useChatShellHideMobileBottomTabbar()` /
+    `useChatShellImmersiveMode()`：组件内用 `useSyncExternalStore` 订阅，状态变化触发重渲染。
+- `chatKit/hooks/chatView/useChatViewMobileShell.ts`：`mobileChatStack` / `mobileMessagePane` /
+  `mobileMessageStackLayer` / `iconChevronLeft` / `syncChatShellMobileTabbarVisibility`；Vue 的
+  `onActivated` 由「isBelowMd / 栈层变化即同步」覆盖，`onDeactivated` 对应
+  `releaseMobileTabbarForHiddenShell()`，卸载时另做一次释放。
+- `chatKit/lib/desktopMachinePresence.ts`：`bindDesktopMachinePresence` / `isDesktopMachineOnline` /
+  `mergeMachinePresenceIntoProject(s)` / `desktopMachinePresenceEpoch`（只读 `.value` 对象）+
+  `useDesktopMachinePresenceEpoch()`；Socket 形参用结构化的 `DesktopMachinePresenceSocket`，
+  避免为纯类型引入 `socket.io-client` 依赖。
+- `chatKit/hooks/useMobileStackRouter.ts`：`pushQuery` / `backWithHistory` / `replaceQuery` /
+  `resetEnteredFlag` / `resetOnWideViewport` / `enteredViaRouterPush`；Vue 的 `useRoute` / `useRouter`
+  改为 `MobileStackRouterDeps` 注入（`getQuery` / `getPath` / `push` / `replace` / `back`），
+  React 侧另导出 `MobileStackRouterLocation`。
+- `chatKit/lib/selectConversationAfterImCreate.ts`：`selectConversationAfterImCreate` /
+  `selectConversationById`，Vue 的 Ref 写回改为 `setActiveId` / `setMessages` /
+  `setMobileChatStack`，`nextTick` 用一帧 `requestAnimationFrame` 等价，类型
+  `SelectConversationAfterImCreateDeps`。
+
+### `/chat` 按域移植 Vue composable（第四批：单文件弹层 / Markdown 图片菜单 / 钱包宿主，允许清单 305 → 294）
+
+- `chatKit/lib/openChatPeerProfileDialogFromMessage.ts`：非本人消息的头像/昵称点击 → `openImPeerProfileDialog`。
+- `chatKit/lib/openChatKnowledgeSourcePreview.ts`：引用来源摘录弹窗；标题兜底与空态走
+  `translateCwText`（新增 `aiChatList.knowledge.snippetEmpty`，中英同步），命令式模块通过
+  `import '../../i18n/domains/aiChatList'` 注册域文案。
+- `chatKit/lib/chatMarkdownImageContextMenu.ts`：`buildChatMarkdownImageContextMenuItems` /
+  `handleChatMarkdownImageContextMenuSelect` / `openChatMarkdownImageContextMenu`，复用 React 侧
+  `chatAttachmentPreviewMenuHostDeps`；toast 文案改为 `common.aiChatMessage.*` 与
+  `commonDisplay.downloadFailed`（不再硬编码）。
+- `chatKit/lib/openChatWalletOverlayDialog.ts`：`openChatWalletOverlayDialog`（宽屏 title → 标准 header
+  frame，窄屏 → overlay Stack）、`resolveWalletLayoutHost`、`walletSendDialogTitle`、
+  `walletSendUsesInnerStackNav`、`resolveWalletSendDialogPresentation`；标题走
+  `chatIm.transfer.title` / `chatIm.redEnvelope.sendTitle`。
+- `chatKit/lib/openChatWalletPayPasswordVerifySheet.ts`：从 `useWalletSendFlowPayPassword` 抽出并导出，
+  宽屏分支改为复用 `openChatWalletOverlayDialog({ host: 'payPasswordVerify' })`，与 Vue 一致。
+
+### `/chat` 按域移植 Vue composable（第五批：媒体上传展示 / 会话设置入口，允许清单 294 → 289）
+
+- `chatKit/hooks/chatView/useChatViewMediaUploadDisplay.ts`：上传进度、等待服务端 OSS 落库与
+  `queued → uploading` 提升的展示合并；映射表改为 state + 函数式更新（Vue 侧为三个 `ref`），
+  入参 `messages` 传普通数组，返回 `displayMessages`。
+- `chatKit/hooks/chatView/createUseChatViewConversationManage.ts`：`createUseChatViewConversationManage`
+  （工厂 + `openConversationManageSheet` 注入）返回会话设置入口 hook：窄屏 `conv_manage` 子栈，
+  宽屏打开管理浮层；Vue 的 `route.query` / `mobileMessagePane` 改为
+  `getRouteQuery()` / `setMobileMessagePane`，同时导出 `ChatConversationManageSheetOpenShape` /
+  `UseChatViewConversationManageOptions` / `CreateUseChatViewConversationManageDeps`。
+
+### `/chat` 按域移植 Vue composable（第二十五批：项目工作区会话 Tab 域，允许清单 81 → 75）
+
+- `chatKit/hooks/chatView/createUseImProjectChatTabs.ts`：`createUseImProjectChatTabs(deps)`，会话 Tab 列表 /
+  Tab 快照缓存 / 消息与成员载入 / 草稿 Tab 物化 / 关闭策略 / 会话管理入口。Vue 的 `Ref` 改为 state + setter
+  （`chatMessages` / `memberProfiles` / `imConversation` / `projectConversations` / `openChatTabIds` /
+  `activeChatTabId` 均同时导出 setter），异步流程与事件回调通过 `liveRef` 读最新值；`watch(imConversation)`
+  改为 `useMemo` 派生 `conversationsList` / `currentConversation`；`chatTabCache` 用 `useRef(Map)` 保持跨渲染共享；
+  `materializeDraftPromise` 改为 `useRef` 防连点重复创建；`project.value = ...` 改为注入的 `setProject`
+  （站点持有项目 state）。文案走 `useCommonChatKitText()`（`projectChatTabs.*` / `session.newChat` 已有 key）。
+  - 导出 `ImProjectChatTabCache` / `ImProjectChatTabsImApi` / `ImProjectChatTabsConversationManageContext` /
+    `ImProjectChatTabsDeps` / `UseImProjectChatTabsOptions`。
+
+### `/chat` 按域移植 Vue composable（第二十四批：聊天页总编排，允许清单 83 → 81）
+
+- `chatKit/hooks/chatView/createUseChatViewPage.ts`：`createUseChatViewPage(deps)`，按功能域装配
+  core / streaming / realtime / composer / conversationSwitch，并派生 `loading` / `messagesLoading` /
+  `myUserId`。站点注入项与 Vue 一致（`useChatViewPageCore` / `useChatViewPageStreaming` /
+  `useChatViewPageConversationSwitch` / `useChatMessageForward` / `useChatViewMessageComposerSubmit` /
+  `getAuthSub`），内部对 core 统一走 `coreRef` 取最新值。
+  - 实时通道改用本包 `useChatViewPageRealtime`，Ref 全部换成 getter / setter。
+  - `setupMessageColumnRefsSync({ activeId, msgLoading, messages })` 改为挂载后登记一次（可变 opts 对象保持
+    `msgLoading` 最新），`watch(activeId)` 改为 `useEffect`。
+  - `onRetryOutbound` 保留独立媒体重试分支（`retryFailedStandaloneMedia` 的 `blob_not_persisted` /
+    `no_blob` / `upload_failed` 提示）与普通失败重试。
+  - 导出 `ChatViewPageAppDeps`；返回值以值 + setter 形式给出（`activeId` / `setActiveId` / `messages` /
+    `setMessages` / `composerFocusNonce` / `requestComposerFocus`），并透出 composer 与会话切换域的全部事件。
+  - 顺带给 `createUseChatViewPageCore` 的路由注入补 `push` / `back`，并返回 `pushRoute` / `back`
+    （会话切换需要完整导航能力）。
+
+### `/chat` 按域移植 Vue composable（第二十三批：聊天页基础骨架，允许清单 90 → 83）
+
+- `chatKit/hooks/chatView/createUseChatViewPageCore.ts`：`createUseChatViewPageCore(deps)`，会话 / 消息基础 state、
+  视口、消息列表与本地缓存、出站发送、会话背景层。站点实现全部经 `deps` 注入
+  （`useImApi` / `useChatViewMobileShell` / `useChatViewConversationListModel` / `useChatRoute` /
+  `useChatViewportShell` / `useChatViewPageMessageList` / `createChatViewOutboundImApi` / `chatViewOutboundDeps` /
+  `getAuthSub` / `getAdminImDb` / `pushElectronTrayUnreadCount`）。
+  - Vue `Ref` 全部改为 `useState` + getter（`getMessages` / `getConversations` / `getActiveId`），
+    并额外返回 setter（`setConversations` / `setMessages` / `setActiveId` / `clearMessages`）与
+    `requestComposerFocus`（替代 `composerFocusNonce++`）。
+  - Vue `route` / `router` 改为 `useChatRoute()` 注入的 `getQuery` / `getPath` / `replace`，
+    并原样透出 `getRouteQuery` / `getRoutePath` / `replaceRoute` 给页面。
+  - Vue `watch(sumImTrayUnreadUiTotal(filteredConversations), { immediate: true })` 改为 `useEffect`；
+    `setupConversationListFilterWatch(loadMessages)` 在提交后登记（React 无 setup 期同步调用）。
+  - 会话背景沿用本包 `useChatConversationBackgroundDisplay`，自定义背景 object URL 由注入的
+    `getAuthSub` / `getAdminImDb` + shared `loadCustomChatBackgroundObjectUrl` 组装。
+  - 导出 `ChatViewPageCoreAppDeps` / `ChatViewPageCoreRouteLike` / `ChatViewMobileShellLike` /
+    `ChatViewConversationListModelLike` / `ChatViewportShellLike` / `ChatViewPageMessageListLike` /
+    `ChatViewOutboundDispatchLike`（后五者取对应 React hook 的 `ReturnType`，避免与实现漂移）。
+
+### `/chat` 按域移植 Vue composable（第二十二批：聊天页输入草稿与快捷操作，允许清单 92 → 90）
+
+- `chatKit/hooks/chatView/useChatViewPageComposer.ts`：`useChatViewPageComposer(options)`，聚合回复 / 转发 / 多选、
+  会话内历史记录、输入草稿、表情包、钱包快捷入口与输入框提交。Vue 的 `Ref` / `ComputedRef` 入参改为
+  getter（`getActiveId` / `getMessages` / `getCurrentConversation`）或当前值（`displayMessages` /
+  `currentConversation` / `isBelowMd` / `chatMediaBubbleMaxSide`）；消息列 ref 收敛为
+  `ChatViewPageComposerMobileColumnLike` / `ChatViewPageComposerDesktopColumnLike`（窄屏 `focusComposer`
+  在实例上，宽屏取 `messageComposerAreaRef.current.focusComposer`）；`watch(conversationMemberProfileCacheTick)`
+  改为 `useEffect` + `setMessages` 函数式更新；附件预览的 scrollTop 保存 / 恢复用 `useRef` + 双 `requestAnimationFrame`
+  （替代 Vue `nextTick` + `requestAnimationFrame`）；`openActiveConversationHistory` 复用本包
+  `openChatConversationHistoryDialog`（空消息提示已在该函数内经 i18n 处理）。导出 `UseChatViewPageComposerOptions` /
+  `ChatViewPageComposerImApi` / `ChatViewPageComposerColumnLike` / `ChatViewPageComposerMobileColumnLike` /
+  `ChatViewPageComposerDesktopColumnLike` 与返回值 `activeConversationHistoryContext` /
+  `openActiveConversationHistory` / `handleMessageInputToolbarAction`（先走钱包入口再落到基础提交）等。
+
+### `/chat` 按域移植 Vue composable（第二十一批：新建会话流程 / 会话切换与生命周期，允许清单 101 → 92）
+
+- `chatKit/hooks/chatView/createUseChatViewNewConversationFlow.ts`：`createUseChatViewNewConversationFlow(deps)`，
+  AI Agent 选择弹窗、按用户 ID 发起会话、多人聊天发起。Vue `h()` 组装组件改为 `createElement`
+  （`ChatViewAgentPickerDialogContent` / `ChatNewConversationDialog` / `ChatViewMemberPickerDialogContent`
+  由本包直接引入，不再经 deps 传组件）；`showHud` 改为可选注入 `deps.showHud`；标题 / 校验文案走
+  `commonChatKit.newConversation.*`；Ref 改为 state + getter/setter（`newConvInlinePanel` / `newPeerUserIdInput` /
+  `memberPickerIdsRaw` / `newConvSubmitting` / `aiChatAgentOptions`）。导出 `ChatViewNewConversationFlowImApi` /
+  `ChatViewNewConversationFlowConversationListPanelLike` / `UseChatViewNewConversationFlowOptions` /
+  `CreateUseChatViewNewConversationFlowDeps`。
+- `chatKit/hooks/chatView/createUseChatViewPageConversationSwitch.ts`：
+  `createUseChatViewPageConversationSwitch(deps)`，窄屏路由同步 + 会话设置 + 新建会话 + 会话列表交互 + 页面生命周期。
+  路由对象拆为 `routeQuery` / `routePath` / `push` / `replace` / `back`（内部组装 `useMobileStackRouter` 的
+  `MobileStackRouterDeps`）；会话设置、新建会话分别由 `deps.useChatViewConversationManage` /
+  `deps.useChatViewNewConversationFlow` 注入；导出 `UseChatViewPageConversationSwitchOptions` /
+  `CreateUseChatViewPageConversationSwitchDeps` / `ChatViewConversationManageHookResult` /
+  `ChatViewPageConversationSwitchImApi`。另外返回 `resyncOnActivate`，替代 Vue 的 `onActivated`。
+- `commonChatKit` 域新增 `newConversation` 命名空间（中英文各 5 条）：Agent 选择 / 发起会话 / 发起多人聊天标题与校验提示。
+
+### `/chat` 按域移植 Vue composable（第二十批：聊天页流式与档案域，允许清单 104 → 101）
+
+- `chatKit/hooks/chatView/createUseChatViewPageStreaming.ts`：`createUseChatViewPageStreaming(deps)`，
+  AI 回复流 / 媒体出站管线 / @ 提及候选 / 用户档案解析的组装层（对应 Vue 同名的 core 扩展）。
+  Vue `messages` / `activeId` / `conversations` / `currentConversation` 与 `*ProfileCacheTick` 改为
+  `ChatViewPageStreamingCore` 上的 getter 与普通 number；`socketRef` 改为 `deps.getSocket`（缺省读
+  `readImCallSocket()`）；`appendFromSideBufferRef` 改为在 `useEffect` 内写入实现、卸载时复位为 `null`；
+  媒体出站管线用 ref 只创建一次（保留上传 in-flight 状态），对外仍返回 `sendToolbarPickedAsStandaloneMedia` /
+  `sendVoiceMessage` / `retryFailedStandaloneMedia`。导出 `ChatViewPageStreamingCore` /
+  `CreateUseChatViewPageStreamingDeps`。
+
+### `/chat` 按域移植 Vue composable（第十九批：壳层总编排 / 单会话 IM 通道，允许清单 113 → 104）
+
+- `chatKit/hooks/chatLayout/createUseChatLayoutShell.ts`：`createUseChatLayoutShell(deps)`，外观 / 根字号 /
+  视口信号 / Tab 导航 / 「我的」Tab / chrome 状态同步 / IM Socket 生命周期总编排。Vue 的 `useRoute()` 改为
+  `options.routeQuery` / `routeName` / `routePath` / `isChatMessagesRoute` / `routeImmersiveTop`；
+  `provide(CHAT_LAYOUT_*)` 改由宿主用 `ChatLayoutViewportProvider` 包裹；`watch(authAccessTokenSnapshot)` →
+  `onAuthTokensChanged`；`watchEffect` 同步 chrome 改为 `useEffect`；`imGatewaySocketSetup` 与
+  `refreshAdminCurrentUser` 改为 deps 注入（`ensureSocketConnection` / `teardownSocket` / `refreshCurrentUser`）。
+  `chatShellImmersiveMode` / `chatShellHideMobileBottomTabbar` 用 `useSyncExternalStore` 订阅，
+  供可见性重算。导出 `ChatLayoutShellDeps` / `UseChatLayoutShellOptions`。
+- `chatKit/hooks/chatView/createUseChatImChannel.ts`：`createUseChatImChannel(deps)`，项目房间等单会话页的
+  IM Socket 绑定（new_message / message_deleted / message_sent / send_failed / AI 回复流）。Vue
+  `watch(activeConversationId)` 改为内部 `useEffect`（仅按会话切换重绑），`messages.value` 读写改为
+  `getMessages` / `setMessages`，`imGatewaySocketRef` 改为 `options.getSocket`。导出 `ChatImChannelHandlers` /
+  `ChatImChannelDeps` / `ChatImChannelActiveWatchHooks` / `UseChatImChannelOptions` / `ChatImSocketLike`。
+- `chatKit/lib/chatShellFullscreenQuery.ts`：`CHAT_SHELL_FULLSCREEN_QUERY_KEY` 与
+  `chatShellIsStandaloneFullscreenQuery(query)`，替代 Vue `chatKit/lib/openChatRouteWindow` 的同名导出
+  （React 侧不依赖 vue-router 的 `LocationQuery`）。
+
+### `/chat` 按域移植 Vue composable（第十八批：根字号 / 壳层 Tab 导航 / 我的 Tab / 托盘未读 / 工作区布局偏好 / 桌面客户端下载，允许清单 128 → 113）
+
+对应 Vue `chatKit/lib/chatPrefs/useChatRootFontSize`、`composables/chatKit/chatLayout/*`：
+
+- `chatKit/hooks/chatLayout/useChatRootFontSize.ts`：根字号滑尺。模块级单例 + `useSyncExternalStore`
+  （替代 Vue `shallowRef`），首次调用时把本地值写入 `--chat-root-font-size` 并监听 `storage` 事件跨 Tab 同步。
+  导出 `ChatRootFontSize`。
+- `chatKit/hooks/chatLayout/useChatShellTabNavigation.ts`：page-config 驱动的壳层 Tab。Vue 的 `useRoute()` /
+  `useRouter().push()` 改为 `options.route`（缺省读 `window.location`）与 `options.navigate`；
+  Vue `provide(CHAT_SHELL_TABS_KEY)` 改由宿主用 `ChatShellTabsProvider` 包裹。导出 `ChatShellTabRouteState` /
+  `UseChatShellTabNavigationOptions`。
+- `chatKit/hooks/chatLayout/createUseChatShellMineTab.ts`：`createUseChatShellMineTab(deps)`，「我的」Tab 头像 /
+  连接角标 / 移动端图标属性。Vue 的 `adminCurrentUser` / `imGatewaySocket*` 全局 ref 改为宿主注入
+  （`getCurrentUser` / `isCurrentUserLoading` / `getImGatewaySocketState`）；`computed` → `useMemo`。
+  导出 `ChatShellMineTabOptions` / `ChatShellMineTabDeps` / `ChatShellMineTabbarIconProps` / `ChatShellNavMineFooterProps`。
+- `chatKit/hooks/chatLayout/createUseElectronTrayUnreadBadge.ts`：`createUseElectronTrayUnreadBadge(deps)`，
+  Dexie 汇总 + Socket 推送后刷新托盘未读数。Vue `onMounted` / `onUnmounted` → `useEffect`，
+  `watch(authAccessTokenSnapshot)` → `onAuthTokensChanged`，`watch(imGatewaySocketRef)` → `getSocket` +
+  `subscribeSocketChange`。导出 `ElectronTrayUnreadDeps`。
+- `chatKit/hooks/chatLayout/createUseCodeWorkspaceLayoutPrefs.ts`：`createUseCodeWorkspaceLayoutPrefs(deps)`，
+  布局 id / 面板尺寸与开关的本地持久化、终端面板开关与终端根目录。Vue `Ref` 入参改为当前值
+  （`projectId` / `project`）；Vue 对面板开关的 `watch` 自动持久化改为在 setter 内持久化，
+  避免 React 首次渲染把默认值回写覆盖已存偏好；`computed` → `useMemo`。导出 `UseCodeWorkspaceLayoutPrefsDeps` /
+  `UseCodeWorkspaceLayoutPrefsOptions` / `CodeWorkspaceLayoutPrefs`。
+- `chatKit/hooks/chatLayout/createUseChatDesktopClientDownload.ts`：`createUseChatDesktopClientDownload(deps)`，
+  宽屏悬浮与设置页下载入口。`getIsBelowMd` 由 Ref 改为 getter，硬编码「桌面版」改用
+  `commonChatShell.shell.desktopLabel`。导出 `ChatDesktopClientDownloadDeps`。
+
+### `/chat` 按域移植 Vue composable（第十七批：AI 对话上传 / 分享图 / 本机号探测 / 迷你播放条 / 语音通话 / 账户设置，允许清单 154 → 128）
+
+对应 Vue `chatKit/aiChat/*` 与 `chatKit/lib/createCarrierOneTapRuntime`：
+
+- `chatKit/aiChat/uploadAiChatFiles.ts`：图 / 视频附件与语音上传（`AI_CHAT_UPLOAD_BUCKET`、
+  `buildAiChatAttachmentOssObjectPath`、`uploadAiChatAttachmentFile(s)`、`buildAiChatVoiceOssObjectPath`、
+  `uploadAiChatVoiceFile`）。Vue 的模块级 `useCwText()` 改为 `translateCwText`（纯模块不能调 hook）。
+- `chatKit/aiChat/uploadChatUserAvatar.ts`：裁剪后头像上传（shared `uploadUserAvatarBlob` + React 侧 `uploadOssFileFromBrowser`）。
+- `chatKit/aiChat/createCarrierOneTapProbe.ts`：运营商一键登录探测（超时降级 / hard unavailability 短路 / 原生 JSON 错误可读化）。
+- `chatKit/lib/createCarrierOneTapRuntime.ts`：预取号结果缓存（仅缓存拿到本机号的成功结果）。
+- `chatKit/aiChat/aiChatShareImage.ts`：消息截图与分享卡片渲染（`captureAiChatMessageImage` / `renderAiChatShareCard` /
+  `toPlainSummary` / `AiChatShareCardInput`），`domToPng` 与二维码由 `configureAiChatShareImageRuntime` 注入。
+- `chatKit/aiChat/createMusicMiniPlayer.ts`：`createMusicMiniPlayer(deps)` 返回 `useMusicMiniPlayer` hook，
+  状态镜像与指令转发与 shared `createMediaMiniPlayer` 一致，`visible` 每次渲染求值（替代 Vue `computed`）；
+  同时导出 `MusicMiniPlayerState` / `MusicMiniPlayerController` / `CreateMusicMiniPlayerDeps`。
+- `chatKit/aiChat/useAiChatViewVoiceCall.ts`：`createUseAiChatViewVoiceCall(options)`，实时通话实现由宿主以稳定 hook 工厂
+  （`useRealtimeVoiceCall`）注入；`onMounted` 改首帧 `useEffect`，挂断即关浮层的收尾与 Vue 一致。
+- `chatKit/aiChat/useAiChatSystemSettingsAccount.ts`：`createUseAiChatSystemSettingsAccount(options)`，设置页账户区
+  （登录 / 退出 / 注销、头像裁剪上传、手机号与微信绑定）。Vue 的 `adminCurrentUser` / `useUserApi` /
+  `useAccountBind` 能力全部改为 deps 注入（`getCurrentUser` / `refreshCurrentUser` / `applyCurrentUser` /
+  `updateMe` / `closeMe` / `sendBindPhoneSms` / `bindPhone` / `wechatBindDeps` / `canOfferWechatBind`）；
+  `computed` 改为渲染期求值，`watch(authAccessTokenSnapshot)` 改为订阅 `onAuthTokensChanged`；
+  导出 `PushAiChatNarrowFormPage` / `AiChatSystemSettingsAccount`。
+
+### `/chat` 按域移植 Vue composable（第十六批：AI 对话页栈，允许清单 168 → 154）
+
+对应 Vue `chatKit/aiChat/*`，React 侧落在 `chatKit/aiChat/*`；Vue 的 `Ref` 一律改为 getter / setState，
+`createUseXxx` 工厂保留原名并返回 hooks：
+
+- `chatKit/aiChat/useAiChatStreamBridge.ts`：`createUseAiChatStreamBridge()` → `AiChatStreamBridge`。
+  流式「后台状态 × 视图绑定」桥，`sending` / `streamingAssistant` 改为只读 getter + 可变内核
+  （`useSyncExternalStore` 语义），回调内读到的始终是最新值；新增 `setStreamingAssistant` 替代 Vue 的
+  `streamingAssistant.value = ...`。pending 流表、abort 归属、切换会话后回绑逻辑与 Vue 逐行一致。
+- `chatKit/aiChat/useAiChatSessionController.ts`：`createUseAiChatSessionController(deps)` →
+  `AiChatSessionController`。会话增删、选择（含 pending 流回放）、流式会话落库接管、草稿态切换；
+  会话列表复用 React 侧 `useAiChatSessionListActions`，deps 注入其右键菜单 / 重命名能力；
+  `modelSyncPaused` 的解除改用「一帧后再复位」，对应 Vue 的 `nextTick`。
+- `chatKit/aiChat/useAiChatPageLoaders.ts`：`createUseAiChatPageLoaders()` → `AiChatPageLoaders`。
+  推荐词（280ms 防闪圈）/ 模型 / 知识库 / 会话列表与登录后统一刷新，推荐词与列表状态均带卸载保护。
+- `chatKit/aiChat/aiChatSendStreamHandlers.ts`：`createAiChatSendStreamHandlers(ctx)`，SSE `onStarted` /
+  `onSession` / `onDelta` / `onDone` / `onError` 与 Vue 一致，`Ref` 入参换成 `getMessages` / `setMessages` /
+  `getSelectedModelId`。
+- `chatKit/aiChat/useAiChatSendPipeline.ts`：`createUseAiChatSendPipeline()` → `AiChatSendPipeline`。
+  流式发送、停止 / 重试 / 分叉编辑、语音转写后发送；停止兜底把 Vue `Ref` 结构适配为 `{ value }` 代理，
+  直接复用 shared 的 `finalizeAiChatStoppedStream`。
+- `chatKit/aiChat/useAiChatPage.ts`：`createUseAiChatPage(deps)` → `AiChatPage`。页面编排：模型选择、
+  会话 / 路由同步、流式桥、语音预览、发送链路与页面级状态（标题、欢迎页、加载态、编辑预填）；
+  路由与消息分页作为 hook 注入（`useSessionRoute` / `useMessageHistory`，后者额外提供 `setMessages`），
+  登录态切换改用 shared `onAuthTokensChanged` 订阅。
+
+配套（同批新增，随 AI 页栈导出）：
+
+- `chatKit/hooks/aiChat/useAiChatModelSelection.ts`：shared `useBrowserAiChatModelSelection` 的 React 版
+  （模型 / 温度 / 工具开关），导出 `AiChatModelTool`。
+- `chatKit/hooks/aiChat/useAiChatVoicePreview.ts`：shared `useBrowserAiChatVoicePreview` 的 React 版
+  （本地语音条预占 / 释放 objectURL / 原位补文字）。
+- `hooks/useAiChatSessionListActions.ts` 新增 `sortSessions(list)`：按置顶偏好排序但不写回宿主 state，
+  供会话控制器在「消息后置顶排序」时避免读到过期的 `sessionsRef`。
+
+### `/chat` 按域移植 Vue composable（第十五批：会话发送栈，允许清单 172 → 168）
+
+- `chatKit/hooks/chatView/useImConversationSendStack.ts`：`createUseImConversationSendStack(deps)`
+  （对应 Vue 同名工厂），把 React 侧已有的 `useChatViewOutboundDispatch`（出站分发）、
+  `useChatViewMessageComposerSubmit`（发送编排）与新的 `useChatViewAiReplyStream`（AI 回复流）
+  组装成会话页共用的发送栈；返回字段与 Vue 一一对应。
+  - deps：`getAuthSub` / `getAdminImDb`（`DexieDatabase | null`）/ `createChatViewOutboundImApi` /
+    `chatViewOutboundDeps` / `getSocket` / `emitJoinConversation`。
+  - options：Vue 的 `activeId` / `messages` / `conversations` Ref 改为 `getActiveId` / `getMessages` /
+    `setMessages` / `aiReplyStream.getConversations`；`localMediaPreviewUrls` 与本栈内 `imApi` 用
+    `useRef` 只初始化一次（与 Vue setup 期只建一次等价）。
+  - 默认 `patchActiveConversationMessageFromImRow` / `...ByClientId` 保留：本地媒体 objectURL 水合 +
+    `applyIncomingImRowToImMessages` 合并；`removePendingOutbound` 同步取回队列项后清消息与 Dexie 草稿。
+  - 导出 `ImConversationSendStackDeps` / `ImConversationAiReplyStreamOptions` /
+    `UseImConversationSendStackOptions`。
+
+### `/chat` 按域移植 Vue composable（第十四批：AI 回复流出站队列 / 流式渲染 / 中断，允许清单 184 → 172）
+
+对应 Vue `composables/chatKit/chatView/aiReplyStream/*`，React 侧落在
+`chatKit/hooks/chatView/aiReplyStream/`；Vue 的 `Ref` / `computed` 一律改为 getter + `useState`：
+
+- `chatViewAiReplyStreamTypes.ts`（补齐）：新增 `UseChatViewAiReplyStreamOptions`
+  （`getMessages` / `setMessages` / `getActiveId` / `getConversations` / `getCurrentConversation` /
+  `getStreamSenderProfileEpoch` / `getSocket`）与 `AiReplyStreamSocket`（`retry_agent_reply` /
+  `stop_agent_reply` 需要 ack，`ImCallSocketLike.emit` 只有 payload，故用结构子集承载）。
+- `useChatViewAiReplyStreamQueue.ts`：AI 回合忙时的出站 hold、`awaitingAiReplyByConversation`、
+  `pendingOutboundQueue`（`useRef` 镜像保证 `removePendingOutbound` 仍能同步返回被移除项）、
+  `enqueueOrDispatchOutbound` / `flushPendingOutboundQueue`；Vue
+  `watch([activeAiStreamRunId, awaitingAiReplyForActive])` 改为 `useEffect`。
+- `useChatViewAiReplyStreamRendering.ts`：side buffer 落气泡（`discard_persisted_duplicate` 分支在
+  `setMessages` 更新器内原子完成）、displaySpec 同步、agent proxy 状态回填、`onRetryAgentProxy`。
+- `useChatViewAiReplyStreamAbortControl.ts`：本地停止标记（`useRef`，不需要重渲染）+
+  `stop_agent_reply` emit + 放行待发队列。
+- `useChatViewAiReplyStreamTransport.ts`：`ai_reply_start` / `_delta` / `_thought_delta` / `_done` 的
+  缓冲与落盘；`agentRunStateEpoch.value += 1` 改为 `bumpAgentRunStateEpoch()`。
+- `useChatViewAiReplyStreamToolCalls.ts`：`ai_reply_tool_start` / `_tool_done`（含 `fileChange` 合并）/
+  `_task_note`。
+- `useChatViewAiReplyStream.ts`：总入口，持有 `streamDisplay` / `agentRunState` / side buffer（`useRef`
+  只建一次），返回 `activeAiStreamRunId` / `aiReplyingByConversationId` / `isConversationAiReplying` /
+  `outboundHoldActive` / `isMessageInputDisabled` / 全部事件处理器；socket 监听用 WeakSet 去重后
+  每次渲染补绑（宿主可能在登录后才注入 socket），`emitJoinConversation` 仅在 `activeId` 变化时调用。
+
+### `/chat` 按域移植 Vue composable（第十三批：输入框草稿 / 消息转发 / 内联附件发送，允许清单 199 → 184）
+
+- `components/CwChatMessageComposer/chatComposerDraftUtils.ts`：`readComposerDraftHtml` /
+  `writeComposerDraftHtml`，React 侧入参为 `CwChatMessageComposerHandle`；同时给
+  `CwMessageInputEditorCommands` 补 `setContent(html, emitUpdate?)`（对应 Vue 的 tiptap
+  `editor.commands.setContent`），草稿恢复才有等价能力。
+- `chatKit/hooks/chatView/useChatConversationComposerDraft.ts`：按会话存取草稿、编辑防抖 400ms 落 Dexie、
+  `pagehide` 兜底 flush。Vue 的 `watch(activeId, { flush: 'sync' })` 改为「编辑器 `input` 事件维护
+  HTML 快照」，切会话时用快照落旧会话、清空输入框、再恢复新会话；窄屏 list/detail 进出一一对应。
+  导出 `UseChatConversationComposerDraftOptions` / `UseChatConversationComposerDraftResult`。
+- `chatKit/hooks/chatView/useChatMessageForward.ts`：`createUseChatMessageForward(deps)` 工厂（选人弹层
+  `openForwardPicker` 注入）+ 单条 / 批量合并 / 批量逐条转发，HUD、落库、逐会话发送队列与 Vue 一致；
+  导出 `ForwardBatchMode` / `UseChatMessageForwardOptions` / `CreateUseChatMessageForwardDeps`。
+- `chatKit/functions/chat/lib/uploadPendingImagesInImRichHtml.ts`：发送前把 HTML 内 `data:` 图片上传
+  并替换 src（与 Vue 同名模块一致）。
+- `chatKit/hooks/useChatInlineAttachmentsSubmit.ts`：Composer 发送主流程（附件先落占位再逐张上传并回写进度、
+  `data:` 内联图上传、mock 分支转 dataURL）；Vue 的 `activeId: Ref` 改为 `getActiveId()`。
+- `chatKit/hooks/chatView/useChatViewMessageComposerSubmit.ts`：文本 / 表情 / 工具栏附件的出站编排
+  （乐观写入 + Dexie 落库 + 入队分发）；`messages: Ref` 改为 `setMessages(updater)`，其余 getter 与 Vue 一一对应。
+  导出 `PendingOutboundQueueItem` / `UseChatViewMessageComposerSubmitOptions` / `UseChatViewMessageComposerSubmitResult`。
+
+### `/chat` 按域移植 Vue composable（第十二批：OSS 直传 / 媒体出站管线，允许清单 221 → 199）
+
+- `chatKit/functions/chat/lib/ossSignedUpload.ts`：OSS 签名直传的浏览器实现（与 Vue 同名模块一致）。
+  惰性读取 `configureOssSignedUploadRuntime` 注入的 `buildApiUrl` / `waitForPendingTokenRefresh` /
+  `createAuthRequestInit` / `fetchWithAuthRecovery` / `parseErrorAndThrow` / `doFetch`，
+  导出 `tryRequestCosStsCredential` / `requestOssSignedUploadUrl` /
+  `putSupabaseSignedUploadWithProgress` / `putRawSignedUploadWithProgress` 与四个 payload 类型。
+- `chatKit/lib/ossClientUpload.ts`：`uploadOssFileFromBrowser`（首次调用时注入 `cosConstructor`，
+  未注入时抛「请在 app 入口调用 configureOssSignedUploadRuntime」）。
+- `chatKit/hooks/chatView/chatViewMediaOutboundOssUpload.ts`：OSS 上传（含视频封面）+ 进度回传 +
+  失败重试（`IM_MEDIA_UPLOAD_MAX_ATTEMPTS`）与落库；`messages` 的按下标回写改为不可变 `setMessages`。
+  导出 `ChatViewMediaUploadReg` / `CreateChatViewMediaOssUploadRunnerOptions` / `createChatViewMediaOssUploadRunner`。
+- `chatKit/hooks/chatView/chatViewMediaOutboundQueueRun.ts`：并发队列（inflight 去重）、注册 + 上传串联、
+  本地 pending 续传与失败重试（`retryFailedStandaloneMedia`）。导出
+  `CreateChatViewMediaQueueRunOptions` / `createChatViewMediaQueueRun`。
+- `chatKit/hooks/chatView/createChatViewMediaOutboundPipeline.ts`：管线工厂，组装
+  「选择校验 → 本地草稿 → 注册/上传 → 队列调度与重试」，导出
+  `ChatViewMediaOutboundPipeline` / `ChatViewMediaOutboundPipelineImApi` /
+  `ChatViewMediaOutboundPipelineOptions` / `createChatViewMediaOutboundPipeline`。
+
+### `/chat` 按域移植 Vue composable（第十一批：消息 hydrate / 编辑截断 / 会话侧栏 / 入站实时，允许清单 236 → 221）
+
+- `chatKit/hooks/chatView/useChatViewMessageHydration.ts`：Dexie 媒体本地化 + 发送者资料合并 + @ 提及解析
+  （`hydrateAndMapMessages` / `imRowsToChatMessagesWithProfiles` / `ensureConversationMemberProfiles` /
+  `refreshConversationMessages` / `patchActiveConversationMessageFromImRow` / `patchActiveConversationMessageByClientId`）。
+  两个缓存版本号 Ref 改为 React state；`messages` / `activeId` 改为 getter + setter，
+  `messagesHasOlder` 改为 `getMessagesHasOlder` / `setMessagesHasOlder`。
+  导出 `AppendFromSideBufferRef` / `ChatViewMessageHydrationImApi` / `UseChatViewMessageHydrationOptions`。
+- `chatKit/hooks/chatView/useChatViewPageMessageList.ts`：媒体上传展示态 + hydrate + 会话/消息同步的聚合入口
+  （`displayMessages` / `appendFromSideBufferRef` / `onLoadOlderImMessages` 等）。
+  `route` / `router` 改为 `getRouteQuery` / `getRoutePath` / `replaceRoute` 注入。
+- `chatKit/hooks/chatView/useChatOwnMessageEdit.ts`：编辑自己的消息 → 截断尾部并重发；
+  先停 AI 回复、清空待发队列、按查看者权限校验可删范围，再按 200 条分批 `softDeleteMessagesBatch`。
+  导出 `ChatOwnMessageEditImApi` / `UseChatOwnMessageEditOptions`。
+- `chatKit/hooks/chatView/useChatViewConversationSidebar.ts`：会话右键菜单（置顶 / 免打扰 / 移除 / 删除）与
+  点选会话（窄屏写路由、桌面清 `?c=`）。复用 `lib/showConfirmAfterContextMenu` 与 React 侧 `showCwContextMenu`。
+  导出 `UseChatViewConversationSidebarOptions`。
+- `chatKit/hooks/chatView/useChatViewImInboundHandlers.ts`：`new_message` / `message_deleted` /
+  `conversation_messages_cleared` / `conversation_deleted` 落到 Dexie 与 UI（含窄屏/宽屏本地降级分支）。
+  导出 `UseChatViewImInboundHandlersOptions`。
+- `chatKit/hooks/chatView/useChatViewPageRealtime.ts`：入站处理 + 服务端 ack 后补记已读 + 桌面通知 + socket 绑定。
+  Vue 的 `watch(imGatewaySocketRef)` 改为返回 `setupImSocket`（宿主在 token 刷新建连后调用；
+  `useChatViewImSocket` 内部 WeakSet 去重），首帧 socket 已存在时自动绑定。
+  导出 `UseChatViewPageRealtimeOptions`。
+
+### `/chat` 按域移植 Vue composable（第十批：会话列表同步 / 消息历史 / 消息交互 / 页面生命周期，允许清单 264 → 236）
+
+- `chatKit/hooks/chatView/useChatViewConversationListSync.ts`：Dexie 缓存回读、服务端拉取（并发去重）、
+  路由 `?c=` 清理与活跃会话对齐、`buildConversationListAssemblyOpts`。
+  导出 `ChatViewConversationListSyncImApi` / `UseChatViewConversationListSyncOptions`。
+  - Vue 的 `route` / `router` 改为注入 `getRouteQuery()` / `getRoutePath()` / `replaceRoute()`；
+    `conversations` / `activeId` / `messages` / `mobileChatStack` 改为 getter + setter（`clearMessages` 清空消息）。
+- `chatKit/hooks/chatView/useChatViewMessageHistoryLoad.ts`：本地 Hydrate → 服务端分页 → 已读回写 →
+  上滑加载更早消息 → 首屏不足一屏自动补拉。导出 `ChatViewMessageHistoryImApi` /
+  `UseChatViewMessageHistoryLoadOptions`。
+  - `messagesHasOlder` 由本 hook 持有并返回（Vue 侧由页面创建 Ref 传入，等价），异步流程用内部 ref 读最新值。
+  - Vue 的 `nextTick()` 改为等一帧（`requestAnimationFrame`），用于 prepend 后恢复滚动锚点与补拉测量。
+- `chatKit/hooks/chatView/useChatViewConversationSync.ts`：组合上两个 module，
+  导出 `ChatViewConversationSyncImApi` / `UseChatViewConversationSyncOptions`。
+- `chatKit/lib/chatConversationListUi.ts`：`imToChatConversation` / `mapImConversationsToChatUi`
+  的 shared binder 绑定（默认头像 + EmojiOne 摘要环境），与 Vue 同一套 shared 实现。
+- `chatKit/lib/imConversationOnlinePresence.ts`：`requestConversationOnlineUsers`，Socket 走
+  `configureImCallRuntime({ ensureSocketConnection })` 注入（React 侧无 socket 单例）。
+- `chatKit/lib/refreshConversationOnlinePresence.ts`：`replaceConversationsPreservingDualOnline` /
+  `refreshDualConversationOnlinePresence`。Vue 直接改 `target.isOnline`，React 改为
+  `setConversations(prev => ...)` 生成新数组；导出 `ConversationListSetter`。
+- `chatKit/hooks/chatView/useChatViewMessageDeleteActions.ts`：单条 / 批量软删除（服务端
+  `softDeleteMessage(sBatch)` + Dexie + 列表过滤）。导出 `ChatViewMessageSurfaceImApi` /
+  `UseChatViewMessageDeleteActionsOptions`。
+- `chatKit/hooks/chatView/useChatViewMessageContextMenu.ts`：右键菜单、移动端长按工具条、
+  多选批量菜单（`showCwContextMenu` 命令式根，锚点 / 工具条布局 / 多选桌面批量与 Vue 一致）。
+  导出 `UseChatViewMessageContextMenuOptions`。
+- `chatKit/hooks/chatView/useChatViewMessageSurface.ts`：组合附件预览与右键菜单，
+  markdown 图片菜单先关消息菜单再开图菜单；按 Vue 入口只导出 hook 与
+  `ChatViewMessageMultiSelectState` / `UseChatViewMessageSurfaceOptions`（`*` 导出会让
+  `ChatViewMessageSurfaceImApi` 二义）。
+- `chatKit/hooks/chatView/useChatViewPageLifecycle.ts`：命令式跳转绑定、初始化顺序
+  （清理 sending → 草稿 → 会话同步 → Socket）、窄屏切换重算气泡尺寸、`pagehide` 与卸载清理。
+  Vue 的 `onActivated` / `onDeactivated` 无 React 等价物，改由宿主调用返回的
+  `resyncOnActivate()`；导出 `UseChatViewPageLifecycleOptions`。
+- `chatKit/hooks/chatView/useChatViewportShell.ts`：列 ref 解析（穿透 Column → ListArea）、
+  贴底滚动、媒体气泡尺寸观察、头像 / @ 资料弹层。Vue 模板 ref 的 `watch` 改为
+  `setupMessageColumnRefsSync` + 窄屏切换 effect；导出 `ChatViewColumnExposed` /
+  `ChatViewportShellColumnSyncOptions` / `ChatViewMessageColumnRef`。
+
+### `/chat` 按域移植 Vue composable（第九批：红包 / 转账 / 钱包消息聚合，允许清单 270 → 264）
+
+- `chatKit/hooks/chatView/useChatWalletRedEnvelopeFlow.ts`：领取红包（并发去重 + lucky 二次 sync）、
+  服务端红包消息落库并合并进列表、红包详情浮层与开红包浮层。
+  导出 `UseChatWalletRedEnvelopeFlowOptions`。
+  - Vue 的 `defineComponent` + `computed(messages)` + `watch` 改为 React 宿主组件
+    `ChatRedEnvelopeDetailHost`：用 `useSyncExternalStore(subscribeMessages, getMessageById)` 订阅消息
+    变化，`useEffect([envelope])` 等价于 `onMounted` + `watch`。
+  - `messages.value = ...` 改为注入 `setMessages(updater)`，并为详情浮层新增
+    `subscribeMessages`（宿主未提供时退化为只读快照）。
+  - 新增 i18n key：`chatIm.redEnvelope.loading`（原 Vue 侧硬编码「加载中…」）、
+    `chatIm.walletFlow.claiming`。
+- `chatKit/hooks/chatView/useChatWalletSendFlow.ts`：工具栏 `transfer` / `red_envelope` 入口 →
+  打开钱包发送浮层 → 支付密码校验后发 IM 消息并合并回列表。导出 `UseChatWalletSendFlowOptions`。
+  - `activeId` / `currentConversation` Ref 改为 getter；`sendingWallet` 在 Vue 侧从未置 true，
+    这里返回同形布尔值 `false`。
+  - 可用余额在 Vue 里读的是打开瞬间的 `ref`（命令式弹窗不会因之后赋值重渲染）；React 侧改为
+    `WalletSendHostBridge` 组件自身 effect 拉取，余额到达后正常显示。
+  - 原硬编码文案「请先选择会话 / 会话无其他成员，无法转账 / 转账成功 / 红包已发送」改为
+    `chatIm.walletFlow.*`。
+- `chatKit/hooks/chatView/useChatWalletMessageFlow.ts`：聚合红包 / 转账两条流程，
+  工具栏动作与气泡点击（转账金额提示走 `chatIm.walletFlow.transferSentAmount` /
+  `transferReceivedAmount`）。导出 `UseChatWalletMessageFlowOptions`。
+
+### `/chat` 按域移植 Vue composable（第八批：用户资料解析 / 会话列表展示模型，允许清单 274 → 270）
+
+- `chatKit/hooks/chatView/useChatViewChatProfiles.ts`：@ 提及昵称、转发/回复昵称、转账收款人候选
+  （单聊从 Dexie 会话成员或最近消息推断对端，多聊读成员资料缓存并按姓名排序）。
+  导出 `ChatViewChatUserProfile` / `ChatTransferMemberOption` / `UseChatViewChatProfilesOptions`。
+  - 所有响应式入参改为 getter（`getActiveId` / `getCurrentConversation` / `getMessages` /
+    `getChatMentionLabelResolver` / `getChatMentionProfileResolver`），Vue 的
+    `conversationMemberProfileCacheTick` 不再需要（React 每次调用直接读 Map）。
+  - 原先硬编码的「我」「聊天」改为 i18n key（新增 `commonChatKit.chatProfiles.me` /
+    `conversationFallbackName`）。
+- `chatKit/hooks/chatView/useChatViewConversationListModel.ts`：本地偏好合并 + 置顶排序 + 过滤后
+  活跃会话对齐与按需重载消息。导出 `ChatConversationLocalPrefs` /
+  `UseChatViewConversationListModelOptions`。
+  - `activeId` Ref 改为 `activeId` + `setActiveId`，`messages.value = []` 改为注入 `clearMessages()`，
+    `messages.value.length` 改为 `getMessageCount()`。
+  - Vue 的 `watch(fingerprint, { flush: 'post' })` 改为 hook 内部 effect：
+    `setupConversationListFilterWatch(loadMessages)` 只登记回调，指纹变化后执行，首帧不触发。
+  - `syncActiveConversationWithListFilter` 返回对齐后的 activeId，供
+    `applyConversationListFilterAndMaybeLoad` 直接使用（React 的 setState 不会立刻回流）。
+
+### `/chat` 按域移植 Vue composable（第七批：出站分发 / 窄屏路由同步 / 附件预览，允许清单 286 → 274）
+
+- `chatKit/hooks/chatView/useChatViewOutboundDispatch.ts`：出站发送全链路（乐观更新打戳 → 会话内串行发送 →
+  socket `send_message` 或 HTTP 兜底 → ACK 合并 / 失败标记 / 重试 / 退出前 abandon）。
+  导出 `ChatViewOutboundImApi` / `ChatViewOutboundSocket` / `ChatViewOutboundDexieDeps` /
+  `ChatViewOutboundDeps` / `UseChatViewOutboundDispatchOptions`。
+  - Vue 的 `socketRef: Ref` 改为 `deps.getSocket()`、`activeId: Ref` 改为 `getActiveId()`；
+    `outboundInflight` 由 `useRef` 持有，跨渲染保持同一实例。
+- `chatKit/hooks/chatView/createChatViewOutboundDeps.ts`：站点依赖装配（登录用户 + socket 读取 + Dexie 动作），
+  导出 `CreateChatViewOutboundDepsOptions`。
+- `chatKit/hooks/chatView/useChatViewMobileRouteSync.ts`：query.c 驱动 list ↔ detail、conv_manage 驱动
+  manage 面板、`mobileBackFromManage` / `mobileBackToList` 走 history 回退。React 侧路由能力由宿主注入
+  （`routeQuery` / `routePath` / `replace`），state 用 setter 回写；首个 c 变更的 watch 保持 Vue 的非 immediate 语义。
+- `chatKit/hooks/chatView/useChatViewMessageAttachmentPreview.ts`：全屏图片预览（打开前先关掉上一个）、
+  markdown 代码块复制、内联附件弹窗、合并转发详情下钻。Vue 的 `download` 回调在 React 侧由
+  `CwAttachmentPreview` 内部 `triggerAttachmentGalleryDownload` 统一处理，右键菜单复用既有
+  `openChatAttachmentPreviewContextMenu`（含下载项，是 Vue 实现的行为超集）。
+- `chatKit/lib/chatReadonlyMessageActions.ts`：只读消息列表（聊天记录 / 合并转发详情）动作实现，
+  与 Vue 同名文件一一对应（`downloadByUrl` / `resolveFileDownloadProgress` / `revealLocalFile` /
+  `copyMessageContent` / `showCopyFeedback`）。
+
+### `/chat` 按域移植 Vue composable（第六批：IM Socket 数据面，允许清单 289 → 286）
+
+- `chatKit/hooks/chatView/chatViewAiReplyStreamTypes.ts`：`AiReplyStreamPayload`（与 im socket 事件字段一致）。
+- `chatKit/hooks/chatView/useChatViewImSocket.ts`：`new_message` / `message_deleted` /
+  `conversation_messages_cleared` / `conversation_deleted` / `message_sent` ack 落库 / `send_failed` /
+  `ai_reply_*` 全量绑定，WeakSet 保证同一 socket 只绑一次。
+  - socket 取 `ensureImCallSocketConnection()`（宿主导入 `configureImCallRuntime`），**不**把
+    `imGatewaySocketSetup` 搬进组件库 —— Vue 侧该模块本就按 app 分叉，且 react-ui 未安装
+    `socket.io-client`，此处沿用既有「运行时注入」约定。
+  - Vue 的 `activeId` Ref 改为普通值（每次绑定回调从 `optionsRef` 读最新值），
+    `conversations` 在 Vue 实现里并未使用，故未纳入 React 选项。
+  - 另导出 React 侧 `AiReplyDeltaPayload`。
+
 ## 0.6.0 (2026-12-02)
 
 ### 组件目录与 `@zengchaowu/vue-ui` 全量对齐（`check:component-parity` → 355 = 355）
@@ -66,7 +624,40 @@
   `wallet/{useRedEnvelopeDetailViewModel,useRedEnvelopeOpenPanelModel,useRedEnvelopeSendPanelForm,useWalletSendFlowPayPassword}`、
   `imCall/{imCallRuntimeConfig,useImCallSession,useImRemoteAssistSession,imRemoteAssistControl}`、
   `conversation/{useConversationManageSheet,useConversationManageSheetPanes}`。
-- `chatIm` 文案域补齐到与 Vue 全量一致（142 个 key：通话、远程协助、红包、转账、会话管理、应用更新、用户资料）。
+- `chatIm` 文案域补齐到与 Vue 全量一致（142 个 key：通话、远程协助、红包、转账、会话管理、应用更新、用户资料）；
+  通话 / 远程协助的状态行与提示另补 `call.status.*` / `call.toast.*` / `remoteAssist.status.*` /
+  `remoteAssist.toast.*`（Vue 侧为 composable 内硬编码中文，React 侧改走 i18n，中英各一套）。
+
+### 新增 `@zengchaowu/react-ui/chat` 运行时入口（对齐 `@zengchaowu/vue-ui/chat`）
+
+`packages/react-ui/src/chatKit/index.ts` → `dist/chatKit/index.js`（`.d.ts` 同步生成），对外导出通话 / 远程协助的
+注入、状态与命令式能力：
+
+- 运行时：`configureImCallRuntime` / `readImCallRuntimeConfig` / `readImCallSocket` / `readImCallProductName` /
+  `readImCallText` / `ensureImCallSocketConnection` / `isImCallDev` / `readImCallProjectMachineId` /
+  `readImCallElectronApi`，类型 `ImCallRuntimeConfig` / `ImCallSocketLike` / `ImCallSocketHandler`。
+- 通话：`useImCallSession` / `imCallSession` / `startCall|startVoiceCall|startVideoCall` /
+  `acceptIncomingCall|rejectIncomingCall|cancelOutgoingCall|hangUpCall` / `toggleCallMainView` /
+  `toggleCallCamera|switchCallCamera|toggleCallMute` / `bindImCallSignaling` / `setupImCallSignaling` /
+  `updateImCallSession` / `setImCallLocalStream|setImCallRemoteStream` / `registerImCall*Element`。
+- 远程协助：`useImRemoteAssistSession` / `startRemoteAssist` / `fetchAssistPeerMachines` /
+  `acceptIncomingRemoteAssist|rejectIncomingRemoteAssist|cancelOutgoingRemoteAssist|endRemoteAssist` /
+  `beginHostScreenShare` / `requestRemoteControl|grantRemoteControl|denyRemoteControl|revokeRemoteControl` /
+  `sendRemoteControlMessage` / `configureImRemoteAssistHandlers` / `bindImRemoteAssistSignaling` /
+  `setupImRemoteAssistSignaling` / `setImRemoteAssistRemoteStream`。
+- 互斥 / 工具栏 / 命令式：`isImCallSessionActive|isImRemoteAssistSessionActive`、
+  `useChatViewCallToolbarActions`、`openRemoteAssistTypeSheet`、`openRemoteAssistTargetMachineSheet`、
+  `openImPeerProfileDialog`、`navigateToChatConversation`（+ `bindChatSelectConversation` /
+  `bindChatConversationNavigate` / `bindChatConversationFallbackHref`）、`openChatConversationWithPeer`。
+
+通话 / 远程协助本轮补全到与 Vue 等价：`call_*` / `assist_*` 信令、offer/answer/ICE 与 candidate 队列、
+`getUserMedia` 本地采集与摄像头开关 / 翻转（`replaceLocalVideoTrack`）、远端轨道合流、
+`getDisplayMedia` 屏幕共享与轨道结束监听、`RTCDataChannel` 远程控制通道、45s / 60s 连接超时、多设备
+`targetMachineId` 定向接听与 `assist_handled_elsewhere`。内部新增 `chatKit/hooks/imRealtimeBusy`、
+`imCallWebRtc`、`imRemoteAssistWebRtc`、`imRemoteAssistControlChannel`。
+
+宿主接入方式（等价 Vue 侧）：入口先 `configureImCallRuntime({ getSocket, ensureSocketConnection, productName, ... })`
+注入带 `on` / `off` 的真实 socket，再各调用一次 `setupImCallSignaling()` 与 `setupImRemoteAssistSignaling()`。
 
 文案域新增 `commonChat` / `commonChatCell` / `commonChatShell` / `commonForm` / `sharedChat` / `sharedTool` /
 `sharedUi`，与 Vue 逐 key 对齐；`commonChatKit` 补语音录制 5 个 key，`commonOverlay` 补 `login` 命名空间。
@@ -82,10 +673,8 @@
 
 - `CwChatShellCachedRouterView` 只渲染 `children`，页面缓存需宿主自行实现（React 无 `KeepAlive` 等价物）。
 - `CwChatMarkdownMermaidBlock` 静态依赖 `mermaid`，按 AGENTS 5.6 只从子路径暴露，不进根入口。
-- 通话 / 远程协助只移植到状态层：`useImCallSession` / `useImRemoteAssistSession` 负责状态机、动作与时长，
-  Socket 信令绑定、WebRTC 建连、屏幕采集与 `RTCDataChannel` 控制通道需宿主通过
-  `updateImCallSession` / `setImCallLocalStream` / `setImCallRemoteStream` / `configureImRemoteAssistHandlers`
-  等接口注入（Vue 侧内置在 composable 内）。
+- 通话 / 远程协助的 socket 为结构类型 `ImCallSocketLike`（未安装 `socket.io-client`），宿主传入真实 `Socket`；
+  Electron 键鼠注入走 `readImCallElectronApi()` 注入，未注入时远程控制按 `desktop-required` 拒绝（与 Vue 浏览器端一致）。
 - `BsConversationManageSheet` 的项目负责人选择统一走 push 子页（`PageChatConversationProjectLeadPickerView`）；
   Vue 在非移动端用 `BsProjectLeadAgentPickerDialogContent` 弹 Dialog，React 侧不区分宿主形态。
   成员资料弹层已按 Vue 移植命令式 `openImPeerProfileDialog`（含管理员移除成员），默认行为一致。

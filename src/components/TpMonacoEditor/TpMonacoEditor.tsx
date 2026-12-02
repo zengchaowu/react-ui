@@ -7,7 +7,7 @@ import {
   useRef,
   type CSSProperties,
 } from 'react'
-import type * as Monaco from '@zengchaowu/ui-shared-editor/monaco'
+import type * as Monaco from '@zengchaowu/ui-shared-editor-monaco/monaco'
 import type { TpMonacoEditorHandle, TpMonacoEditorProps } from './types'
 import { monacoEditorBase } from '@zengchaowu/ui-shared/components/TpMonacoEditor/styles'
 import { resolveDesignCssSize } from '@zengchaowu/ui-shared/functions/ui/cwRemSize'
@@ -134,7 +134,7 @@ export const TpMonacoEditor = forwardRef<TpMonacoEditorHandle, TpMonacoEditorPro
         try {
           // 动态导入monaco-editor
           if (!monacoRef.current) {
-            monacoRef.current = await import('@zengchaowu/ui-shared-editor/monaco')
+            monacoRef.current = await import('@zengchaowu/ui-shared-editor-monaco/monaco')
           }
           if (cancelled || !editorContainerRef.current) return
 

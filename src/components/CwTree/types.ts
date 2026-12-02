@@ -6,7 +6,10 @@ import type {
   MouseEvent as ReactMouseEvent,
   ReactNode,
 } from 'react'
-import type { CwTreeTexts } from '@zengchaowu/ui-shared/components/CwTree/types'
+import type {
+  CwTreeDragPayload,
+  CwTreeTexts,
+} from '@zengchaowu/ui-shared/components/CwTree/types'
 
 export interface CwTreeNode {
   key: string | number
@@ -169,6 +172,11 @@ export interface CwTreeProps
    * 判断节点是否可拖拽；未传且 `draggable` 为 true 时默认可拖全部节点
    */
   nodeDraggable?: (node: CwTreeNode) => boolean
+  /**
+   * 宿主自定义拖拽负载（如写入节点标题而非内部 key）；返回 `null` 表示该节点不可拖。
+   * 传了本项即视为整行可拖，无需再传 `draggable`。
+   */
+  dragPayload?: (node: CwTreeNode) => CwTreeDragPayload | null
   /**
    * 树形组件尺寸
    */

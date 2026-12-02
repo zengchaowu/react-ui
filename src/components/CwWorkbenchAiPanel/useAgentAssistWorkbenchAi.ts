@@ -17,9 +17,14 @@ export type AgentAssistAiStreamParams = {
   prompt: string
   selectionContext: string
   phase?: 'plan' | 'execute' | 'oneshot'
+  /** 续聊会话 id；缺省时服务端自动建会话并通过 onSession 回传 */
+  sessionId?: string
+  /** 随用户消息上传的附件（服务端持久化，用于历史回放） */
+  attachments?: unknown[]
   onDelta: (text: string) => void
   onProposal?: (proposal: unknown) => void
   onDomain?: (type: string, payload: unknown) => void
+  onSession?: (sessionId: string) => void
   signal?: AbortSignal
 }
 
@@ -207,7 +212,10 @@ export function useAgentAssistWorkbenchAi(
     activeAssistantIdRef.current = null
   }
 
-  async function sendPrompt(prompt: string) {
+  async function sendPrompt(
+    prompt: string,
+    sendOptions?: { html?: string; attachments?: unknown[] },
+  ) {
     const text = prompt.trim()
     if (!text || streamingRef.current) return
 
@@ -223,11 +231,17 @@ export function useAgentAssistWorkbenchAi(
     const contextAttachments = optionsRef.current.buildContextAttachments
       ? await optionsRef.current.buildContextAttachments()
       : undefined
+    /** 随消息上传的附件与上下文缩略图合并后一起发；缩略图仍只用于气泡展示 */
+    const attachments = [
+      ...(contextAttachments ?? []),
+      ...((sendOptions?.attachments as unknown[] | undefined) ?? []),
+    ]
 
     const userMsg: CwWorkbenchAiMessage = {
       id: newWorkbenchAiMessageId('u'),
       role: 'user',
       text,
+      ...(sendOptions?.html?.trim() ? { html: sendOptions.html.trim() } : {}),
       status: 'done',
       at: new Date(),
       ...(contextAttachments?.length ? { contextAttachments } : {}),
@@ -257,6 +271,7 @@ export function useAgentAssistWorkbenchAi(
         prompt: text,
         selectionContext,
         phase: streamPhase,
+        attachments: attachments.length ? attachments : undefined,
         signal: abortCtlRef.current.signal,
         onDelta: (t) => {
           acc += t

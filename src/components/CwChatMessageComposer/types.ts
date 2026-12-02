@@ -5,6 +5,11 @@ import type { VoiceRecordEndPayload } from '@zengchaowu/ui-shared/components/CwA
 import type { ChatMessageQuotePreview } from '@zengchaowu/shared/types/im-chat'
 import type { CwMessageInputExpose } from '../CwMessageInput/types'
 import type { CwMessageInputMentionItem, CwMessageInputTexts } from '@zengchaowu/ui-shared/components/CwMessageInput/types'
+import type {
+  CwMessageInputFileDropMode,
+  CwMessageInputFileRef,
+  CwMessageInputFileRefInput,
+} from '@zengchaowu/ui-shared/components/CwMessageInput/types'
 import type { AttachmentPreviewContextMenuEvent } from '../CwAttachmentPreview/types'
 import type { CwChatMessageComposerTexts, CwChatMessageComposerMobileShellTexts, CwChatMessageComposerMobileMoreItem, CwChatMessageComposerMobileAccessoryPanel } from '@zengchaowu/ui-shared/components/CwChatMessageComposer/types'
 
@@ -25,6 +30,11 @@ export interface CwChatMessageComposerProps {
    * AI-chat 可传 `(files) => composerRef.addFiles(files)`。
    */
   onDroppedFiles?: (files: File[]) => void
+  /**
+   * 本地文件投放策略：`inline`（默认，IM / 代码工作区插入内联 clip）；
+   * `attach` 时拖入 / 粘贴的文件一律进待传附件栏（AI 面板）。
+   */
+  fileDropMode?: CwMessageInputFileDropMode
   attachmentMultiple?: boolean
   attachmentAccept?: string
   fixedTextareaRows?: number
@@ -113,7 +123,12 @@ export interface CwChatMessageComposerProps {
 
 export interface CwChatMessageComposerEmits {
   /** 等价 Vue `@submit` */
-  onSubmit?: (payload: { html: string; files: File[] }) => void
+  onSubmit?: (payload: {
+    html: string
+    files: File[]
+    /** 编辑器内的文件 / 业务引用（发送时读取，清空之前） */
+    refs: CwMessageInputFileRef[]
+  }) => void
   /** 等价 Vue `@toolbar-tap` */
   onToolbarTap?: (payload: CwChatToolbarActionPayload) => void
   /** 等价 Vue `@toolbar-files-picked` */
@@ -144,7 +159,8 @@ export interface CwChatMessageComposerHandle {
   clearPendingFiles: () => void
   getPendingFiles: () => File[]
   ingestDroppedFiles: (files: File[]) => void
-  insertFileRef: (path: string, label?: string, lines?: string) => void
+  insertFileRef: (ref: CwMessageInputFileRefInput) => void
+  getFileRefs: () => CwMessageInputFileRef[]
   openAttachmentPicker: () => void
   openToolbarFilePicker: (toolKey: string) => void
   getMessageInputRef: () => CwMessageInputExpose | null

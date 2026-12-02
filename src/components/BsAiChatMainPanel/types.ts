@@ -1,0 +1,1 @@
+export type { AiChatMainPanelDeps, KnowledgeCollection } from '../aiChat/types'

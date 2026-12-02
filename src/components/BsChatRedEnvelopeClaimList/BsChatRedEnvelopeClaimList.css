@@ -1,0 +1,77 @@
+.chat-red-envelope-detail__list {
+  background: var(--chat-wallet-red-envelope-detail-bg);
+}
+
+.chat-red-envelope-detail__row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 4rem;
+  padding: 0.625rem 1rem;
+  border-top: 1px solid var(--chat-wallet-red-envelope-detail-divider);
+}
+
+.chat-red-envelope-detail__row--sender .chat-red-envelope-detail__row-name {
+  color: var(--chat-wallet-red-envelope-gold-soft);
+}
+
+.chat-red-envelope-detail__row-avatar {
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.25rem;
+  object-fit: cover;
+}
+
+.chat-red-envelope-detail__row-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.chat-red-envelope-detail__row-name {
+  display: block;
+  font-size: 1rem;
+  line-height: 1.25;
+  color: var(--chat-wallet-red-envelope-detail-fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-red-envelope-detail__row-time {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  color: var(--chat-wallet-red-envelope-detail-fg-muted);
+}
+
+.chat-red-envelope-detail__row-tail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.chat-red-envelope-detail__best-luck {
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  color: var(--chat-wallet-red-envelope-gold);
+}
+
+.chat-red-envelope-detail__row-amount {
+  font-size: 1rem;
+  line-height: 1.25;
+  color: var(--chat-wallet-red-envelope-detail-fg);
+}
+
+.chat-red-envelope-detail__empty {
+  margin: 2rem 0 0;
+  padding: 0 1rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--chat-wallet-red-envelope-detail-fg-muted);
+}

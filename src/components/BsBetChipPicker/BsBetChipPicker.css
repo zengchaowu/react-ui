@@ -1,0 +1,8 @@
+/* 下注筹码选择条：居中等距排列，窄屏自动换行 */
+.bs-bet-chip-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}

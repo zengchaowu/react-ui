@@ -1,0 +1,1 @@
+export type { AiChatSharePageDeps } from '../aiChat/types'

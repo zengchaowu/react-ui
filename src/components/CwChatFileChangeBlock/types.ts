@@ -12,3 +12,8 @@ export interface CwChatFileChangeBlockProps {
 }
 
 export interface CwChatFileChangeBlockTexts {}
+
+/** 对应 Vue `CwChatFileChangeBlock` 的 emits */
+export type CwChatFileChangeBlockEmits = {
+  openPath: (path: string) => void
+}

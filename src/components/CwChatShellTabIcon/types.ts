@@ -1,0 +1,1 @@
+export type { CwChatShellTabIconProps, CwChatShellTabItem } from '../CwChatShell/types'

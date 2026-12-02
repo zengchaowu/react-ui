@@ -1,5 +1,15 @@
 export type { CwComponentMaterialMeta, CwComponentMaterialType } from '@zengchaowu/ui-shared/component-material/index'
 
+// ==================== 组件库国际化 ====================
+export * from './i18n'
+export * from './components/CwLocaleProvider'
+
+// ==================== 通用交互 / 容器 ====================
+export * from './components/CwNarrowStackHost'
+export * from './components/CwInAppWeb'
+export * from './components/PageInAppWebShellView'
+export * from './components/CwPerformancePanel'
+
 // ==================== Cw / Page（主入口；Tp 仅子路径） ====================
 export * from './components/CwAiChatComposer'
 export * from './components/CwAppUpdateDialog'
@@ -35,6 +45,7 @@ export * from './components/CwChatMessageCell'
 export * from './components/CwChatMessageComposer'
 export * from './components/CwChatMessageForwardBundle'
 export * from './components/CwChatMessageList'
+export * from './components/CwChatMessageListArea'
 export * from './components/CwChatMessageQuote'
 export * from './components/CwChatQueuedOutboundDock'
 export * from './components/CwChatShell'
@@ -332,4 +343,192 @@ export {
   acquireOverlayBodyScrollLock,
   releaseOverlayBodyScrollLock,
 } from '@zengchaowu/ui-shared/constants/overlayBodyScrollLock'
+
+// ==================== 与 vue-ui 对齐的常量 / 纯函数（直接复用 shared / ui-shared） ====================
+export {
+  configureRoomAvatarAssetUrls,
+  getRoomAvatarAssetUrls,
+  type RoomAvatarAssetUrls,
+} from '@zengchaowu/ui-shared/utils/projectRoom/roomAvatarAssetUrls'
+export { codeWorkspaceRoomChatSheetStyles } from '@zengchaowu/ui-shared/constants/codeWorkspaceRoomChatSheetStyles'
+export {
+  fileTreeIconClass,
+  gitStatusBadgeClass,
+  gitStatusShortLabel,
+  gitTreeDecorationClass,
+} from '@zengchaowu/shared/functions/codeWorkspace/gitDecorationClasses'
+export {
+  TERMINAL_SHELL_PREF_KEY,
+  allocateTabTitle,
+  createTerminalTabId,
+  resolveTerminalTheme,
+  scheduleTerminalFit,
+  shellDisplayName,
+  type CodeWorkspaceTerminalShellOption,
+  type CodeWorkspaceTerminalTab,
+  type TerminalShellOption,
+  type TerminalTabLike,
+} from '@zengchaowu/shared/functions/terminal/terminalUtils'
+export {
+  newBrowserCodeWorkspaceDraftChatTabId,
+  newBrowserCodeWorkspaceDraftChatTabId as newCodeWorkspaceDraftChatTabId,
+} from '@zengchaowu/shared/functions/browser/newBrowserCodeWorkspaceDraftChatTabId'
+export {
+  CODE_WORKSPACE_EDITOR_PREFS_KEY,
+  DEFAULT_CODE_WORKSPACE_EDITOR_PREFS,
+  clampEditorAutoSaveDelayMs,
+  clampEditorFontSize,
+  mergeCodeWorkspaceEditorPrefs,
+  parseCodeWorkspaceEditorPrefs,
+  type CodeWorkspaceEditorPrefs,
+} from '@zengchaowu/shared/functions/codeWorkspace/editorPrefs'
+export {
+  readBrowserCodeWorkspaceEditorPrefs,
+  writeBrowserCodeWorkspaceEditorPrefs,
+} from '@zengchaowu/shared/functions/browser/browserCodeWorkspaceEditorPrefsStorage'
+export {
+  DEFAULT_CODE_WORKSPACE_LAYOUT_ID,
+  getLayout,
+  isCodeWorkspaceLayoutId,
+  listLayouts,
+  registerLayout,
+  resolveLayoutComponent,
+  type CodeWorkspaceLayoutComponent,
+  type CodeWorkspaceLayoutDefinition,
+  type CodeWorkspaceLayoutId,
+} from './utils/codeWorkspace/layoutRegistry'
+export type {
+  CodeWorkspaceElectronApi,
+  CodeWorkspaceElectronDeps,
+  CodeWorkspaceProjectDirEntry,
+} from '@zengchaowu/shared/types/codeWorkspace/electronApi'
+export {
+  createBrowserWorkspaceBackgroundQueue as useWorkspaceBackgroundQueue,
+} from '@zengchaowu/shared/functions/browser/createBrowserWorkspaceBackgroundQueue'
+export type { AppThemeRootElement } from '@zengchaowu/shared/functions/browser/appThemeDom'
+export { copyTextToClipboard } from '@zengchaowu/shared/functions/dom/copyTextToClipboard'
+
+// ==================== 游戏 / 牌桌 ====================
+export * from './components/BsBetChipPicker'
+export * from './components/BsBetChipStack'
+export * from './components/BsCardHandRow'
+export * from './components/BsPlayingCard'
+export * from './components/BsGameAmount'
+export * from './components/BsGameChipStepper'
+export * from './components/BsGameChipToken'
+export * from './components/BsGameRaiseSheet'
+export * from './components/BsGameRoundActionBar'
+export * from './components/BsGameSettleOverlay'
+export * from './components/BsGameSoundToggle'
+export * from './components/BsGameTableBoard'
+export * from './components/BsGameTableCardRow'
+export * from './components/BsGameTableHandDock'
+export * from './components/BsGameTableSeat'
+export * from './components/BsMachineBetCell'
+export * from './components/BsMachineBetSheet'
+export * from './components/BsMachineBetTable'
+export * from './components/BsMachineChipDock'
+export * from './components/BsMachineRankBoard'
+export * from './components/BsMachineStepperDock'
+export * from './components/BsMachineTopBar'
+
+// ==================== 媒体 / 模板 / 设计器卡片 ====================
+export * from './components/CwSoundToggle'
+export * from './components/CwPresenceDot'
+export * from './components/CwMediaCard'
+export * from './components/CwMediaMiniPlayer'
+export * from './components/CwTemplateCard'
+export * from './components/CwWorkAiResultCard'
+export * from './components/CwDocVersionList'
+export * from './components/CwFloatingEntry'
+export * from './components/CwPageDesigner'
+
+// ==================== CodeWorkspace 域（组件 / 钩子由 hooks 入口导出） ====================
+export * from './components/BsCodeWorkspaceBindLocalBanner'
+export * from './components/BsCodeWorkspaceChatTabs'
+export * from './components/BsCodeWorkspaceEditorTabs'
+export * from './components/BsCodeWorkspaceFileTreePanel'
+export * from './components/BsCodeWorkspaceGitDiffEditor'
+export * from './components/BsCodeWorkspaceGitPanelGraphSection'
+export * from './components/BsCodeWorkspaceGitPanelHeader'
+export * from './components/BsCodeWorkspaceGitPanelTreeLabel'
+export * from './components/BsCodeWorkspaceIdeLayout'
+export * from './components/BsCodeWorkspaceIdeMainRegion'
+export * from './components/BsCodeWorkspaceIdeSidebarViewTabs'
+export * from './components/BsCodeWorkspaceRoomLayout'
+export * from './components/BsCodeWorkspaceSearchPanel'
+export * from './components/BsCodeWorkspaceSettingsEditor'
+export * from './components/BsFileTreeNodeLabel'
+export * from './components/BsYjsDocumentEditor'
+export * from './components/BsYjsSheetEditor'
+export * from './components/BsDistributeAppFormDialog'
+export * from './components/BsProjectMachineBindingRow'
+
+// ==================== Chat IM 业务域（红包 / 转账 / 钱包 / 通话 / 远程协助 / 会话管理） ====================
+export * from './components/BsChatImCallOverlay'
+export * from './components/BsChatImRemoteAssistOverlay'
+export * from './components/BsChatRedEnvelopeClaimList'
+export * from './components/BsChatRedEnvelopeDetailPanel'
+export * from './components/BsChatRedEnvelopeOpenPanel'
+export * from './components/BsChatRedEnvelopeOpenSealShape'
+export * from './components/BsChatRedEnvelopeSendNav'
+export * from './components/BsChatRedEnvelopeSendPanel'
+export * from './components/BsChatStandaloneAppLayout'
+export * from './components/BsChatTransferMemberPickerPanel'
+export * from './components/BsChatTransferSendPanel'
+export * from './components/BsChatWalletPayPasswordSetupStackPane'
+export * from './components/BsChatWalletSendFlowHost'
+export * from './components/BsConversationManageSettingsBody'
+export * from './components/BsConversationManageSheet'
+export * from './components/BsElectronAppUpdateFloater'
+export * from './components/BsImPeerProfileDialog'
+export * from './components/BsProjectLeadAgentPickerDialogContent'
+export * from './components/BsRemoteAssistTargetMachineSheetContent'
+export * from './components/BsRemoteAssistTypeSheetContent'
+
+// ==================== AiChat 域（类型 / 纯函数 / hooks / 组件） ====================
+export * from './components/aiChat'
+export * from './components/BsAiChatAttachGridCell'
+export * from './components/BsAiChatAttachSheetBody'
+export * from './components/BsAiChatBindPhoneDialog'
+export * from './components/BsAiChatBindWechatDialog'
+export * from './components/BsAiChatComposerArea'
+export * from './components/BsAiChatComposerToolbar'
+export * from './components/BsAiChatEmptyWelcome'
+export * from './components/BsAiChatHtmlPreview'
+export * from './components/BsAiChatHtmlPreviewPage'
+export * from './components/BsAiChatHtmlPreviewPanel'
+export * from './components/BsAiChatKnowledgeDocumentPreviewBody'
+export * from './components/BsAiChatKnowledgeDocumentPreviewPage'
+export * from './components/BsAiChatKnowledgePicker'
+export * from './components/BsAiChatKnowledgePickerPage'
+export * from './components/BsAiChatKnowledgePickerSheetBody'
+export * from './components/BsAiChatMainPanel'
+export * from './components/BsAiChatMainPanelHeader'
+export * from './components/BsAiChatModelPicker'
+export * from './components/BsAiChatModelSelectPage'
+export * from './components/BsAiChatModelSettingsPage'
+export * from './components/BsAiChatModelSettingsSheetBody'
+export * from './components/BsAiChatNewSessionBar'
+export * from './components/BsAiChatOwnForkAction'
+export * from './components/BsAiChatPointsRechargeChip'
+export * from './components/BsAiChatPointsRechargeDialog'
+export * from './components/BsAiChatRecordsDialog'
+export * from './components/BsAiChatSearchOverlayBody'
+export * from './components/BsAiChatSearchPage'
+export * from './components/BsAiChatSearchResults'
+export * from './components/BsAiChatSessionListFooter'
+export * from './components/BsAiChatSessionListHeader'
+export * from './components/BsAiChatSessionListPanel'
+export * from './components/BsAiChatSessionRenameDialog'
+export * from './components/BsAiChatShareImageDialog'
+export * from './components/BsAiChatSystemSettingsDialog'
+export * from './components/BsAiChatVoiceCallOverlay'
+export * from './components/BsAiChatWalletRechargeChip'
+export * from './components/BsAiChatWalletRechargeDialog'
+export * from './components/BsAiChatWelfareCheckinDialog'
+export * from './components/BsAiChatWelfareDialog'
+export * from './components/PageAiChatShareView'
+export * from './components/PageAiChatView'
+export * from './components/PageFridaStoreView'
 

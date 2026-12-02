@@ -1,0 +1,5 @@
+.chat-md-mermaid__svg svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}

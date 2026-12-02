@@ -49,6 +49,7 @@ import type {
   CwMessageInputExpose,
   CwMessageInputProps,
 } from './types'
+import type { CwMessageInputFileRefInput } from '@zengchaowu/ui-shared/components/CwMessageInput/types'
 
 const EDITOR_CLASS =
   'prose prose-sm max-w-none outline-none min-h-[var(--size-touch-target)] [&>*]:my-0 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0'
@@ -96,6 +97,7 @@ export const CwMessageInput = forwardRef<
     textareaMaxRows,
     textareaFieldPadYRem,
     allowComposerAttachmentPipeline = false,
+    fileDropMode = 'inline',
     pendingAttachmentCount = 0,
     mentionItems,
     mentionAvatarFallbackSrc,
@@ -338,6 +340,7 @@ export const CwMessageInput = forwardRef<
     ingestDroppedFiles,
     insertFileRef,
     insertDroppedFilesAt,
+    getFileRefs,
   } = useInlineImageClips({
     getEditor,
     disabled,
@@ -414,6 +417,11 @@ export const CwMessageInput = forwardRef<
   function handleEditorPaste(_view: EditorView, event: ClipboardEvent): boolean {
     const images = clipboardImageFiles(event)
     if (images.length > 0) {
+      if (fileDropMode === 'attach' && onDroppedFiles) {
+        event.preventDefault()
+        dispatchDroppedFiles(images)
+        return true
+      }
       if (allowComposerAttachmentPipeline) {
         event.preventDefault()
         if (onDroppedFiles) {
@@ -453,11 +461,20 @@ export const CwMessageInput = forwardRef<
     _slice: Slice,
     moved: boolean,
   ): boolean {
-    if (disabled || !allowComposerAttachmentPipeline || moved) return false
+    if (disabled || moved) return false
     const dt = event.dataTransfer
     if (!dt?.files?.length) return false
     const files = Array.from(dt.files).filter((file) => file.name.length > 0)
     if (files.length === 0) return false
+    /** attach：本地文件一律进待传附件栏，绝不插内联 clip */
+    if (fileDropMode === 'attach') {
+      if (!onDroppedFiles) return false
+      event.preventDefault()
+      event.stopPropagation()
+      dispatchDroppedFiles(files)
+      return true
+    }
+    if (!allowComposerAttachmentPipeline) return false
     if (onDroppedFiles) {
       event.preventDefault()
       event.stopPropagation()
@@ -564,6 +581,10 @@ export const CwMessageInput = forwardRef<
           ed.commands.clearContent(true)
           emitContent()
         },
+        setContent: (html: string, emitUpdate = false) => {
+          ed.commands.setContent(html, false)
+          if (emitUpdate) emitContent()
+        },
       },
       getHTML,
       getText: getPlainText,
@@ -592,6 +613,7 @@ export const CwMessageInput = forwardRef<
     getHTML,
     getPlainText,
     insertFileRef,
+    getFileRefs,
     ingestDroppedFiles,
     canSubmit: canSend,
     submit: handleSend,
@@ -605,6 +627,7 @@ export const CwMessageInput = forwardRef<
     getHTML,
     getPlainText,
     insertFileRef,
+    getFileRefs,
     ingestDroppedFiles,
     canSubmit: canSend,
     submit: handleSend,
@@ -620,8 +643,9 @@ export const CwMessageInput = forwardRef<
       getEditor: () => actionsRef.current.getEditor(),
       getHTML: () => actionsRef.current.getHTML(),
       getPlainText: () => actionsRef.current.getPlainText(),
-      insertFileRef: (path: string, label?: string, lines?: string) =>
-        actionsRef.current.insertFileRef(path, label, lines),
+      insertFileRef: (ref: CwMessageInputFileRefInput) =>
+        actionsRef.current.insertFileRef(ref),
+      getFileRefs: () => actionsRef.current.getFileRefs(),
       ingestDroppedFiles: (files: File[]) =>
         actionsRef.current.ingestDroppedFiles(files),
       canSubmit: () => actionsRef.current.canSubmit(),

@@ -1,0 +1,236 @@
+.chat-red-envelope-open {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 100%;
+  padding: 1.5rem 1rem 2.5rem;
+}
+
+.chat-red-envelope-open__envelope {
+  position: relative;
+  flex-shrink: 0;
+  width: 20rem;
+  min-width: 20rem;
+  max-width: 100%;
+  height: 30rem;
+  min-height: 30rem;
+  max-height: calc(100vh - 8rem);
+  border-radius: 0.5rem;
+  overflow: hidden;
+  box-shadow: var(--chat-wallet-red-envelope-open-shadow);
+}
+
+.chat-red-envelope-open--in-dialog {
+  min-height: min(30rem, 72vh);
+  height: 100%;
+  justify-content: center;
+  padding: 2.5rem 0.75rem 1.25rem;
+  background: var(--chat-wallet-red-envelope-panel-bg);
+}
+
+.chat-red-envelope-open--in-dialog .chat-red-envelope-open__envelope {
+  width: min(18rem, calc(100% - 1rem));
+  min-width: 0;
+  height: min(26rem, calc(100% - 3.5rem));
+  min-height: 18rem;
+  max-height: 26rem;
+}
+
+.chat-red-envelope-open__content {
+  position: relative;
+  z-index: var(--z-index-above);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.chat-red-envelope-open__head {
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  padding: 2.75rem 1.25rem 0;
+  /* 封口线 200/480 ≈ 41.7% */
+  height: 41.7%;
+}
+
+.chat-red-envelope-open__sender {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  max-width: 100%;
+}
+
+.chat-red-envelope-open__avatar {
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.1875rem;
+  object-fit: cover;
+}
+
+.chat-red-envelope-open__sender-name {
+  min-width: 0;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  color: var(--chat-wallet-red-envelope-accent-fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-red-envelope-open__greeting {
+  margin: 1.125rem 0 0;
+  padding: 0 0.75rem;
+  font-size: 1.375rem;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--chat-wallet-red-envelope-accent-fg);
+}
+
+.chat-red-envelope-open__amount {
+  margin: 1.25rem 0 0;
+  font-size: 3rem;
+  font-weight: 600;
+  line-height: 1.05;
+  text-align: center;
+  color: var(--chat-wallet-red-envelope-accent-fg);
+}
+
+.chat-red-envelope-open__action-slot {
+  position: absolute;
+  left: 50%;
+  /* 封口拱顶 152/480 + 按钮半高微调，使「開」骑在封口线上 */
+  top: 38.5%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 5.5rem;
+  height: 5.5rem;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  perspective: 50rem;
+}
+
+.chat-red-envelope-open__open-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 5.5rem;
+  height: 5.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 32% 28%,
+    var(--chat-wallet-red-envelope-gold-gradient-from) 0%,
+    var(--chat-wallet-red-envelope-gold-gradient-via) 55%,
+    var(--chat-wallet-red-envelope-gold-gradient-to) 100%
+  );
+  box-shadow: var(--chat-wallet-red-envelope-open-btn-shadow),
+    var(--chat-wallet-red-envelope-open-btn-highlight);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.chat-red-envelope-open__open-btn:hover:not(:disabled) {
+  transform: scale(1.03);
+}
+
+.chat-red-envelope-open__open-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.chat-red-envelope-open__open-btn:disabled {
+  cursor: default;
+}
+
+.chat-red-envelope-open__open-btn--spinning {
+  animation: chat-red-envelope-open-spin 0.9s linear infinite;
+}
+
+.chat-red-envelope-open__open-char {
+  font-family: 'STKaiti', 'Kaiti SC', KaiTi, STSong, serif;
+  font-size: 2.125rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--chat-wallet-red-envelope-open-fg);
+  transform: translateY(0.0625rem);
+}
+
+.chat-red-envelope-open__status {
+  margin: 0;
+  padding: 0;
+  font-size: 1rem;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--chat-wallet-red-envelope-accent-fg);
+}
+
+.chat-red-envelope-open__status--muted {
+  font-size: 0.9375rem;
+  color: var(--chat-wallet-red-envelope-accent-fg-muted);
+}
+
+.chat-red-envelope-open__luck-link {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1.125rem;
+  margin: 0;
+  padding: 0.375rem 0.75rem;
+  border: 0;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--chat-wallet-red-envelope-accent-fg-weak);
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.chat-red-envelope-open__luck-link:active {
+  opacity: 0.82;
+}
+
+.chat-red-envelope-open__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-top: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--chat-wallet-red-envelope-close-border);
+  border-radius: 50%;
+  font-size: 1.625rem;
+  line-height: 1;
+  color: var(--chat-wallet-red-envelope-close-fg);
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.chat-red-envelope-open__close span {
+  display: block;
+  transform: translateY(-0.0625rem);
+}
+
+@keyframes chat-red-envelope-open-spin {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(360deg);
+  }
+}

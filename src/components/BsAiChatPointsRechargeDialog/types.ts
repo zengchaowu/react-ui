@@ -1,0 +1,1 @@
+export type { AiChatPointsRechargeDeps } from '../aiChat/types'

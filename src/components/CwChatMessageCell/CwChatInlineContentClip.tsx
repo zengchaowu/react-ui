@@ -5,6 +5,7 @@ import {
   IM_RICH_LABEL_ATTR,
 } from '@zengchaowu/shared/functions/im/imRichContentHtml'
 import CwFileIcon from '../CwFileIcon/CwFileIcon'
+import CwIcon from '../CwIcon/CwIcon'
 import CwImageFit from '../CwImageFit/CwImageFit'
 import CwTooltip from '../CwTooltip/CwTooltip'
 import CwTruncateText from '../CwTruncateText/CwTruncateText'
@@ -29,6 +30,10 @@ export interface CwChatInlineContentClipProps {
   kind: 'file' | 'image'
   /** 文件路径或图片 URL */
   value: string
+  /** 文件夹引用：前导图标用文件夹图 */
+  isDirectory?: boolean
+  /** 前导字体图标 class（如项目图标），优先于文件 / 文件夹图标 */
+  icon?: string
   /** 原图像素宽（wire HTML `width`） */
   intrinsicWidth?: number
   /** 原图像素高（wire HTML `height`） */
@@ -40,6 +45,8 @@ export interface CwChatInlineContentClipProps {
 export function CwChatInlineContentClip({
   kind,
   value,
+  isDirectory = false,
+  icon,
   intrinsicWidth,
   intrinsicHeight,
   onPreview,
@@ -52,6 +59,8 @@ export function CwChatInlineContentClip({
     [IM_RICH_FILE_ATTR]: '',
     [IM_RICH_FILE_PATH_ATTR]: fileFullPath,
     [IM_RICH_LABEL_ATTR]: fileName,
+    ...(isDirectory ? { 'data-file-dir': '' } : {}),
+    ...(icon ? { 'data-cw-ref-icon': icon } : {}),
   }
 
   const imageAttachKey = (() => {
@@ -127,11 +136,20 @@ export function CwChatInlineContentClip({
           {...readonlyFileChipWireAttrs}
         >
           <span className={INLINE_CHIP_LEADING_WRAP_CLASS}>
-            <CwFileIcon
-              path={value}
-              isDirectory={false}
-              size={FILE_CHIP_CW_FILE_ICON_SIZE}
-            />
+            {icon ? (
+              <CwIcon
+                name={icon}
+                prefix="icon"
+                size={0.875}
+                className="shrink-0 text-[var(--text-color-secondary)]"
+              />
+            ) : (
+              <CwFileIcon
+                path={value}
+                isDirectory={isDirectory}
+                size={FILE_CHIP_CW_FILE_ICON_SIZE}
+              />
+            )}
           </span>
           <CwTruncateText
             text={fileName}

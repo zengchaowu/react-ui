@@ -17,7 +17,7 @@ function listComponents(root) {
   return readdirSync(dir, { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .map((d) => d.name)
-    .filter((name) => /^(Cw|Tp|Page)/.test(name))
+    .filter((name) => /^(Cw|Tp|Page|Bs)/.test(name))
     .sort()
 }
 

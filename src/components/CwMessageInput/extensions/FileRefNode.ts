@@ -29,6 +29,10 @@ function attrsFromFileRefEl(el: HTMLElement) {
     label,
     lines: lines || undefined,
     attachKey: attachKey || undefined,
+    isDirectory: el.hasAttribute('data-file-dir'),
+    refKind: el.getAttribute('data-cw-ref-kind') || '',
+    refId: el.getAttribute('data-cw-ref-id') || '',
+    icon: el.getAttribute('data-cw-ref-icon') || '',
   }
 }
 
@@ -62,6 +66,14 @@ export const FileRefNode = Node.create<FileRefNodeOptions>({
       label: { default: '' },
       lines: { default: undefined as string | undefined },
       attachKey: { default: undefined as string | undefined },
+      /** 文件夹引用：前导图标用文件夹图，且编辑器 DOM 上带 `data-file-dir` 供复制粘贴还原 */
+      isDirectory: { default: false },
+      /** 结构化引用类型（如 work 的 `project` / `folder` / `file`）；空串表示普通文件引用 */
+      refKind: { default: '' },
+      /** 结构化引用的业务 id；空串表示普通文件引用 */
+      refId: { default: '' },
+      /** 前导字体图标 class（如项目图标）；空串按文件 / 文件夹图标 */
+      icon: { default: '' },
     }
   },
 
@@ -82,6 +94,10 @@ export const FileRefNode = Node.create<FileRefNodeOptions>({
             lines:
               (el as HTMLElement).getAttribute(IM_RICH_FILE_LINES_ATTR)?.trim() ||
               undefined,
+            isDirectory: (el as HTMLElement).hasAttribute('data-file-dir'),
+            refKind: (el as HTMLElement).getAttribute('data-cw-ref-kind') || '',
+            refId: (el as HTMLElement).getAttribute('data-cw-ref-id') || '',
+            icon: (el as HTMLElement).getAttribute('data-cw-ref-icon') || '',
           }
         },
       },
@@ -108,6 +124,9 @@ export const FileRefNode = Node.create<FileRefNodeOptions>({
       path ||
       'file'
     const lines = String(node.attrs.lines ?? '').trim()
+    const refKind = String(node.attrs.refKind ?? '').trim()
+    const refId = String(node.attrs.refId ?? '').trim()
+    const icon = String(node.attrs.icon ?? '').trim()
     return [
       'span',
       mergeAttributes({
@@ -115,6 +134,10 @@ export const FileRefNode = Node.create<FileRefNodeOptions>({
         [IM_RICH_FILE_PATH_ATTR]: path,
         [IM_RICH_LABEL_ATTR]: label,
         ...(lines ? { [IM_RICH_FILE_LINES_ATTR]: lines } : {}),
+        ...(node.attrs.isDirectory ? { 'data-file-dir': '' } : {}),
+        ...(refKind ? { 'data-cw-ref-kind': refKind } : {}),
+        ...(refId ? { 'data-cw-ref-id': refId } : {}),
+        ...(icon ? { 'data-cw-ref-icon': icon } : {}),
       }),
       label,
     ]

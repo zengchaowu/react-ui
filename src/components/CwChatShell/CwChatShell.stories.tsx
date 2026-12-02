@@ -3,8 +3,8 @@ import type { Meta, StoryObj } from '@storybook/react'
 import { SlotStorySection } from '../../storybook/SlotStorySection'
 import { withSlotsStoryParameters } from '../../storybook/slotStory'
 import { storybookChatDefaultAvatarSrc } from '@zengchaowu/ui-shared/storybook/chatDefaultAvatar'
-import { CwChatShellLayout } from './CwChatShellLayout'
-import { CwChatShellTabIcon } from './CwChatShellTabIcon'
+import CwChatShellLayout from '../CwChatShellLayout/CwChatShellLayout'
+import CwChatShellTabIcon from '../CwChatShellTabIcon/CwChatShellTabIcon'
 import type { CwChatShellTabItem } from './types'
 
 const shellItems: CwChatShellTabItem[] = [

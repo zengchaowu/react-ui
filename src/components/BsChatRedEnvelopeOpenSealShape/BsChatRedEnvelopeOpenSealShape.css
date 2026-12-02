@@ -1,0 +1,23 @@
+.chat-red-envelope-open__shape {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.chat-red-envelope-open__seal-top-from {
+  stop-color: var(--chat-wallet-red-envelope-seal-from);
+}
+
+.chat-red-envelope-open__seal-top-to {
+  stop-color: var(--chat-wallet-red-envelope-seal-to);
+}
+
+.chat-red-envelope-open__seal-base {
+  fill: var(--chat-wallet-red-envelope-seal-base);
+}
+
+.chat-red-envelope-open__seal-stroke {
+  stroke: var(--chat-wallet-red-envelope-seal-stroke);
+}

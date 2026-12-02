@@ -1,0 +1,1 @@
+export type { AiChatWalletRechargeDeps } from '../aiChat/types'

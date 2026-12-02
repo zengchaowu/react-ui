@@ -1,0 +1,155 @@
+/* 单枚筹码：暗底霓虹环，颜色即面值识别（色板见 assets/tokens/tokens.css） */
+.bs-game-chip {
+  --bs-chip-color: var(--gp-chip-10-color);
+  --bs-chip-ink: var(--gp-chip-10-ink);
+  position: relative;
+  flex-shrink: 0;
+  border: none;
+  padding: 0;
+  background: transparent;
+  /* 移动端点按会盖一层灰色高亮，方形触及区域在圆形筹码后很显眼，这里关掉 */
+  -webkit-tap-highlight-color: transparent;
+  vertical-align: middle;
+  border-radius: 50%;
+  filter: drop-shadow(0 6px 8px var(--gp-chip-shadow-soft));
+}
+
+.bs-game-chip--md {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.bs-game-chip--sm {
+  width: 1.875rem;
+  height: 1.875rem;
+}
+
+/* 真机筹码贴图模式：直接用参考站筹码图 */
+.bs-game-chip__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+.bs-game-chip--art .bs-game-chip__value--art {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* 贴图是带投影的立体筹码，几何中心比筹码面略低，文字上提一点才居中 */
+  transform: translateY(-4%);
+  color: var(--text-color-on-brand);
+  -webkit-text-stroke: 0.5px var(--gp-chip-shadow-deep);
+  text-shadow: 0 1px 3px var(--gp-chip-text-shadow-strong);
+}
+
+/* 外圈：霓虹分段刻度环 */
+.bs-game-chip__edge {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from -8deg,
+    var(--bs-chip-color) 0deg 10deg,
+    var(--gp-chip-edge-bg) 10deg 24deg
+  );
+  box-shadow:
+    inset 0 0 0 1px var(--gp-chip-highlight),
+    0 0 14px color-mix(in srgb, var(--bs-chip-color) 40%, transparent);
+}
+
+/* 内圈：暗玻璃底 + 霓虹描边 */
+.bs-game-chip__face {
+  position: absolute;
+  inset: 18%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--bs-chip-color);
+  background: radial-gradient(
+    circle at 50% 24%,
+    color-mix(in srgb, var(--bs-chip-color) 24%, var(--gp-chip-face-mid)) 0%,
+    var(--gp-chip-face-deep) 66%,
+    var(--gp-chip-face-dark) 100%
+  );
+  box-shadow:
+    inset 0 2px 4px var(--gp-chip-highlight-soft),
+    inset 0 -4px 8px var(--gp-chip-shadow-deep),
+    0 0 0 1px color-mix(in srgb, var(--bs-chip-color) 42%, transparent);
+}
+
+/* 内圈虚线环 */
+.bs-game-chip__face::after {
+  content: '';
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  border: 1px dashed color-mix(in srgb, var(--bs-chip-color) 50%, transparent);
+  opacity: 0.6;
+}
+
+.bs-game-chip__value {
+  position: relative;
+  z-index: var(--z-index-above);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-shadow:
+    0 0 8px color-mix(in srgb, var(--bs-chip-color) 55%, transparent),
+    0 1px 1px var(--gp-chip-text-shadow);
+}
+
+.bs-game-chip--md .bs-game-chip__value {
+  font-size: 0.75rem;
+}
+
+.bs-game-chip--sm .bs-game-chip__value {
+  font-size: 0.5625rem;
+}
+
+.bs-game-chip--pick {
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    filter 0.12s ease;
+}
+
+.bs-game-chip--pick:not(:disabled):hover {
+  transform: translateY(-2px);
+  filter: drop-shadow(0 8px 10px var(--gp-chip-shadow-soft))
+    drop-shadow(0 0 12px color-mix(in srgb, var(--bs-chip-color) 55%, transparent));
+}
+
+.bs-game-chip--pick:not(:disabled):active {
+  transform: scale(0.94);
+}
+
+.bs-game-chip--selected {
+  transform: translateY(-4px);
+  filter: drop-shadow(0 10px 12px var(--gp-chip-shadow-medium))
+    drop-shadow(0 0 16px color-mix(in srgb, var(--bs-chip-color) 65%, transparent));
+}
+
+.bs-game-chip--selected .bs-game-chip__edge {
+  box-shadow:
+    inset 0 0 0 1px var(--gp-chip-highlight-strong),
+    0 0 0 2px color-mix(in srgb, var(--bs-chip-color) 75%, transparent),
+    0 0 18px color-mix(in srgb, var(--bs-chip-color) 55%, transparent);
+}
+
+.bs-game-chip--draft .bs-game-chip__edge {
+  outline: 1px dashed color-mix(in srgb, var(--bs-chip-color) 75%, transparent);
+  outline-offset: 2px;
+}
+
+.bs-game-chip--disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+  filter: grayscale(0.4);
+  transform: none;
+}

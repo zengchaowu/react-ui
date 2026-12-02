@@ -7,14 +7,14 @@ import type {
   ReactNode,
 } from 'react'
 import type { CwTreeCheckInfo, CwTreeExpandInfo, CwTreeInteractionEvent, CwTreeNode as TreeNode, CwTreeReorderPayload, CwTreeSelectInfo, CwTreeSize, CwTreeStyles } from './types'
-import type { CwTreeTexts } from '@zengchaowu/ui-shared/components/CwTree/types'
+import type { CwTreeTexts, CwTreeDragPayload } from '@zengchaowu/ui-shared/components/CwTree/types'
 import CwIcon from '../CwIcon/CwIcon'
 import CwCheckbox from '../CwCheckbox/CwCheckbox'
 import CwLoading from '../CwLoading/CwLoading'
 import { useBrowserFocusVisible } from '../../hooks/useBrowserFocusVisible'
 import { isExpandable, useCwTreeLazyContext } from './cwTreeLazyContext'
 import { CW_TREE_REORDER_CONTEXT } from './cwTreeReorderContext'
-import { CW_TREE_NODE_DRAG_MIME } from '@zengchaowu/ui-shared/components/CwTree/treeDragMime'
+import { writeCwTreeNodeDragData } from '@zengchaowu/ui-shared/components/CwTree/treeDragMime'
 
 export interface CwTreeNodeComponentProps {
   node: TreeNode
@@ -41,6 +41,8 @@ export interface CwTreeNodeComponentProps {
   draggable: boolean
   reorderable: boolean
   nodeDraggable?: (node: TreeNode) => boolean
+  /** 宿主自定义拖拽负载；返回 null 表示该节点不可拖 */
+  dragPayload?: (node: TreeNode) => CwTreeDragPayload | null
   treeStyles: CwTreeStyles
   texts: CwTreeTexts
   parentPath: (string | number)[]
@@ -118,6 +120,7 @@ export function CwTreeNode({
   draggable,
   reorderable,
   nodeDraggable,
+  dragPayload,
   treeStyles: styles,
   texts,
   parentPath,
@@ -212,7 +215,9 @@ export function CwTreeNode({
   let rowDraggable = false
   if (!isDisabled) {
     if (reorderable) rowDraggable = true
-    else if (draggable) rowDraggable = nodeDraggable ? nodeDraggable(node) : true
+    else if (nodeDraggable && !nodeDraggable(node)) rowDraggable = false
+    else if (dragPayload) rowDraggable = dragPayload(node) !== null
+    else if (draggable) rowDraggable = true
   }
 
   const dropTarget = treeReorder?.dropTarget
@@ -391,11 +396,14 @@ export function CwTreeNode({
       return
     }
     const key = String(node.key)
-    event.dataTransfer?.setData('text/plain', key)
-    event.dataTransfer?.setData(CW_TREE_NODE_DRAG_MIME, key)
-    if (event.dataTransfer) {
-      event.dataTransfer.effectAllowed = reorderable ? 'move' : 'copy'
-    }
+    const payload = dragPayload?.(node) ?? null
+    writeCwTreeNodeDragData(event.dataTransfer, {
+      text: payload?.text ?? payload?.key ?? key,
+      key: payload?.key ?? key,
+      iconKind: payload?.iconKind ?? (node.isDirectory ? 'directory' : 'file'),
+      ref: payload?.ref,
+      effectAllowed: reorderable ? 'move' : 'copy',
+    })
     if (reorderable) {
       treeReorder?.startDrag(node.key)
     }
@@ -650,6 +658,7 @@ export function CwTreeNode({
                 draggable={draggable}
                 reorderable={reorderable}
                 nodeDraggable={nodeDraggable}
+                dragPayload={dragPayload}
                 treeStyles={styles}
                 texts={texts}
                 parentPath={parentPathWithCurrent}

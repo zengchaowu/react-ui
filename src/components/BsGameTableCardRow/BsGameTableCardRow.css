@@ -1,0 +1,17 @@
+/* 牌桌一行牌：横向平铺 / 轻叠，或纵向向上叠 */
+.bs-gt-card-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex-wrap: nowrap;
+}
+
+.bs-gt-card-row--column {
+  flex-direction: column-reverse;
+  align-items: center;
+}
+
+.bs-gt-card-row__item {
+  position: relative;
+  flex-shrink: 0;
+}

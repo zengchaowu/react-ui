@@ -122,7 +122,7 @@ export const TpCherryMarkdown = forwardRef<TpCherryMarkdownHandle, TpCherryMarkd
 
       const initCherry = async () => {
         try {
-          const mod = (await import('@zengchaowu/ui-shared-editor/cherry-markdown')) as unknown as {
+          const mod = (await import('@zengchaowu/ui-shared-editor-cherry/cherry-markdown')) as unknown as {
             default: new (config: Record<string, unknown>) => TpCherryMarkdownInstance
           }
           const Cherry = mod.default

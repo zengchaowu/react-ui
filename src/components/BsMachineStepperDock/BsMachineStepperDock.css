@@ -1,0 +1,37 @@
+/* 万人机台筹码步进坞：默认无皮肤，宿主通过 --bs-msd-* 变量换肤 */
+.bs-msd {
+  --bs-msd-gap: 0.5rem;
+  --bs-msd-align: center;
+  --bs-msd-padding-top: 0rem;
+  --bs-msd-padding-x: 0rem;
+  --bs-msd-padding-bottom: 0rem;
+  --bs-msd-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --bs-msd-border-width: 0rem;
+  --bs-msd-border-color: transparent;
+  --bs-msd-border-image: none;
+  --bs-msd-border-slice: 30;
+  --bs-msd-bg: transparent;
+  --bs-msd-shadow: var(--gp-machine-dock-shadow);
+  --bs-msd-actions-gap: 0.35rem;
+  --bs-msd-actions-align: center;
+  display: flex;
+  flex-shrink: 0;
+  align-items: var(--bs-msd-align);
+  gap: var(--bs-msd-gap);
+  border: solid var(--bs-msd-border-color);
+  border-width: var(--bs-msd-border-width);
+  border-image: var(--bs-msd-border-image) var(--bs-msd-border-slice) fill /
+    var(--bs-msd-border-width) stretch;
+  background: var(--bs-msd-bg);
+  box-shadow: var(--bs-msd-shadow);
+  padding: var(--bs-msd-padding-top) var(--bs-msd-padding-x)
+    calc(var(--bs-msd-padding-bottom) + var(--bs-msd-safe-bottom));
+}
+
+.bs-msd__actions {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: var(--bs-msd-actions-align);
+  gap: var(--bs-msd-actions-gap);
+}

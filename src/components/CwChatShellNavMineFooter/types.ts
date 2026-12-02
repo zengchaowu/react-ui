@@ -1,0 +1,1 @@
+export type { CwChatShellNavMineFooterProps } from '../CwChatShell/types'

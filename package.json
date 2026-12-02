@@ -1,6 +1,6 @@
 {
   "name": "@zengchaowu/react-ui",
-  "version": "0.3.1",
+  "version": "0.6.0",
   "description": "React 版 @zengchaowu/vue-ui 设计系统组件库（公共 API 按 Vue ⊆ React 对齐）",
   "type": "module",
   "publishConfig": {
@@ -26,6 +26,12 @@
       "node": "./dist/style.js",
       "import": "./dist/style.js",
       "default": "./dist/style.js"
+    },
+    "./chat": {
+      "types": "./dist/chatKit/index.d.ts",
+      "node": "./dist/chatKit/index.js",
+      "import": "./dist/chatKit/index.js",
+      "default": "./dist/chatKit/index.js"
     },
     "./dist/tailwind.css": "./dist/tailwind.css",
     "./dist/hairline.css": "./dist/hairline.css",
@@ -334,6 +340,54 @@
       "import": "./dist/components/CwChatConversationCell/index.js",
       "default": "./dist/components/CwChatConversationCell/index.js"
     },
+    "./CwChatConversationHistoryFilterFields": {
+      "types": "./dist/components/CwChatConversationHistoryFilterFields/index.d.ts",
+      "node": "./dist/components/CwChatConversationHistoryFilterFields/index.js",
+      "import": "./dist/components/CwChatConversationHistoryFilterFields/index.js",
+      "default": "./dist/components/CwChatConversationHistoryFilterFields/index.js"
+    },
+    "./components/CwChatConversationHistoryFilterFields": {
+      "types": "./dist/components/CwChatConversationHistoryFilterFields/index.d.ts",
+      "node": "./dist/components/CwChatConversationHistoryFilterFields/index.js",
+      "import": "./dist/components/CwChatConversationHistoryFilterFields/index.js",
+      "default": "./dist/components/CwChatConversationHistoryFilterFields/index.js"
+    },
+    "./CwChatConversationHistoryPanel": {
+      "types": "./dist/components/CwChatConversationHistoryPanel/index.d.ts",
+      "node": "./dist/components/CwChatConversationHistoryPanel/index.js",
+      "import": "./dist/components/CwChatConversationHistoryPanel/index.js",
+      "default": "./dist/components/CwChatConversationHistoryPanel/index.js"
+    },
+    "./components/CwChatConversationHistoryPanel": {
+      "types": "./dist/components/CwChatConversationHistoryPanel/index.d.ts",
+      "node": "./dist/components/CwChatConversationHistoryPanel/index.js",
+      "import": "./dist/components/CwChatConversationHistoryPanel/index.js",
+      "default": "./dist/components/CwChatConversationHistoryPanel/index.js"
+    },
+    "./CwChatDialogReadonlyMessagesBody": {
+      "types": "./dist/components/CwChatDialogReadonlyMessagesBody/index.d.ts",
+      "node": "./dist/components/CwChatDialogReadonlyMessagesBody/index.js",
+      "import": "./dist/components/CwChatDialogReadonlyMessagesBody/index.js",
+      "default": "./dist/components/CwChatDialogReadonlyMessagesBody/index.js"
+    },
+    "./components/CwChatDialogReadonlyMessagesBody": {
+      "types": "./dist/components/CwChatDialogReadonlyMessagesBody/index.d.ts",
+      "node": "./dist/components/CwChatDialogReadonlyMessagesBody/index.js",
+      "import": "./dist/components/CwChatDialogReadonlyMessagesBody/index.js",
+      "default": "./dist/components/CwChatDialogReadonlyMessagesBody/index.js"
+    },
+    "./CwChatElectronWindowTitleBar": {
+      "types": "./dist/components/CwChatElectronWindowTitleBar/index.d.ts",
+      "node": "./dist/components/CwChatElectronWindowTitleBar/index.js",
+      "import": "./dist/components/CwChatElectronWindowTitleBar/index.js",
+      "default": "./dist/components/CwChatElectronWindowTitleBar/index.js"
+    },
+    "./components/CwChatElectronWindowTitleBar": {
+      "types": "./dist/components/CwChatElectronWindowTitleBar/index.d.ts",
+      "node": "./dist/components/CwChatElectronWindowTitleBar/index.js",
+      "import": "./dist/components/CwChatElectronWindowTitleBar/index.js",
+      "default": "./dist/components/CwChatElectronWindowTitleBar/index.js"
+    },
     "./CwChatFileChangeBlock": {
       "types": "./dist/components/CwChatFileChangeBlock/index.d.ts",
       "node": "./dist/components/CwChatFileChangeBlock/index.js",
@@ -345,6 +399,54 @@
       "node": "./dist/components/CwChatFileChangeBlock/index.js",
       "import": "./dist/components/CwChatFileChangeBlock/index.js",
       "default": "./dist/components/CwChatFileChangeBlock/index.js"
+    },
+    "./CwChatForwardBundleDetailDialog": {
+      "types": "./dist/components/CwChatForwardBundleDetailDialog/index.d.ts",
+      "node": "./dist/components/CwChatForwardBundleDetailDialog/index.js",
+      "import": "./dist/components/CwChatForwardBundleDetailDialog/index.js",
+      "default": "./dist/components/CwChatForwardBundleDetailDialog/index.js"
+    },
+    "./components/CwChatForwardBundleDetailDialog": {
+      "types": "./dist/components/CwChatForwardBundleDetailDialog/index.d.ts",
+      "node": "./dist/components/CwChatForwardBundleDetailDialog/index.js",
+      "import": "./dist/components/CwChatForwardBundleDetailDialog/index.js",
+      "default": "./dist/components/CwChatForwardBundleDetailDialog/index.js"
+    },
+    "./CwChatForwardConversationPickerDialog": {
+      "types": "./dist/components/CwChatForwardConversationPickerDialog/index.d.ts",
+      "node": "./dist/components/CwChatForwardConversationPickerDialog/index.js",
+      "import": "./dist/components/CwChatForwardConversationPickerDialog/index.js",
+      "default": "./dist/components/CwChatForwardConversationPickerDialog/index.js"
+    },
+    "./components/CwChatForwardConversationPickerDialog": {
+      "types": "./dist/components/CwChatForwardConversationPickerDialog/index.d.ts",
+      "node": "./dist/components/CwChatForwardConversationPickerDialog/index.js",
+      "import": "./dist/components/CwChatForwardConversationPickerDialog/index.js",
+      "default": "./dist/components/CwChatForwardConversationPickerDialog/index.js"
+    },
+    "./CwChatForwardConversationPickerRow": {
+      "types": "./dist/components/CwChatForwardConversationPickerRow/index.d.ts",
+      "node": "./dist/components/CwChatForwardConversationPickerRow/index.js",
+      "import": "./dist/components/CwChatForwardConversationPickerRow/index.js",
+      "default": "./dist/components/CwChatForwardConversationPickerRow/index.js"
+    },
+    "./components/CwChatForwardConversationPickerRow": {
+      "types": "./dist/components/CwChatForwardConversationPickerRow/index.d.ts",
+      "node": "./dist/components/CwChatForwardConversationPickerRow/index.js",
+      "import": "./dist/components/CwChatForwardConversationPickerRow/index.js",
+      "default": "./dist/components/CwChatForwardConversationPickerRow/index.js"
+    },
+    "./CwChatMarkdownMermaidBlock": {
+      "types": "./dist/components/CwChatMarkdownMermaidBlock/index.d.ts",
+      "node": "./dist/components/CwChatMarkdownMermaidBlock/index.js",
+      "import": "./dist/components/CwChatMarkdownMermaidBlock/index.js",
+      "default": "./dist/components/CwChatMarkdownMermaidBlock/index.js"
+    },
+    "./components/CwChatMarkdownMermaidBlock": {
+      "types": "./dist/components/CwChatMarkdownMermaidBlock/index.d.ts",
+      "node": "./dist/components/CwChatMarkdownMermaidBlock/index.js",
+      "import": "./dist/components/CwChatMarkdownMermaidBlock/index.js",
+      "default": "./dist/components/CwChatMarkdownMermaidBlock/index.js"
     },
     "./CwChatMessageCell": {
       "types": "./dist/components/CwChatMessageCell/index.d.ts",
@@ -358,6 +460,30 @@
       "import": "./dist/components/CwChatMessageCell/index.js",
       "default": "./dist/components/CwChatMessageCell/index.js"
     },
+    "./CwChatMessageColumn": {
+      "types": "./dist/components/CwChatMessageColumn/index.d.ts",
+      "node": "./dist/components/CwChatMessageColumn/index.js",
+      "import": "./dist/components/CwChatMessageColumn/index.js",
+      "default": "./dist/components/CwChatMessageColumn/index.js"
+    },
+    "./components/CwChatMessageColumn": {
+      "types": "./dist/components/CwChatMessageColumn/index.d.ts",
+      "node": "./dist/components/CwChatMessageColumn/index.js",
+      "import": "./dist/components/CwChatMessageColumn/index.js",
+      "default": "./dist/components/CwChatMessageColumn/index.js"
+    },
+    "./CwChatMessageColumnHeader": {
+      "types": "./dist/components/CwChatMessageColumnHeader/index.d.ts",
+      "node": "./dist/components/CwChatMessageColumnHeader/index.js",
+      "import": "./dist/components/CwChatMessageColumnHeader/index.js",
+      "default": "./dist/components/CwChatMessageColumnHeader/index.js"
+    },
+    "./components/CwChatMessageColumnHeader": {
+      "types": "./dist/components/CwChatMessageColumnHeader/index.d.ts",
+      "node": "./dist/components/CwChatMessageColumnHeader/index.js",
+      "import": "./dist/components/CwChatMessageColumnHeader/index.js",
+      "default": "./dist/components/CwChatMessageColumnHeader/index.js"
+    },
     "./CwChatMessageComposer": {
       "types": "./dist/components/CwChatMessageComposer/index.d.ts",
       "node": "./dist/components/CwChatMessageComposer/index.js",
@@ -369,6 +495,18 @@
       "node": "./dist/components/CwChatMessageComposer/index.js",
       "import": "./dist/components/CwChatMessageComposer/index.js",
       "default": "./dist/components/CwChatMessageComposer/index.js"
+    },
+    "./CwChatMessageComposerArea": {
+      "types": "./dist/components/CwChatMessageComposerArea/index.d.ts",
+      "node": "./dist/components/CwChatMessageComposerArea/index.js",
+      "import": "./dist/components/CwChatMessageComposerArea/index.js",
+      "default": "./dist/components/CwChatMessageComposerArea/index.js"
+    },
+    "./components/CwChatMessageComposerArea": {
+      "types": "./dist/components/CwChatMessageComposerArea/index.d.ts",
+      "node": "./dist/components/CwChatMessageComposerArea/index.js",
+      "import": "./dist/components/CwChatMessageComposerArea/index.js",
+      "default": "./dist/components/CwChatMessageComposerArea/index.js"
     },
     "./CwChatMessageForwardBundle": {
       "types": "./dist/components/CwChatMessageForwardBundle/index.d.ts",
@@ -382,6 +520,18 @@
       "import": "./dist/components/CwChatMessageForwardBundle/index.js",
       "default": "./dist/components/CwChatMessageForwardBundle/index.js"
     },
+    "./CwChatMessageInlineAttachmentsReadonlyDialog": {
+      "types": "./dist/components/CwChatMessageInlineAttachmentsReadonlyDialog/index.d.ts",
+      "node": "./dist/components/CwChatMessageInlineAttachmentsReadonlyDialog/index.js",
+      "import": "./dist/components/CwChatMessageInlineAttachmentsReadonlyDialog/index.js",
+      "default": "./dist/components/CwChatMessageInlineAttachmentsReadonlyDialog/index.js"
+    },
+    "./components/CwChatMessageInlineAttachmentsReadonlyDialog": {
+      "types": "./dist/components/CwChatMessageInlineAttachmentsReadonlyDialog/index.d.ts",
+      "node": "./dist/components/CwChatMessageInlineAttachmentsReadonlyDialog/index.js",
+      "import": "./dist/components/CwChatMessageInlineAttachmentsReadonlyDialog/index.js",
+      "default": "./dist/components/CwChatMessageInlineAttachmentsReadonlyDialog/index.js"
+    },
     "./CwChatMessageList": {
       "types": "./dist/components/CwChatMessageList/index.d.ts",
       "node": "./dist/components/CwChatMessageList/index.js",
@@ -393,6 +543,30 @@
       "node": "./dist/components/CwChatMessageList/index.js",
       "import": "./dist/components/CwChatMessageList/index.js",
       "default": "./dist/components/CwChatMessageList/index.js"
+    },
+    "./CwChatMessageListArea": {
+      "types": "./dist/components/CwChatMessageListArea/index.d.ts",
+      "node": "./dist/components/CwChatMessageListArea/index.js",
+      "import": "./dist/components/CwChatMessageListArea/index.js",
+      "default": "./dist/components/CwChatMessageListArea/index.js"
+    },
+    "./components/CwChatMessageListArea": {
+      "types": "./dist/components/CwChatMessageListArea/index.d.ts",
+      "node": "./dist/components/CwChatMessageListArea/index.js",
+      "import": "./dist/components/CwChatMessageListArea/index.js",
+      "default": "./dist/components/CwChatMessageListArea/index.js"
+    },
+    "./CwChatMessageMultiSelectActionBar": {
+      "types": "./dist/components/CwChatMessageMultiSelectActionBar/index.d.ts",
+      "node": "./dist/components/CwChatMessageMultiSelectActionBar/index.js",
+      "import": "./dist/components/CwChatMessageMultiSelectActionBar/index.js",
+      "default": "./dist/components/CwChatMessageMultiSelectActionBar/index.js"
+    },
+    "./components/CwChatMessageMultiSelectActionBar": {
+      "types": "./dist/components/CwChatMessageMultiSelectActionBar/index.d.ts",
+      "node": "./dist/components/CwChatMessageMultiSelectActionBar/index.js",
+      "import": "./dist/components/CwChatMessageMultiSelectActionBar/index.js",
+      "default": "./dist/components/CwChatMessageMultiSelectActionBar/index.js"
     },
     "./CwChatMessageQuote": {
       "types": "./dist/components/CwChatMessageQuote/index.d.ts",
@@ -406,6 +580,78 @@
       "import": "./dist/components/CwChatMessageQuote/index.js",
       "default": "./dist/components/CwChatMessageQuote/index.js"
     },
+    "./CwChatMobileNavBar": {
+      "types": "./dist/components/CwChatMobileNavBar/index.d.ts",
+      "node": "./dist/components/CwChatMobileNavBar/index.js",
+      "import": "./dist/components/CwChatMobileNavBar/index.js",
+      "default": "./dist/components/CwChatMobileNavBar/index.js"
+    },
+    "./components/CwChatMobileNavBar": {
+      "types": "./dist/components/CwChatMobileNavBar/index.d.ts",
+      "node": "./dist/components/CwChatMobileNavBar/index.js",
+      "import": "./dist/components/CwChatMobileNavBar/index.js",
+      "default": "./dist/components/CwChatMobileNavBar/index.js"
+    },
+    "./CwChatMobileSubPage": {
+      "types": "./dist/components/CwChatMobileSubPage/index.d.ts",
+      "node": "./dist/components/CwChatMobileSubPage/index.js",
+      "import": "./dist/components/CwChatMobileSubPage/index.js",
+      "default": "./dist/components/CwChatMobileSubPage/index.js"
+    },
+    "./components/CwChatMobileSubPage": {
+      "types": "./dist/components/CwChatMobileSubPage/index.d.ts",
+      "node": "./dist/components/CwChatMobileSubPage/index.js",
+      "import": "./dist/components/CwChatMobileSubPage/index.js",
+      "default": "./dist/components/CwChatMobileSubPage/index.js"
+    },
+    "./CwChatNewConversationDialog": {
+      "types": "./dist/components/CwChatNewConversationDialog/index.d.ts",
+      "node": "./dist/components/CwChatNewConversationDialog/index.js",
+      "import": "./dist/components/CwChatNewConversationDialog/index.js",
+      "default": "./dist/components/CwChatNewConversationDialog/index.js"
+    },
+    "./components/CwChatNewConversationDialog": {
+      "types": "./dist/components/CwChatNewConversationDialog/index.d.ts",
+      "node": "./dist/components/CwChatNewConversationDialog/index.js",
+      "import": "./dist/components/CwChatNewConversationDialog/index.js",
+      "default": "./dist/components/CwChatNewConversationDialog/index.js"
+    },
+    "./CwChatObservabilityBoundary": {
+      "types": "./dist/components/CwChatObservabilityBoundary/index.d.ts",
+      "node": "./dist/components/CwChatObservabilityBoundary/index.js",
+      "import": "./dist/components/CwChatObservabilityBoundary/index.js",
+      "default": "./dist/components/CwChatObservabilityBoundary/index.js"
+    },
+    "./components/CwChatObservabilityBoundary": {
+      "types": "./dist/components/CwChatObservabilityBoundary/index.d.ts",
+      "node": "./dist/components/CwChatObservabilityBoundary/index.js",
+      "import": "./dist/components/CwChatObservabilityBoundary/index.js",
+      "default": "./dist/components/CwChatObservabilityBoundary/index.js"
+    },
+    "./CwChatOverlayFlowListHeader": {
+      "types": "./dist/components/CwChatOverlayFlowListHeader/index.d.ts",
+      "node": "./dist/components/CwChatOverlayFlowListHeader/index.js",
+      "import": "./dist/components/CwChatOverlayFlowListHeader/index.js",
+      "default": "./dist/components/CwChatOverlayFlowListHeader/index.js"
+    },
+    "./components/CwChatOverlayFlowListHeader": {
+      "types": "./dist/components/CwChatOverlayFlowListHeader/index.d.ts",
+      "node": "./dist/components/CwChatOverlayFlowListHeader/index.js",
+      "import": "./dist/components/CwChatOverlayFlowListHeader/index.js",
+      "default": "./dist/components/CwChatOverlayFlowListHeader/index.js"
+    },
+    "./CwChatOverlayStackShell": {
+      "types": "./dist/components/CwChatOverlayStackShell/index.d.ts",
+      "node": "./dist/components/CwChatOverlayStackShell/index.js",
+      "import": "./dist/components/CwChatOverlayStackShell/index.js",
+      "default": "./dist/components/CwChatOverlayStackShell/index.js"
+    },
+    "./components/CwChatOverlayStackShell": {
+      "types": "./dist/components/CwChatOverlayStackShell/index.d.ts",
+      "node": "./dist/components/CwChatOverlayStackShell/index.js",
+      "import": "./dist/components/CwChatOverlayStackShell/index.js",
+      "default": "./dist/components/CwChatOverlayStackShell/index.js"
+    },
     "./CwChatQueuedOutboundDock": {
       "types": "./dist/components/CwChatQueuedOutboundDock/index.d.ts",
       "node": "./dist/components/CwChatQueuedOutboundDock/index.js",
@@ -418,6 +664,18 @@
       "import": "./dist/components/CwChatQueuedOutboundDock/index.js",
       "default": "./dist/components/CwChatQueuedOutboundDock/index.js"
     },
+    "./CwChatReadonlyMessageBubbleList": {
+      "types": "./dist/components/CwChatReadonlyMessageBubbleList/index.d.ts",
+      "node": "./dist/components/CwChatReadonlyMessageBubbleList/index.js",
+      "import": "./dist/components/CwChatReadonlyMessageBubbleList/index.js",
+      "default": "./dist/components/CwChatReadonlyMessageBubbleList/index.js"
+    },
+    "./components/CwChatReadonlyMessageBubbleList": {
+      "types": "./dist/components/CwChatReadonlyMessageBubbleList/index.d.ts",
+      "node": "./dist/components/CwChatReadonlyMessageBubbleList/index.js",
+      "import": "./dist/components/CwChatReadonlyMessageBubbleList/index.js",
+      "default": "./dist/components/CwChatReadonlyMessageBubbleList/index.js"
+    },
     "./CwChatShell": {
       "types": "./dist/components/CwChatShell/index.d.ts",
       "node": "./dist/components/CwChatShell/index.js",
@@ -429,6 +687,126 @@
       "node": "./dist/components/CwChatShell/index.js",
       "import": "./dist/components/CwChatShell/index.js",
       "default": "./dist/components/CwChatShell/index.js"
+    },
+    "./CwChatShellCachedRouterView": {
+      "types": "./dist/components/CwChatShellCachedRouterView/index.d.ts",
+      "node": "./dist/components/CwChatShellCachedRouterView/index.js",
+      "import": "./dist/components/CwChatShellCachedRouterView/index.js",
+      "default": "./dist/components/CwChatShellCachedRouterView/index.js"
+    },
+    "./components/CwChatShellCachedRouterView": {
+      "types": "./dist/components/CwChatShellCachedRouterView/index.d.ts",
+      "node": "./dist/components/CwChatShellCachedRouterView/index.js",
+      "import": "./dist/components/CwChatShellCachedRouterView/index.js",
+      "default": "./dist/components/CwChatShellCachedRouterView/index.js"
+    },
+    "./CwChatShellConnDot": {
+      "types": "./dist/components/CwChatShellConnDot/index.d.ts",
+      "node": "./dist/components/CwChatShellConnDot/index.js",
+      "import": "./dist/components/CwChatShellConnDot/index.js",
+      "default": "./dist/components/CwChatShellConnDot/index.js"
+    },
+    "./components/CwChatShellConnDot": {
+      "types": "./dist/components/CwChatShellConnDot/index.d.ts",
+      "node": "./dist/components/CwChatShellConnDot/index.js",
+      "import": "./dist/components/CwChatShellConnDot/index.js",
+      "default": "./dist/components/CwChatShellConnDot/index.js"
+    },
+    "./CwChatShellDesktopDownloadEntry": {
+      "types": "./dist/components/CwChatShellDesktopDownloadEntry/index.d.ts",
+      "node": "./dist/components/CwChatShellDesktopDownloadEntry/index.js",
+      "import": "./dist/components/CwChatShellDesktopDownloadEntry/index.js",
+      "default": "./dist/components/CwChatShellDesktopDownloadEntry/index.js"
+    },
+    "./components/CwChatShellDesktopDownloadEntry": {
+      "types": "./dist/components/CwChatShellDesktopDownloadEntry/index.d.ts",
+      "node": "./dist/components/CwChatShellDesktopDownloadEntry/index.js",
+      "import": "./dist/components/CwChatShellDesktopDownloadEntry/index.js",
+      "default": "./dist/components/CwChatShellDesktopDownloadEntry/index.js"
+    },
+    "./CwChatShellLayout": {
+      "types": "./dist/components/CwChatShellLayout/index.d.ts",
+      "node": "./dist/components/CwChatShellLayout/index.js",
+      "import": "./dist/components/CwChatShellLayout/index.js",
+      "default": "./dist/components/CwChatShellLayout/index.js"
+    },
+    "./components/CwChatShellLayout": {
+      "types": "./dist/components/CwChatShellLayout/index.d.ts",
+      "node": "./dist/components/CwChatShellLayout/index.js",
+      "import": "./dist/components/CwChatShellLayout/index.js",
+      "default": "./dist/components/CwChatShellLayout/index.js"
+    },
+    "./CwChatShellMineTabbarIcon": {
+      "types": "./dist/components/CwChatShellMineTabbarIcon/index.d.ts",
+      "node": "./dist/components/CwChatShellMineTabbarIcon/index.js",
+      "import": "./dist/components/CwChatShellMineTabbarIcon/index.js",
+      "default": "./dist/components/CwChatShellMineTabbarIcon/index.js"
+    },
+    "./components/CwChatShellMineTabbarIcon": {
+      "types": "./dist/components/CwChatShellMineTabbarIcon/index.d.ts",
+      "node": "./dist/components/CwChatShellMineTabbarIcon/index.js",
+      "import": "./dist/components/CwChatShellMineTabbarIcon/index.js",
+      "default": "./dist/components/CwChatShellMineTabbarIcon/index.js"
+    },
+    "./CwChatShellMobileTabbar": {
+      "types": "./dist/components/CwChatShellMobileTabbar/index.d.ts",
+      "node": "./dist/components/CwChatShellMobileTabbar/index.js",
+      "import": "./dist/components/CwChatShellMobileTabbar/index.js",
+      "default": "./dist/components/CwChatShellMobileTabbar/index.js"
+    },
+    "./components/CwChatShellMobileTabbar": {
+      "types": "./dist/components/CwChatShellMobileTabbar/index.d.ts",
+      "node": "./dist/components/CwChatShellMobileTabbar/index.js",
+      "import": "./dist/components/CwChatShellMobileTabbar/index.js",
+      "default": "./dist/components/CwChatShellMobileTabbar/index.js"
+    },
+    "./CwChatShellNav": {
+      "types": "./dist/components/CwChatShellNav/index.d.ts",
+      "node": "./dist/components/CwChatShellNav/index.js",
+      "import": "./dist/components/CwChatShellNav/index.js",
+      "default": "./dist/components/CwChatShellNav/index.js"
+    },
+    "./components/CwChatShellNav": {
+      "types": "./dist/components/CwChatShellNav/index.d.ts",
+      "node": "./dist/components/CwChatShellNav/index.js",
+      "import": "./dist/components/CwChatShellNav/index.js",
+      "default": "./dist/components/CwChatShellNav/index.js"
+    },
+    "./CwChatShellNavMineFooter": {
+      "types": "./dist/components/CwChatShellNavMineFooter/index.d.ts",
+      "node": "./dist/components/CwChatShellNavMineFooter/index.js",
+      "import": "./dist/components/CwChatShellNavMineFooter/index.js",
+      "default": "./dist/components/CwChatShellNavMineFooter/index.js"
+    },
+    "./components/CwChatShellNavMineFooter": {
+      "types": "./dist/components/CwChatShellNavMineFooter/index.d.ts",
+      "node": "./dist/components/CwChatShellNavMineFooter/index.js",
+      "import": "./dist/components/CwChatShellNavMineFooter/index.js",
+      "default": "./dist/components/CwChatShellNavMineFooter/index.js"
+    },
+    "./CwChatShellTabIcon": {
+      "types": "./dist/components/CwChatShellTabIcon/index.d.ts",
+      "node": "./dist/components/CwChatShellTabIcon/index.js",
+      "import": "./dist/components/CwChatShellTabIcon/index.js",
+      "default": "./dist/components/CwChatShellTabIcon/index.js"
+    },
+    "./components/CwChatShellTabIcon": {
+      "types": "./dist/components/CwChatShellTabIcon/index.d.ts",
+      "node": "./dist/components/CwChatShellTabIcon/index.js",
+      "import": "./dist/components/CwChatShellTabIcon/index.js",
+      "default": "./dist/components/CwChatShellTabIcon/index.js"
+    },
+    "./CwChatShellTabbarIcon": {
+      "types": "./dist/components/CwChatShellTabbarIcon/index.d.ts",
+      "node": "./dist/components/CwChatShellTabbarIcon/index.js",
+      "import": "./dist/components/CwChatShellTabbarIcon/index.js",
+      "default": "./dist/components/CwChatShellTabbarIcon/index.js"
+    },
+    "./components/CwChatShellTabbarIcon": {
+      "types": "./dist/components/CwChatShellTabbarIcon/index.d.ts",
+      "node": "./dist/components/CwChatShellTabbarIcon/index.js",
+      "import": "./dist/components/CwChatShellTabbarIcon/index.js",
+      "default": "./dist/components/CwChatShellTabbarIcon/index.js"
     },
     "./CwChatThoughtBlock": {
       "types": "./dist/components/CwChatThoughtBlock/index.d.ts",
@@ -453,6 +831,78 @@
       "node": "./dist/components/CwChatToolbar/index.js",
       "import": "./dist/components/CwChatToolbar/index.js",
       "default": "./dist/components/CwChatToolbar/index.js"
+    },
+    "./CwChatViewAgentPickerDialogContent": {
+      "types": "./dist/components/CwChatViewAgentPickerDialogContent/index.d.ts",
+      "node": "./dist/components/CwChatViewAgentPickerDialogContent/index.js",
+      "import": "./dist/components/CwChatViewAgentPickerDialogContent/index.js",
+      "default": "./dist/components/CwChatViewAgentPickerDialogContent/index.js"
+    },
+    "./components/CwChatViewAgentPickerDialogContent": {
+      "types": "./dist/components/CwChatViewAgentPickerDialogContent/index.d.ts",
+      "node": "./dist/components/CwChatViewAgentPickerDialogContent/index.js",
+      "import": "./dist/components/CwChatViewAgentPickerDialogContent/index.js",
+      "default": "./dist/components/CwChatViewAgentPickerDialogContent/index.js"
+    },
+    "./CwChatViewConversationListPanel": {
+      "types": "./dist/components/CwChatViewConversationListPanel/index.d.ts",
+      "node": "./dist/components/CwChatViewConversationListPanel/index.js",
+      "import": "./dist/components/CwChatViewConversationListPanel/index.js",
+      "default": "./dist/components/CwChatViewConversationListPanel/index.js"
+    },
+    "./components/CwChatViewConversationListPanel": {
+      "types": "./dist/components/CwChatViewConversationListPanel/index.d.ts",
+      "node": "./dist/components/CwChatViewConversationListPanel/index.js",
+      "import": "./dist/components/CwChatViewConversationListPanel/index.js",
+      "default": "./dist/components/CwChatViewConversationListPanel/index.js"
+    },
+    "./CwChatViewConversationListSlot": {
+      "types": "./dist/components/CwChatViewConversationListSlot/index.d.ts",
+      "node": "./dist/components/CwChatViewConversationListSlot/index.js",
+      "import": "./dist/components/CwChatViewConversationListSlot/index.js",
+      "default": "./dist/components/CwChatViewConversationListSlot/index.js"
+    },
+    "./components/CwChatViewConversationListSlot": {
+      "types": "./dist/components/CwChatViewConversationListSlot/index.d.ts",
+      "node": "./dist/components/CwChatViewConversationListSlot/index.js",
+      "import": "./dist/components/CwChatViewConversationListSlot/index.js",
+      "default": "./dist/components/CwChatViewConversationListSlot/index.js"
+    },
+    "./CwChatViewMemberPickerDialogContent": {
+      "types": "./dist/components/CwChatViewMemberPickerDialogContent/index.d.ts",
+      "node": "./dist/components/CwChatViewMemberPickerDialogContent/index.js",
+      "import": "./dist/components/CwChatViewMemberPickerDialogContent/index.js",
+      "default": "./dist/components/CwChatViewMemberPickerDialogContent/index.js"
+    },
+    "./components/CwChatViewMemberPickerDialogContent": {
+      "types": "./dist/components/CwChatViewMemberPickerDialogContent/index.d.ts",
+      "node": "./dist/components/CwChatViewMemberPickerDialogContent/index.js",
+      "import": "./dist/components/CwChatViewMemberPickerDialogContent/index.js",
+      "default": "./dist/components/CwChatViewMemberPickerDialogContent/index.js"
+    },
+    "./CwChatViewMobileMessageColumn": {
+      "types": "./dist/components/CwChatViewMobileMessageColumn/index.d.ts",
+      "node": "./dist/components/CwChatViewMobileMessageColumn/index.js",
+      "import": "./dist/components/CwChatViewMobileMessageColumn/index.js",
+      "default": "./dist/components/CwChatViewMobileMessageColumn/index.js"
+    },
+    "./components/CwChatViewMobileMessageColumn": {
+      "types": "./dist/components/CwChatViewMobileMessageColumn/index.d.ts",
+      "node": "./dist/components/CwChatViewMobileMessageColumn/index.js",
+      "import": "./dist/components/CwChatViewMobileMessageColumn/index.js",
+      "default": "./dist/components/CwChatViewMobileMessageColumn/index.js"
+    },
+    "./CwChatViewMobileMessagesShell": {
+      "types": "./dist/components/CwChatViewMobileMessagesShell/index.d.ts",
+      "node": "./dist/components/CwChatViewMobileMessagesShell/index.js",
+      "import": "./dist/components/CwChatViewMobileMessagesShell/index.js",
+      "default": "./dist/components/CwChatViewMobileMessagesShell/index.js"
+    },
+    "./components/CwChatViewMobileMessagesShell": {
+      "types": "./dist/components/CwChatViewMobileMessagesShell/index.d.ts",
+      "node": "./dist/components/CwChatViewMobileMessagesShell/index.js",
+      "import": "./dist/components/CwChatViewMobileMessagesShell/index.js",
+      "default": "./dist/components/CwChatViewMobileMessagesShell/index.js"
     },
     "./CwChatWorkedBlock": {
       "types": "./dist/components/CwChatWorkedBlock/index.d.ts",
@@ -730,6 +1180,18 @@
       "import": "./dist/components/CwDivider/index.js",
       "default": "./dist/components/CwDivider/index.js"
     },
+    "./CwDocVersionList": {
+      "types": "./dist/components/CwDocVersionList/index.d.ts",
+      "node": "./dist/components/CwDocVersionList/index.js",
+      "import": "./dist/components/CwDocVersionList/index.js",
+      "default": "./dist/components/CwDocVersionList/index.js"
+    },
+    "./components/CwDocVersionList": {
+      "types": "./dist/components/CwDocVersionList/index.d.ts",
+      "node": "./dist/components/CwDocVersionList/index.js",
+      "import": "./dist/components/CwDocVersionList/index.js",
+      "default": "./dist/components/CwDocVersionList/index.js"
+    },
     "./CwDocxEditor": {
       "types": "./dist/components/CwDocxEditor/index.d.ts",
       "node": "./dist/components/CwDocxEditor/index.js",
@@ -921,6 +1383,18 @@
       "node": "./dist/components/CwFlex/index.js",
       "import": "./dist/components/CwFlex/index.js",
       "default": "./dist/components/CwFlex/index.js"
+    },
+    "./CwFloatingEntry": {
+      "types": "./dist/components/CwFloatingEntry/index.d.ts",
+      "node": "./dist/components/CwFloatingEntry/index.js",
+      "import": "./dist/components/CwFloatingEntry/index.js",
+      "default": "./dist/components/CwFloatingEntry/index.js"
+    },
+    "./components/CwFloatingEntry": {
+      "types": "./dist/components/CwFloatingEntry/index.d.ts",
+      "node": "./dist/components/CwFloatingEntry/index.js",
+      "import": "./dist/components/CwFloatingEntry/index.js",
+      "default": "./dist/components/CwFloatingEntry/index.js"
     },
     "./CwFloatingWindowResizeHandles": {
       "types": "./dist/components/CwFloatingWindowResizeHandles/index.d.ts",
@@ -1246,6 +1720,30 @@
       "import": "./dist/components/CwLoginDialog/index.js",
       "default": "./dist/components/CwLoginDialog/index.js"
     },
+    "./CwLoginDialogContent": {
+      "types": "./dist/components/CwLoginDialogContent/index.d.ts",
+      "node": "./dist/components/CwLoginDialogContent/index.js",
+      "import": "./dist/components/CwLoginDialogContent/index.js",
+      "default": "./dist/components/CwLoginDialogContent/index.js"
+    },
+    "./components/CwLoginDialogContent": {
+      "types": "./dist/components/CwLoginDialogContent/index.d.ts",
+      "node": "./dist/components/CwLoginDialogContent/index.js",
+      "import": "./dist/components/CwLoginDialogContent/index.js",
+      "default": "./dist/components/CwLoginDialogContent/index.js"
+    },
+    "./CwLoginDialogMobileStack": {
+      "types": "./dist/components/CwLoginDialogMobileStack/index.d.ts",
+      "node": "./dist/components/CwLoginDialogMobileStack/index.js",
+      "import": "./dist/components/CwLoginDialogMobileStack/index.js",
+      "default": "./dist/components/CwLoginDialogMobileStack/index.js"
+    },
+    "./components/CwLoginDialogMobileStack": {
+      "types": "./dist/components/CwLoginDialogMobileStack/index.d.ts",
+      "node": "./dist/components/CwLoginDialogMobileStack/index.js",
+      "import": "./dist/components/CwLoginDialogMobileStack/index.js",
+      "default": "./dist/components/CwLoginDialogMobileStack/index.js"
+    },
     "./CwLoginForm": {
       "types": "./dist/components/CwLoginForm/index.d.ts",
       "node": "./dist/components/CwLoginForm/index.js",
@@ -1317,6 +1815,54 @@
       "node": "./dist/components/CwMarkdown/index.js",
       "import": "./dist/components/CwMarkdown/index.js",
       "default": "./dist/components/CwMarkdown/index.js"
+    },
+    "./CwMediaCard": {
+      "types": "./dist/components/CwMediaCard/index.d.ts",
+      "node": "./dist/components/CwMediaCard/index.js",
+      "import": "./dist/components/CwMediaCard/index.js",
+      "default": "./dist/components/CwMediaCard/index.js"
+    },
+    "./components/CwMediaCard": {
+      "types": "./dist/components/CwMediaCard/index.d.ts",
+      "node": "./dist/components/CwMediaCard/index.js",
+      "import": "./dist/components/CwMediaCard/index.js",
+      "default": "./dist/components/CwMediaCard/index.js"
+    },
+    "./CwMediaMiniPlayer": {
+      "types": "./dist/components/CwMediaMiniPlayer/index.d.ts",
+      "node": "./dist/components/CwMediaMiniPlayer/index.js",
+      "import": "./dist/components/CwMediaMiniPlayer/index.js",
+      "default": "./dist/components/CwMediaMiniPlayer/index.js"
+    },
+    "./components/CwMediaMiniPlayer": {
+      "types": "./dist/components/CwMediaMiniPlayer/index.d.ts",
+      "node": "./dist/components/CwMediaMiniPlayer/index.js",
+      "import": "./dist/components/CwMediaMiniPlayer/index.js",
+      "default": "./dist/components/CwMediaMiniPlayer/index.js"
+    },
+    "./CwMemberGridCell": {
+      "types": "./dist/components/CwMemberGridCell/index.d.ts",
+      "node": "./dist/components/CwMemberGridCell/index.js",
+      "import": "./dist/components/CwMemberGridCell/index.js",
+      "default": "./dist/components/CwMemberGridCell/index.js"
+    },
+    "./components/CwMemberGridCell": {
+      "types": "./dist/components/CwMemberGridCell/index.d.ts",
+      "node": "./dist/components/CwMemberGridCell/index.js",
+      "import": "./dist/components/CwMemberGridCell/index.js",
+      "default": "./dist/components/CwMemberGridCell/index.js"
+    },
+    "./CwMessageAttachmentGridCell": {
+      "types": "./dist/components/CwMessageAttachmentGridCell/index.d.ts",
+      "node": "./dist/components/CwMessageAttachmentGridCell/index.js",
+      "import": "./dist/components/CwMessageAttachmentGridCell/index.js",
+      "default": "./dist/components/CwMessageAttachmentGridCell/index.js"
+    },
+    "./components/CwMessageAttachmentGridCell": {
+      "types": "./dist/components/CwMessageAttachmentGridCell/index.d.ts",
+      "node": "./dist/components/CwMessageAttachmentGridCell/index.js",
+      "import": "./dist/components/CwMessageAttachmentGridCell/index.js",
+      "default": "./dist/components/CwMessageAttachmentGridCell/index.js"
     },
     "./CwMessageInput": {
       "types": "./dist/components/CwMessageInput/index.d.ts",
@@ -1450,6 +1996,18 @@
       "import": "./dist/components/CwPage/index.js",
       "default": "./dist/components/CwPage/index.js"
     },
+    "./CwPageDesigner": {
+      "types": "./dist/components/CwPageDesigner/index.d.ts",
+      "node": "./dist/components/CwPageDesigner/index.js",
+      "import": "./dist/components/CwPageDesigner/index.js",
+      "default": "./dist/components/CwPageDesigner/index.js"
+    },
+    "./components/CwPageDesigner": {
+      "types": "./dist/components/CwPageDesigner/index.d.ts",
+      "node": "./dist/components/CwPageDesigner/index.js",
+      "import": "./dist/components/CwPageDesigner/index.js",
+      "default": "./dist/components/CwPageDesigner/index.js"
+    },
     "./CwPagination": {
       "types": "./dist/components/CwPagination/index.d.ts",
       "node": "./dist/components/CwPagination/index.js",
@@ -1533,6 +2091,18 @@
       "node": "./dist/components/CwPptEditor/index.js",
       "import": "./dist/components/CwPptEditor/index.js",
       "default": "./dist/components/CwPptEditor/index.js"
+    },
+    "./CwPresenceDot": {
+      "types": "./dist/components/CwPresenceDot/index.d.ts",
+      "node": "./dist/components/CwPresenceDot/index.js",
+      "import": "./dist/components/CwPresenceDot/index.js",
+      "default": "./dist/components/CwPresenceDot/index.js"
+    },
+    "./components/CwPresenceDot": {
+      "types": "./dist/components/CwPresenceDot/index.d.ts",
+      "node": "./dist/components/CwPresenceDot/index.js",
+      "import": "./dist/components/CwPresenceDot/index.js",
+      "default": "./dist/components/CwPresenceDot/index.js"
     },
     "./CwProfileUploader": {
       "types": "./dist/components/CwProfileUploader/index.d.ts",
@@ -1822,6 +2392,18 @@
       "import": "./dist/components/CwSlot/index.js",
       "default": "./dist/components/CwSlot/index.js"
     },
+    "./CwSoundToggle": {
+      "types": "./dist/components/CwSoundToggle/index.d.ts",
+      "node": "./dist/components/CwSoundToggle/index.js",
+      "import": "./dist/components/CwSoundToggle/index.js",
+      "default": "./dist/components/CwSoundToggle/index.js"
+    },
+    "./components/CwSoundToggle": {
+      "types": "./dist/components/CwSoundToggle/index.d.ts",
+      "node": "./dist/components/CwSoundToggle/index.js",
+      "import": "./dist/components/CwSoundToggle/index.js",
+      "default": "./dist/components/CwSoundToggle/index.js"
+    },
     "./CwSplit": {
       "types": "./dist/components/CwSplit/index.d.ts",
       "node": "./dist/components/CwSplit/index.js",
@@ -1953,6 +2535,18 @@
       "node": "./dist/components/CwTag/index.js",
       "import": "./dist/components/CwTag/index.js",
       "default": "./dist/components/CwTag/index.js"
+    },
+    "./CwTemplateCard": {
+      "types": "./dist/components/CwTemplateCard/index.d.ts",
+      "node": "./dist/components/CwTemplateCard/index.js",
+      "import": "./dist/components/CwTemplateCard/index.js",
+      "default": "./dist/components/CwTemplateCard/index.js"
+    },
+    "./components/CwTemplateCard": {
+      "types": "./dist/components/CwTemplateCard/index.d.ts",
+      "node": "./dist/components/CwTemplateCard/index.js",
+      "import": "./dist/components/CwTemplateCard/index.js",
+      "default": "./dist/components/CwTemplateCard/index.js"
     },
     "./CwTextarea": {
       "types": "./dist/components/CwTextarea/index.d.ts",
@@ -2146,6 +2740,18 @@
       "import": "./dist/components/CwWindowTitleBar/index.js",
       "default": "./dist/components/CwWindowTitleBar/index.js"
     },
+    "./CwWorkAiResultCard": {
+      "types": "./dist/components/CwWorkAiResultCard/index.d.ts",
+      "node": "./dist/components/CwWorkAiResultCard/index.js",
+      "import": "./dist/components/CwWorkAiResultCard/index.js",
+      "default": "./dist/components/CwWorkAiResultCard/index.js"
+    },
+    "./components/CwWorkAiResultCard": {
+      "types": "./dist/components/CwWorkAiResultCard/index.d.ts",
+      "node": "./dist/components/CwWorkAiResultCard/index.js",
+      "import": "./dist/components/CwWorkAiResultCard/index.js",
+      "default": "./dist/components/CwWorkAiResultCard/index.js"
+    },
     "./CwWorkbenchAiPanel": {
       "types": "./dist/components/CwWorkbenchAiPanel/index.d.ts",
       "node": "./dist/components/CwWorkbenchAiPanel/index.js",
@@ -2158,6 +2764,126 @@
       "import": "./dist/components/CwWorkbenchAiPanel/index.js",
       "default": "./dist/components/CwWorkbenchAiPanel/index.js"
     },
+    "./PageAiChatShareView": {
+      "types": "./dist/components/PageAiChatShareView/index.d.ts",
+      "node": "./dist/components/PageAiChatShareView/index.js",
+      "import": "./dist/components/PageAiChatShareView/index.js",
+      "default": "./dist/components/PageAiChatShareView/index.js"
+    },
+    "./components/PageAiChatShareView": {
+      "types": "./dist/components/PageAiChatShareView/index.d.ts",
+      "node": "./dist/components/PageAiChatShareView/index.js",
+      "import": "./dist/components/PageAiChatShareView/index.js",
+      "default": "./dist/components/PageAiChatShareView/index.js"
+    },
+    "./PageAiChatView": {
+      "types": "./dist/components/PageAiChatView/index.d.ts",
+      "node": "./dist/components/PageAiChatView/index.js",
+      "import": "./dist/components/PageAiChatView/index.js",
+      "default": "./dist/components/PageAiChatView/index.js"
+    },
+    "./components/PageAiChatView": {
+      "types": "./dist/components/PageAiChatView/index.d.ts",
+      "node": "./dist/components/PageAiChatView/index.js",
+      "import": "./dist/components/PageAiChatView/index.js",
+      "default": "./dist/components/PageAiChatView/index.js"
+    },
+    "./PageChatConversationBackgroundView": {
+      "types": "./dist/components/PageChatConversationBackgroundView/index.d.ts",
+      "node": "./dist/components/PageChatConversationBackgroundView/index.js",
+      "import": "./dist/components/PageChatConversationBackgroundView/index.js",
+      "default": "./dist/components/PageChatConversationBackgroundView/index.js"
+    },
+    "./components/PageChatConversationBackgroundView": {
+      "types": "./dist/components/PageChatConversationBackgroundView/index.d.ts",
+      "node": "./dist/components/PageChatConversationBackgroundView/index.js",
+      "import": "./dist/components/PageChatConversationBackgroundView/index.js",
+      "default": "./dist/components/PageChatConversationBackgroundView/index.js"
+    },
+    "./PageChatConversationHistoryView": {
+      "types": "./dist/components/PageChatConversationHistoryView/index.d.ts",
+      "node": "./dist/components/PageChatConversationHistoryView/index.js",
+      "import": "./dist/components/PageChatConversationHistoryView/index.js",
+      "default": "./dist/components/PageChatConversationHistoryView/index.js"
+    },
+    "./components/PageChatConversationHistoryView": {
+      "types": "./dist/components/PageChatConversationHistoryView/index.d.ts",
+      "node": "./dist/components/PageChatConversationHistoryView/index.js",
+      "import": "./dist/components/PageChatConversationHistoryView/index.js",
+      "default": "./dist/components/PageChatConversationHistoryView/index.js"
+    },
+    "./PageChatConversationInviteMembersView": {
+      "types": "./dist/components/PageChatConversationInviteMembersView/index.d.ts",
+      "node": "./dist/components/PageChatConversationInviteMembersView/index.js",
+      "import": "./dist/components/PageChatConversationInviteMembersView/index.js",
+      "default": "./dist/components/PageChatConversationInviteMembersView/index.js"
+    },
+    "./components/PageChatConversationInviteMembersView": {
+      "types": "./dist/components/PageChatConversationInviteMembersView/index.d.ts",
+      "node": "./dist/components/PageChatConversationInviteMembersView/index.js",
+      "import": "./dist/components/PageChatConversationInviteMembersView/index.js",
+      "default": "./dist/components/PageChatConversationInviteMembersView/index.js"
+    },
+    "./PageChatConversationManageView": {
+      "types": "./dist/components/PageChatConversationManageView/index.d.ts",
+      "node": "./dist/components/PageChatConversationManageView/index.js",
+      "import": "./dist/components/PageChatConversationManageView/index.js",
+      "default": "./dist/components/PageChatConversationManageView/index.js"
+    },
+    "./components/PageChatConversationManageView": {
+      "types": "./dist/components/PageChatConversationManageView/index.d.ts",
+      "node": "./dist/components/PageChatConversationManageView/index.js",
+      "import": "./dist/components/PageChatConversationManageView/index.js",
+      "default": "./dist/components/PageChatConversationManageView/index.js"
+    },
+    "./PageChatConversationNameEditView": {
+      "types": "./dist/components/PageChatConversationNameEditView/index.d.ts",
+      "node": "./dist/components/PageChatConversationNameEditView/index.js",
+      "import": "./dist/components/PageChatConversationNameEditView/index.js",
+      "default": "./dist/components/PageChatConversationNameEditView/index.js"
+    },
+    "./components/PageChatConversationNameEditView": {
+      "types": "./dist/components/PageChatConversationNameEditView/index.d.ts",
+      "node": "./dist/components/PageChatConversationNameEditView/index.js",
+      "import": "./dist/components/PageChatConversationNameEditView/index.js",
+      "default": "./dist/components/PageChatConversationNameEditView/index.js"
+    },
+    "./PageChatConversationProjectLeadPickerView": {
+      "types": "./dist/components/PageChatConversationProjectLeadPickerView/index.d.ts",
+      "node": "./dist/components/PageChatConversationProjectLeadPickerView/index.js",
+      "import": "./dist/components/PageChatConversationProjectLeadPickerView/index.js",
+      "default": "./dist/components/PageChatConversationProjectLeadPickerView/index.js"
+    },
+    "./components/PageChatConversationProjectLeadPickerView": {
+      "types": "./dist/components/PageChatConversationProjectLeadPickerView/index.d.ts",
+      "node": "./dist/components/PageChatConversationProjectLeadPickerView/index.js",
+      "import": "./dist/components/PageChatConversationProjectLeadPickerView/index.js",
+      "default": "./dist/components/PageChatConversationProjectLeadPickerView/index.js"
+    },
+    "./PageChatShellEmbedView": {
+      "types": "./dist/components/PageChatShellEmbedView/index.d.ts",
+      "node": "./dist/components/PageChatShellEmbedView/index.js",
+      "import": "./dist/components/PageChatShellEmbedView/index.js",
+      "default": "./dist/components/PageChatShellEmbedView/index.js"
+    },
+    "./components/PageChatShellEmbedView": {
+      "types": "./dist/components/PageChatShellEmbedView/index.d.ts",
+      "node": "./dist/components/PageChatShellEmbedView/index.js",
+      "import": "./dist/components/PageChatShellEmbedView/index.js",
+      "default": "./dist/components/PageChatShellEmbedView/index.js"
+    },
+    "./PageFridaStoreView": {
+      "types": "./dist/components/PageFridaStoreView/index.d.ts",
+      "node": "./dist/components/PageFridaStoreView/index.js",
+      "import": "./dist/components/PageFridaStoreView/index.js",
+      "default": "./dist/components/PageFridaStoreView/index.js"
+    },
+    "./components/PageFridaStoreView": {
+      "types": "./dist/components/PageFridaStoreView/index.d.ts",
+      "node": "./dist/components/PageFridaStoreView/index.js",
+      "import": "./dist/components/PageFridaStoreView/index.js",
+      "default": "./dist/components/PageFridaStoreView/index.js"
+    },
     "./PageInAppWebShellView": {
       "types": "./dist/components/PageInAppWebShellView/index.d.ts",
       "node": "./dist/components/PageInAppWebShellView/index.js",
@@ -2169,6 +2895,18 @@
       "node": "./dist/components/PageInAppWebShellView/index.js",
       "import": "./dist/components/PageInAppWebShellView/index.js",
       "default": "./dist/components/PageInAppWebShellView/index.js"
+    },
+    "./PageWelfareView": {
+      "types": "./dist/components/PageWelfareView/index.d.ts",
+      "node": "./dist/components/PageWelfareView/index.js",
+      "import": "./dist/components/PageWelfareView/index.js",
+      "default": "./dist/components/PageWelfareView/index.js"
+    },
+    "./components/PageWelfareView": {
+      "types": "./dist/components/PageWelfareView/index.d.ts",
+      "node": "./dist/components/PageWelfareView/index.js",
+      "import": "./dist/components/PageWelfareView/index.js",
+      "default": "./dist/components/PageWelfareView/index.js"
     },
     "./TpCherryMarkdown": {
       "types": "./dist/components/TpCherryMarkdown/index.d.ts",
@@ -2315,6 +3053,7 @@
     "sync-asset": "node scripts/sync-asset-from-vue-ui.mjs",
     "check:component-parity": "node scripts/check-component-parity.mjs",
     "check:export-parity": "node scripts/check-export-parity.mjs",
+    "check:chat-export-parity": "node scripts/check-chat-export-parity.mjs",
     "build": "pnpm run sync-asset && vite build --mode lib && node scripts/sync-package-exports.mjs",
     "build:fast": "pnpm run sync-asset && vite build --mode lib-fast && node scripts/sync-package-exports.mjs",
     "storybook": "pnpm run sync-asset && storybook dev -p 6007",
@@ -2328,7 +3067,11 @@
     "@zengchaowu/ui-shared-pdf": "workspace:^0.1.0",
     "@zengchaowu/ui-shared-rich-text": "workspace:^0.1.3",
     "@zengchaowu/ui-shared-rich-text-react": "workspace:^0.1.0",
-    "@zengchaowu/ui-shared-visual": "workspace:^0.1.0",
+    "@zengchaowu/ui-shared-editor-monaco": "workspace:^0.1.0",
+    "@zengchaowu/ui-shared-editor-cherry": "workspace:^0.1.0",
+    "@zengchaowu/ui-shared-chart": "workspace:^0.1.0",
+    "@zengchaowu/ui-shared-map": "workspace:^0.1.0",
+    "@zengchaowu/page-dsl": "workspace:^0.1.0",
     "react": "^18.2.0 || ^19.0.0",
     "react-dom": "^18.2.0 || ^19.0.0"
   },
@@ -2351,7 +3094,19 @@
     "@zengchaowu/ui-shared-rich-text-react": {
       "optional": true
     },
-    "@zengchaowu/ui-shared-visual": {
+    "@zengchaowu/ui-shared-editor-monaco": {
+      "optional": true
+    },
+    "@zengchaowu/ui-shared-editor-cherry": {
+      "optional": true
+    },
+    "@zengchaowu/ui-shared-chart": {
+      "optional": true
+    },
+    "@zengchaowu/ui-shared-map": {
+      "optional": true
+    },
+    "@zengchaowu/page-dsl": {
       "optional": true
     }
   },
@@ -2375,7 +3130,11 @@
     "@zengchaowu/ui-shared-pdf": "workspace:^0.1.0",
     "@zengchaowu/ui-shared-rich-text": "workspace:^0.1.3",
     "@zengchaowu/ui-shared-rich-text-react": "workspace:^0.1.0",
-    "@zengchaowu/ui-shared-visual": "workspace:^0.1.0",
+    "@zengchaowu/ui-shared-editor-monaco": "workspace:^0.1.0",
+    "@zengchaowu/ui-shared-editor-cherry": "workspace:^0.1.0",
+    "@zengchaowu/ui-shared-chart": "workspace:^0.1.0",
+    "@zengchaowu/ui-shared-map": "workspace:^0.1.0",
+    "@zengchaowu/page-dsl": "workspace:*",
     "autoprefixer": "^10.4.20",
     "gsap": "3.13.0",
     "oxlint": "~1.50.0",

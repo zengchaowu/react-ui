@@ -1,0 +1,317 @@
+﻿/* 真实棋牌牌桌：木质桌沿 + 绿色绒面 + 环桌座位 */
+.bs-gt-board {
+  position: relative;
+  display: flex;
+  flex: 1 1 0%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--gp-table-board-bg);
+  color: var(--gp-table-cream);
+  isolation: isolate;
+}
+
+.bs-gt-board__room {
+  position: absolute;
+  inset: 0;
+  background: var(--gp-table-room-bg);
+  pointer-events: none;
+}
+
+.bs-gt-board__table {
+  position: absolute;
+  inset: 0.35rem 0.45rem 0.4rem;
+  /* 固定圆角：入座后底栏出现、牌桌变矮时形状也不会被百分比圆角挤变形 */
+  border-radius: clamp(1.5rem, 6vw, 3.2rem);
+  padding: clamp(7px, 2.4vw, 16px);
+  background: var(--gp-table-wood-bg);
+  box-shadow: var(--gp-table-wood-shadow);
+}
+
+.bs-gt-board__felt {
+  position: absolute;
+  inset: clamp(7px, 2.4vw, 16px);
+  border-radius: clamp(1.25rem, 5.2vw, 2.75rem);
+  overflow: hidden;
+  background: var(--gp-table-felt-bg);
+  box-shadow: var(--gp-table-felt-shadow);
+}
+
+.bs-gt-board__felt::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--gp-table-felt-texture);
+  pointer-events: none;
+}
+
+.bs-gt-board__felt::after {
+  content: '';
+  position: absolute;
+  inset: 5.5%;
+  border-radius: clamp(1rem, 4.4vw, 2.3rem);
+  border: 1px solid var(--gp-table-gold-15);
+  pointer-events: none;
+}
+
+.bs-gt-board__watermark {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  color: var(--gp-table-gold-08);
+  font-size: clamp(2rem, 12vw, 4.5rem);
+  font-weight: 800;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  user-select: none;
+  pointer-events: none;
+}
+
+.bs-gt-board__seats {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.bs-gt-board__seat-slot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+
+/* ---------------- 状态条 ---------------- */
+
+.bs-gt-board__phase {
+  position: absolute;
+  top: 0.55rem;
+  left: 0.75rem;
+  z-index: var(--z-index-fixed-column-shadow);
+  max-width: 60%;
+  padding: 0.2rem 0.85rem;
+  overflow: hidden;
+  border-radius: 999px;
+  border: 1px solid var(--gp-table-gold-45);
+  background: var(--gp-table-phase-bg);
+  box-shadow: var(--gp-table-phase-shadow);
+  color: var(--gp-table-cream-dim);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.bs-gt-board__phase--urgent {
+  border-color: var(--gp-table-gold-85);
+  color: var(--gp-table-cream-bright);
+  box-shadow: var(--gp-table-phase-urgent-shadow);
+}
+
+/* ---------------- 庄家 / 底牌 / 中央 ---------------- */
+
+.bs-gt-dealer {
+  position: absolute;
+  top: 5%;
+  left: 50%;
+  z-index: var(--z-index-sticky);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  transform: translateX(-50%);
+}
+
+.bs-gt-dealer__head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 999px;
+  border: 1px solid var(--gp-table-gold-60);
+  background: var(--gp-table-dealer-head-bg);
+  box-shadow: 0 4px 10px var(--gp-table-black-50);
+  color: var(--gp-table-gold);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.bs-gt-dealer__total {
+  position: absolute;
+  left: -0.42rem;
+  top: -0.3rem;
+  padding: 0 0.26rem;
+  border-radius: 0.3rem;
+  border: 1px solid var(--gp-table-gold-60);
+  background: var(--gp-table-dealer-total-bg);
+  color: var(--gp-table-dealer-total-text);
+  font-size: 0.58rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.bs-gt-topcards {
+  position: absolute;
+  top: 5%;
+  left: 50%;
+  z-index: var(--z-index-sticky);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  transform: translateX(-50%);
+}
+
+.bs-gt-caption {
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--gp-table-caption-bg);
+  color: var(--gp-table-caption-text);
+  font-size: 0.58rem;
+  line-height: 1.5;
+}
+
+.bs-gt-center {
+  position: absolute;
+  top: 47%;
+  left: 50%;
+  z-index: var(--z-index-sticky);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  width: min(82%, 22rem);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.bs-gt-pot {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.12rem 0.6rem 0.12rem 0.24rem;
+  border-radius: 999px;
+  border: 1px solid var(--gp-table-gold-30);
+  background: var(--gp-table-pot-bg);
+  box-shadow: inset 0 1px 0 var(--gp-table-white-08);
+}
+
+.bs-gt-pot__chips {
+  position: relative;
+  width: 1.7rem;
+  height: 1.1rem;
+}
+
+.bs-gt-pot__chips i {
+  position: absolute;
+  width: 1rem;
+  height: 0.4rem;
+  border-radius: 999px;
+  background: var(--gp-table-pot-chip-bg);
+  box-shadow: var(--gp-table-pot-chip-shadow);
+}
+
+.bs-gt-pot__chips i:nth-child(1) {
+  left: 0.1rem;
+  bottom: 0.06rem;
+}
+
+.bs-gt-pot__chips i:nth-child(2) {
+  left: 0.32rem;
+  bottom: 0.3rem;
+}
+
+.bs-gt-pot__chips i:nth-child(3) {
+  left: 0.54rem;
+  bottom: 0.54rem;
+}
+
+.bs-gt-pot__text {
+  display: flex;
+  align-items: baseline;
+  gap: 0.24rem;
+}
+
+.bs-gt-pot__text span {
+  color: var(--gp-table-pot-text);
+  font-size: 0.56rem;
+}
+
+.bs-gt-pot__text b {
+  color: var(--gp-table-gold-soft);
+  font-size: 0.9rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 4px var(--gp-table-black-60);
+}
+
+.bs-gt-center__cards {
+  filter: drop-shadow(0 8px 12px var(--gp-table-black-45));
+}
+
+.bs-gt-center__label,
+.bs-gt-center__hint {
+  max-width: 100%;
+  padding: 0 0.45rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--gp-table-pot-bg);
+  color: var(--gp-table-felt-text);
+  font-size: 0.6rem;
+  line-height: 1.5;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bs-gt-center__hint {
+  color: var(--gp-table-felt-text-soft);
+}
+
+.bs-gt-deck {
+  position: absolute;
+  top: 4.5%;
+  right: 4%;
+  z-index: var(--z-index-sticky);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--gp-table-gold-24);
+  background: var(--gp-table-deck-bg);
+  color: var(--gp-table-deck-text);
+  font-size: 0.56rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bs-gt-deck__stack {
+  position: relative;
+  width: 0.7rem;
+  height: 0.75rem;
+}
+
+.bs-gt-deck__stack i {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.1rem;
+  border: 1px solid var(--gp-table-deck-stack-border);
+  background: var(--gp-table-deck-stack-bg);
+}
+
+.bs-gt-deck__stack i:nth-child(1) {
+  transform: translate(0, 0);
+}
+
+.bs-gt-deck__stack i:nth-child(2) {
+  transform: translate(1px, -1px);
+}
+
+.bs-gt-deck__stack i:nth-child(3) {
+  transform: translate(2px, -2px);
+}

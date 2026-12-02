@@ -144,6 +144,7 @@ export function CwTree({
   draggable = false,
   reorderable = false,
   nodeDraggable,
+  dragPayload,
   size = 'medium',
   texts: textsProp,
   loadData,
@@ -625,6 +626,7 @@ export function CwTree({
       draggable={draggable}
       reorderable={reorderable}
       nodeDraggable={nodeDraggable}
+      dragPayload={dragPayload}
       treeStyles={styles}
       texts={texts}
       parentPath={parentPath}

@@ -1,0 +1,272 @@
+/* 环桌座位：固定盒高，状态文字与倒计时出现不改变座位尺寸 */
+.bs-gt-seat {
+  --seat-w: clamp(3.1rem, 13vw, 5.4rem);
+  --seat-avatar: clamp(1.9rem, 8.4vw, 2.9rem);
+  --seat-pad: clamp(1.15rem, 4.6vw, 1.5rem);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: var(--seat-w);
+  padding-top: var(--seat-pad);
+  height: calc(var(--seat-avatar) + 4.35rem);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bs-gt-seat--joinable,
+.bs-gt-seat--bettable {
+  cursor: pointer;
+}
+
+.bs-gt-seat--bettable .bs-gt-seat__avatar {
+  box-shadow:
+    0 0 0 1px var(--gp-table-gold-55),
+    0 6px 14px var(--gp-table-black-45);
+}
+
+.bs-gt-seat--dimmed {
+  opacity: 0.55;
+  filter: grayscale(0.5);
+}
+
+.bs-gt-seat__hand {
+  position: absolute;
+  top: 0.1rem;
+  left: 50%;
+  transform: translate(-50%, -100%);
+  filter: drop-shadow(0 3px 6px var(--gp-table-black-45));
+}
+
+.bs-gt-seat__stack {
+  position: relative;
+  width: clamp(1.7rem, 6.8vw, 2.3rem);
+  height: clamp(1.6rem, 6.4vw, 2.2rem);
+}
+
+.bs-gt-seat__stack-card {
+  position: absolute;
+}
+
+.bs-gt-seat__stack-card:nth-child(1) {
+  left: 0;
+  top: 0;
+  transform: rotate(-4deg);
+}
+
+.bs-gt-seat__stack-card:nth-child(2) {
+  left: 0.24rem;
+  top: 0.1rem;
+}
+
+.bs-gt-seat__stack-card:nth-child(3) {
+  left: 0.48rem;
+  top: 0.2rem;
+  transform: rotate(4deg);
+}
+
+.bs-gt-seat__count {
+  position: absolute;
+  right: -0.35rem;
+  bottom: -0.15rem;
+  padding: 0 0.24rem;
+  border-radius: 999px;
+  background: var(--gp-table-count-bg);
+  border: 1px solid var(--gp-table-gold-45);
+  color: var(--gp-table-gold-soft);
+  font-size: 0.56rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.bs-gt-seat__avatar {
+  position: relative;
+  width: var(--seat-avatar);
+  height: var(--seat-avatar);
+  border-radius: 999px;
+  padding: 2px;
+  background: var(--gp-table-avatar-ring);
+  box-shadow: 0 5px 12px var(--gp-table-seat-shadow);
+}
+
+.bs-gt-seat--empty .bs-gt-seat__avatar {
+  background: var(--gp-table-white-06);
+  border: 1px dashed var(--gp-table-gold-50);
+  box-shadow: none;
+}
+
+.bs-gt-seat--turn .bs-gt-seat__avatar {
+  animation: bs-gt-seat-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes bs-gt-seat-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px var(--gp-table-pulse-ring-1),
+      0 0 10px 2px var(--gp-table-pulse-glow),
+      0 5px 12px var(--gp-table-seat-shadow);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px var(--gp-table-pulse-ring-2),
+      0 0 18px 5px var(--gp-table-pulse-glow-strong),
+      0 5px 12px var(--gp-table-seat-shadow);
+  }
+}
+
+.bs-gt-seat__avatar > img,
+.bs-gt-seat__initial {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  color: var(--gp-table-seat-initial);
+  font-size: 1rem;
+  font-weight: 700;
+  text-shadow: var(--gp-table-seat-name-shadow);
+}
+
+.bs-gt-seat__plus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  color: var(--gp-table-gold-80);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.bs-gt-seat__badge {
+  position: absolute;
+  left: -0.28rem;
+  top: -0.28rem;
+  padding: 0.05rem 0.28rem;
+  border-radius: 0.3rem;
+  background: var(--gp-table-badge-bg);
+  border: 1px solid var(--gp-table-badge-border);
+  color: var(--gp-table-badge-text);
+  font-size: 0.54rem;
+  font-weight: 700;
+  line-height: 1.2;
+  box-shadow: 0 2px 6px var(--gp-table-badge-shadow);
+}
+
+.bs-gt-seat__timer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4rem;
+  height: 0.92rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--gp-table-timer-bg);
+  border: 1px solid var(--gp-table-timer-border);
+  color: var(--gp-table-timer-text);
+  font-size: 0.58rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 6px var(--gp-table-timer-shadow);
+  animation: bs-gt-seat-timer-pulse 1s ease-in-out infinite;
+}
+
+@keyframes bs-gt-seat-timer-pulse {
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+.bs-gt-seat__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  width: 100%;
+  margin-top: 0.28rem;
+}
+
+.bs-gt-seat__name {
+  max-width: var(--seat-w);
+  overflow: hidden;
+  color: var(--gp-table-seat-name);
+  font-size: clamp(0.52rem, 2.2vw, 0.64rem);
+  font-weight: 600;
+  text-shadow: var(--gp-table-seat-name-shadow);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bs-gt-seat__chips {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.16rem;
+  padding: 0 0.32rem;
+  border-radius: 999px;
+  background: var(--gp-table-seat-chips-bg);
+  color: var(--gp-table-seat-chips-text);
+  font-size: 0.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+
+.bs-gt-coin {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--gp-table-coin-bg);
+  box-shadow: inset 0 0 0 1px var(--gp-table-coin-ring);
+}
+
+.bs-gt-seat__status,
+.bs-gt-seat__join {
+  max-width: var(--seat-w);
+  overflow: hidden;
+  color: var(--gp-table-status-text);
+  font-size: 0.58rem;
+  text-shadow: var(--gp-table-status-shadow);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bs-gt-seat__join {
+  color: var(--gp-table-join-text);
+}
+
+.bs-gt-seat__pending {
+  position: absolute;
+  top: 1.55rem;
+  right: -0.15rem;
+  padding: 0 0.25rem;
+  border-radius: 0.25rem;
+  background: var(--gp-table-pending-bg);
+  border: 1px solid var(--gp-table-gold-35);
+  color: var(--gp-table-gold-soft);
+  font-size: 0.52rem;
+  line-height: 1.3;
+}
+
+.bs-gt-seat__bet {
+  position: absolute;
+  top: calc(var(--seat-pad) + var(--seat-avatar) - 0.65rem);
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--gp-table-bet-bg);
+  border: 1px solid var(--gp-table-bet-border);
+  color: var(--gp-table-seat-chips-text);
+  font-size: 0.58rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

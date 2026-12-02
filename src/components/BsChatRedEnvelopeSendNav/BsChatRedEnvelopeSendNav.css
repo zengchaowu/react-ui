@@ -1,0 +1,44 @@
+.chat-red-envelope-send--in-dialog .chat-red-envelope-send__nav {
+  height: 3rem;
+  padding-top: 0;
+}
+
+.chat-red-envelope-send__nav {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 3rem;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: var(--bg-color-page);
+}
+
+.chat-red-envelope-send__nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--text-color-primary);
+  background: transparent;
+  cursor: pointer;
+}
+
+.chat-red-envelope-send__nav-spacer {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.chat-red-envelope-send__nav-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--text-color-primary);
+}

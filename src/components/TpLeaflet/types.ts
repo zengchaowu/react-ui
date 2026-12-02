@@ -1,5 +1,5 @@
 import type { HTMLAttributes } from 'react'
-import type { Map as LeafletMap, Marker, MarkerOptions } from '@zengchaowu/ui-shared-visual/leaflet'
+import type { Map as LeafletMap, Marker, MarkerOptions } from '@zengchaowu/ui-shared-map/leaflet'
 
 export interface TpLeafletLatLng {
   lat: number

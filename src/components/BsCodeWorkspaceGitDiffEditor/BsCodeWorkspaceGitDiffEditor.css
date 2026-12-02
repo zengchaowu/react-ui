@@ -1,0 +1,66 @@
+.cw-git-diff-shell {
+  position: relative;
+}
+
+/* 外层统一滚动：两侧内容随文档撑高，滚轮滚动 .cm-mergeView，左右保持对齐 */
+.cw-git-diff-host {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.cw-git-diff-host .cm-mergeView {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: auto;
+  background: var(--bg-color-container);
+  /* 给右侧 overview 留出点击条，避免压住滚动条拖块过多 */
+  scrollbar-gutter: stable;
+}
+.cw-git-diff-host .cm-mergeViewEditors {
+  align-items: stretch;
+  min-height: 100%;
+}
+.cw-git-diff-host .cm-mergeViewEditor {
+  min-width: 0;
+}
+.cw-git-diff-host .cm-editor {
+  height: auto !important;
+  background: var(--bg-color-container);
+}
+
+.cw-git-diff-overview {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-index-above-top);
+  width: 10px;
+  pointer-events: none;
+}
+.cw-git-diff-overview__tick {
+  pointer-events: auto;
+  position: absolute;
+  left: 2px;
+  right: 1px;
+  min-height: 3px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 1px;
+  cursor: pointer;
+  opacity: 0.85;
+}
+.cw-git-diff-overview__tick:hover {
+  opacity: 1;
+}
+.cw-git-diff-overview__tick--add {
+  background: var(--success-color-6);
+}
+.cw-git-diff-overview__tick--del {
+  background: var(--error-color-6);
+}
+.cw-git-diff-overview__tick--mod {
+  background: var(--warning-color-6);
+}

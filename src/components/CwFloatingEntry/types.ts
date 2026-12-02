@@ -1,0 +1,22 @@
+import type { ReactNode } from 'react'
+import type { CwFloatingEntryTexts } from './CwFloatingEntryTexts'
+
+export interface CwFloatingEntryProps {
+  /** 入口与标题栏图标名 */
+  icon: string
+  /** 入口 aria-label / 浮窗标题，由业务传入 */
+  label: string
+  /** 浮窗尺寸与入口位置的持久化 key；不传则不持久化（入口位置写 `<key>.launcher`） */
+  storageKey?: string
+  /** 首次打开前执行，用于按需加载面板依赖 */
+  ensureReady?: () => Promise<unknown>
+  /** 入口按钮初始位置（未拖动过时生效），默认左下角，如 `bottom-24 left-4` */
+  launcherClass?: string
+  /** 浮窗层级 */
+  zIndexClass?: string
+  texts?: CwFloatingEntryTexts
+  /** 浮窗内容（Vue 默认插槽） */
+  children?: ReactNode
+  /** `ensureReady` 抛错时回调（Vue `error`） */
+  onError?: (error: unknown) => void
+}

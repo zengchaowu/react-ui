@@ -82,7 +82,7 @@
   --error-color-light-hover: var(--error-color-2);
   --bg-color-page: #f8f8f8;
   --bg-color-container: #ffffff;
-  --bg-color-secondarycontainer: #f8f8f8;
+  --bg-color-secondarycontainer: rgb(247, 247, 249);
   --bg-color-component: #f3f3f3;
   --bg-color-component-hover: #eeeeee;
   --bg-color-component-active: var(--brand-color-6);
@@ -198,7 +198,6 @@
    *
    * 浮层 modal 档（Dialog/Sheet/Popup/全屏预览等）用 --z-index-modal，同档内顺序由 DOM 末尾决定（bringOverlayHostToFront）。
    * Toast / Hud 用 --z-index-toast，始终高于 modal 档。
-   /*
    * 嵌套 Popup 挂入 Dialog/Sheet 的 data-cw-overlay-scope；dismiss 由 cwOverlayStack 按 DOM 序处理。
    *
    * 实际取值统一定义在文件末尾的 html:root 防覆盖块（见「层级令牌防覆盖」注释）。
@@ -306,6 +305,38 @@
   --chat-wallet-red-envelope-main-fg: #ffffff;
   --chat-wallet-red-envelope-brand-fg: rgba(255, 255, 255, 0.55);
   --chat-wallet-red-envelope-divider: rgba(255, 255, 255, 0.14);
+  /* 红包详情 / 领取列表：固定深色面板（浅/深主题一致，便于与红包红底对比） */
+  --chat-wallet-red-envelope-detail-bg: #2e2e2e;
+  --chat-wallet-red-envelope-detail-bg-subtle: #262626;
+  --chat-wallet-red-envelope-detail-fg: #ececec;
+  --chat-wallet-red-envelope-detail-fg-secondary: #c8c8c8;
+  --chat-wallet-red-envelope-detail-fg-muted: #8e8e93;
+  --chat-wallet-red-envelope-detail-fg-weak: #666666;
+  --chat-wallet-red-envelope-detail-divider: rgba(255, 255, 255, 0.06);
+  /* 红包拆取弹窗：沉浸底、红色顶栏 / 角标、金句文字 */
+  --chat-wallet-red-envelope-panel-bg: #111111;
+  --chat-wallet-red-envelope-header-bg: #d85648;
+  --chat-wallet-red-envelope-badge-bg: #e84e3f;
+  --chat-wallet-red-envelope-open-shadow: 0 0.75rem 2rem rgba(0, 0, 0, 0.28);
+  --chat-wallet-red-envelope-accent-fg: #eec392;
+  --chat-wallet-red-envelope-accent-fg-muted: rgba(238, 195, 146, 0.88);
+  --chat-wallet-red-envelope-accent-fg-weak: rgba(238, 195, 146, 0.72);
+  /* 红包金色（金额 / 手气王 / 开按钮渐变） */
+  --chat-wallet-red-envelope-gold: #d4a84b;
+  --chat-wallet-red-envelope-gold-soft: #d4c4a8;
+  --chat-wallet-red-envelope-gold-gradient-from: #f7e8bc;
+  --chat-wallet-red-envelope-gold-gradient-via: #e8cf88;
+  --chat-wallet-red-envelope-gold-gradient-to: #d4b56a;
+  --chat-wallet-red-envelope-open-btn-shadow: 0 0.25rem 0.625rem rgba(0, 0, 0, 0.22);
+  --chat-wallet-red-envelope-open-btn-highlight: inset 0 0.0625rem 0 rgba(255, 255, 255, 0.45);
+  --chat-wallet-red-envelope-open-fg: #3f3f3f;
+  --chat-wallet-red-envelope-close-border: rgba(255, 255, 255, 0.42);
+  --chat-wallet-red-envelope-close-fg: rgba(255, 255, 255, 0.92);
+  /* 红包封口 SVG（上盖渐变 / 下盖 / 描边） */
+  --chat-wallet-red-envelope-seal-from: #e85648;
+  --chat-wallet-red-envelope-seal-to: #df5244;
+  --chat-wallet-red-envelope-seal-base: #c63d31;
+  --chat-wallet-red-envelope-seal-stroke: rgba(0, 0, 0, 0.07);
   --chat-wallet-transfer-main-from: #f6a623;
   --chat-wallet-transfer-main-to: #e8871a;
   --chat-wallet-transfer-main-fg: #ffffff;
@@ -414,6 +445,11 @@
   --gp-card-back-border-casino: color-mix(in srgb, white 22%, #1a4080);
   --gp-card-back-inset-bg-casino: #122d5c;
   --gp-card-back-inset-border-casino: color-mix(in srgb, white 18%, #122d5c);
+  /* 扑克牌纸面：牌面图集加载前的文字兜底底色与字色 */
+  --gp-card-paper-bg: #f7f3e8;
+  --gp-card-paper-ink: #101010;
+  --gp-card-shadow-soft: rgb(0 0 0 / 0.35);
+  --gp-card-shadow-edge: rgb(0 0 0 / 0.18);
   --gp-action-primary-bg-casino: var(--warning-color-6);
 
   /* Markdown 行内 `code` 背景：相对正文叠一层，随主题变深浅，勿写死浅色 hex */
@@ -554,9 +590,10 @@
   }
 }
 
+/* --cw-stack-from-x：转场被打断时由 CwStack 注入当前视觉位置作为续播起点，缺省为固定起点 */
 @keyframes cw-stack-enter-fwd {
   from {
-    transform: translate3d(100%, 0, 0);
+    transform: translate3d(var(--cw-stack-from-x, 100%), 0, 0);
   }
   to {
     transform: translate3d(0, 0, 0);
@@ -566,7 +603,7 @@
 /** 下层视差左移比例（与 iOS UINavigationController 一致：仅平移、不缩放） */
 @keyframes cw-stack-leave-fwd {
   from {
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(var(--cw-stack-from-x, 0%), 0, 0);
   }
   to {
     transform: translate3d(-30%, 0, 0);
@@ -575,7 +612,7 @@
 
 @keyframes cw-stack-enter-back {
   from {
-    transform: translate3d(-30%, 0, 0);
+    transform: translate3d(var(--cw-stack-from-x, -30%), 0, 0);
   }
   to {
     transform: translate3d(0, 0, 0);
@@ -584,7 +621,7 @@
 
 @keyframes cw-stack-leave-back {
   from {
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(var(--cw-stack-from-x, 0%), 0, 0);
   }
   to {
     transform: translate3d(100%, 0, 0);
@@ -650,10 +687,302 @@ html {
   -moz-osx-font-smoothing: auto;
 }
 
+/* 游戏筹码与品牌底色上的反白文字：调色板集中在此定义，组件内只用 var() */
+:root {
+  --text-color-on-brand: #ffffff;
+
+  /* 筹码面值配色（1 / 5 / 10 / 25 / 50 / 100 / 500 / 1000） */
+  --gp-chip-1-color: #cbd5e1;
+  --gp-chip-1-ink: #e7eefc;
+  --gp-chip-5-color: #ff8a3d;
+  --gp-chip-5-ink: #ffd0b0;
+  --gp-chip-10-color: #35e6ff;
+  --gp-chip-10-ink: #c9f8ff;
+  --gp-chip-25-color: #34d399;
+  --gp-chip-25-ink: #c8f6e6;
+  --gp-chip-50-color: #ff5d7a;
+  --gp-chip-50-ink: #ffd3dc;
+  --gp-chip-100-color: #e6eefc;
+  --gp-chip-100-ink: #ffffff;
+  --gp-chip-500-color: #8b5cf6;
+  --gp-chip-500-ink: #ded3ff;
+  --gp-chip-1000-color: #f5c451;
+  --gp-chip-1000-ink: #ffe9b8;
+
+  /* 筹码圆环与面值的底色 */
+  --gp-chip-edge-bg: #071021;
+  --gp-chip-face-mid: #0b1220;
+  --gp-chip-face-deep: #070d18;
+  --gp-chip-face-dark: #04070e;
+
+  /* 筹码阴影与高光 */
+  --gp-chip-shadow-soft: rgb(0 0 0 / 0.45);
+  --gp-chip-shadow-medium: rgb(0 0 0 / 0.5);
+  --gp-chip-shadow-deep: rgb(0 0 0 / 0.55);
+  --gp-chip-text-shadow: rgb(0 0 0 / 0.7);
+  --gp-chip-text-shadow-strong: rgb(0 0 0 / 0.85);
+  --gp-chip-highlight: rgb(255 255 255 / 0.18);
+  --gp-chip-highlight-soft: rgb(255 255 255 / 0.14);
+  --gp-chip-highlight-strong: rgb(255 255 255 / 0.3);
+
+  /* 中奖结算浮层：各机台共用的金色主题 */
+  --gp-settle-accent: #ffce55;
+  --gp-settle-soft: #c8a25a;
+  --gp-settle-title: #ffe9b8;
+  --gp-settle-row-text: #f4e3c4;
+  --gp-settle-line: rgb(255 210 122 / 0.18);
+  --gp-settle-line-soft: rgb(255 210 122 / 0.14);
+  --gp-settle-ring-strong: rgb(255 210 122 / 0.4);
+  --gp-settle-glow: rgb(255 176 61 / 0.35);
+  --gp-settle-total-glow: rgb(255 176 61 / 0.75);
+  --gp-settle-total-glow-far: rgb(255 140 40 / 0.4);
+  --gp-settle-bg-top: rgb(24 10 8 / 0.96);
+  --gp-settle-bg-bottom: rgb(8 3 3 / 0.96);
+  --gp-settle-shadow: rgb(0 0 0 / 0.65);
+  --gp-settle-shadow-soft: rgb(0 0 0 / 0.6);
+
+  /* 游戏操作按钮：玻璃暗面 / 青色主操作 / 品红危险操作 */
+  --gp-btn-text: #dcecff;
+  --gp-btn-bg: #0b1220;
+  --gp-btn-bg-top: rgb(45 66 101 / 0.55);
+  --gp-btn-bg-bottom: rgb(10 16 28 / 0.9);
+  --gp-btn-border: rgb(120 220 255 / 0.22);
+  --gp-btn-border-hover: rgb(53 230 255 / 0.5);
+  --gp-btn-ink-inset: rgb(190 230 255 / 0.12);
+  --gp-btn-ink-inset-hover: rgb(190 230 255 / 0.18);
+  --gp-btn-ink-inset-active: rgb(190 230 255 / 0.1);
+  --gp-btn-ink-shade: rgb(0 0 0 / 0.35);
+  --gp-btn-ink-shade-soft: rgb(0 0 0 / 0.38);
+  --gp-btn-glow: rgb(53 230 255 / 0.18);
+
+  --gp-btn-primary-text: #03121c;
+  --gp-btn-primary-border: rgb(53 230 255 / 0.7);
+  --gp-btn-primary-top: #9cf6ff;
+  --gp-btn-primary-mid: #35e6ff;
+  --gp-btn-primary-bottom: #0bb6e2;
+  --gp-btn-primary-glow: rgb(53 230 255 / 0.32);
+  --gp-btn-primary-glow-strong: rgb(53 230 255 / 0.42);
+  --gp-btn-primary-ring: rgb(53 230 255 / 0.35);
+  --gp-btn-primary-inset: rgb(255 255 255 / 0.7);
+  --gp-btn-primary-inset-strong: rgb(255 255 255 / 0.8);
+  --gp-btn-primary-inset-active: rgb(255 255 255 / 0.5);
+  --gp-btn-primary-shade: rgb(6 82 110 / 0.45);
+  --gp-btn-primary-shade-active: rgb(6 82 110 / 0.35);
+  --gp-btn-primary-text-shadow: rgb(255 255 255 / 0.4);
+
+  --gp-btn-danger-text: #fff3f6;
+  --gp-btn-danger-border: rgb(255 93 122 / 0.45);
+  --gp-btn-danger-top: #ff96a9;
+  --gp-btn-danger-mid: #ff5d7a;
+  --gp-btn-danger-bottom: #e63a5e;
+  --gp-btn-danger-glow: rgb(255 93 122 / 0.28);
+  --gp-btn-danger-glow-strong: rgb(255 93 122 / 0.38);
+  --gp-btn-danger-inset: rgb(255 255 255 / 0.45);
+  --gp-btn-danger-inset-strong: rgb(255 255 255 / 0.5);
+  --gp-btn-danger-inset-active: rgb(255 255 255 / 0.35);
+  --gp-btn-danger-shade: rgb(120 12 40 / 0.4);
+  --gp-btn-danger-shade-active: rgb(120 12 40 / 0.35);
+  --gp-btn-danger-text-shadow: rgb(0 0 0 / 0.3);
+
+  /* 万人机台下注面板：深金主题 */
+  --gp-machine-text: #f4ecd8;
+  --gp-machine-text-soft: #cbb894;
+  --gp-machine-text-dim: #a99770;
+  --gp-machine-text-body: #ece2c8;
+  --gp-machine-gold: #ffd76a;
+  --gp-machine-gold-glow: rgb(255 196 64 / 0.45);
+  --gp-machine-gold-tint: rgb(255 215 106 / 0.14);
+  --gp-machine-gold-tint-strong: rgb(255 215 106 / 0.18);
+  --gp-machine-gold-border: rgb(255 215 106 / 0.3);
+  --gp-machine-gold-border-strong: rgb(255 215 106 / 0.35);
+  --gp-machine-gold-border-active: rgb(255 215 106 / 0.55);
+  --gp-machine-gold-solid: rgb(255 215 106 / 0.7);
+  --gp-machine-soft-border: rgb(203 184 148 / 0.35);
+  --gp-machine-bg-radial: rgb(70 52 18 / 0.55);
+  --gp-machine-bg-top: #14110a;
+  --gp-machine-bg-bottom: #070604;
+  --gp-machine-cell-top: rgb(52 42 16 / 0.9);
+  --gp-machine-cell-bottom: rgb(18 14 5 / 0.95);
+  --gp-machine-area-inset: rgb(0 0 0 / 0.3);
+  --gp-machine-player: rgb(88 170 255 / 0.55);
+  --gp-machine-player-solid: rgb(58 122 228 / 0.7);
+  --gp-machine-banker-solid: rgb(228 74 74 / 0.7);
+  --gp-machine-chip-bg: rgb(255 255 255 / 0.08);
+  --gp-machine-on-gold: #3a2200;
+  --gp-machine-topbar-shadow: 0 2px 0.5rem rgb(0 0 0 / 0.45);
+  --gp-machine-topbar-fg: #c9a97b;
+  --gp-machine-topbar-status: #e6cfa6;
+  --gp-machine-topbar-urgent: #ff8a7a;
+  --gp-machine-topbar-accent: #ffd06a;
+  --gp-machine-topbar-accent-glow: rgb(255 176 61 / 0.55);
+  --gp-machine-topbar-round-border: rgb(255 210 122 / 0.4);
+  --gp-machine-topbar-round-bg: rgb(0 0 0 / 0.35);
+  --gp-machine-topbar-history-title: #c8a25a;
+  --gp-machine-topbar-hist-border: rgb(255 210 122 / 0.28);
+  --gp-machine-topbar-hist-bg: rgb(12 3 5 / 0.82);
+  --gp-machine-topbar-hist-special-border: rgb(255 93 93 / 0.75);
+  --gp-machine-topbar-hist-special-shadow: 0 0 0.5rem rgb(255 93 93 / 0.4);
+  --gp-machine-dock-shadow: 0 -0.25rem 0.875rem rgb(0 0 0 / 0.45);
+  --gp-machine-dock-label: #a98a5e;
+  --gp-bet-cell-name: #ffe9b8;
+  --gp-bet-cell-mult: #ff3b30;
+  --gp-bet-cell-mult-glow: rgb(255 59 48 / 0.6);
+  --gp-bet-cell-bet-border: #f5c451;
+  --gp-bet-cell-bet-shadow:
+    inset 0 1px 0 rgb(255 233 184 / 0.24),
+    inset 0 0 1.125rem rgb(255 176 61 / 0.22),
+    0 0 0 1px rgb(245 196 81 / 0.55),
+    0 0 1rem rgb(255 176 61 / 0.35);
+  --gp-bet-cell-win-border: #fff3cf;
+  --gp-bet-cell-win-shadow:
+    0 0 0 2px rgb(255 233 184 / 0.75),
+    0 0 1.625rem rgb(255 176 61 / 0.65);
+  --gp-bet-sheet-border: rgb(255 210 122 / 0.3);
+  --gp-bet-sheet-bg: linear-gradient(180deg, rgb(46 8 13 / 0.97), rgb(16 3 5 / 0.99));
+  --gp-bet-sheet-shadow: 0 -0.5rem 1.25rem rgb(0 0 0 / 0.55);
+  --gp-bet-sheet-handle: #c9a97b;
+  --gp-bet-sheet-grip: rgb(255 210 122 / 0.55);
+
+  /* 加注金额面板：深色霓虹抽屉 */
+  --gp-raise-text: #eaf2ff;
+  --gp-raise-text-soft: #93a6c4;
+  --gp-raise-text-dim: #7f93b3;
+  --gp-raise-accent: #7ff0ff;
+  --gp-raise-accent-soft: #c9f8ff;
+  --gp-raise-accent-border: rgb(53 230 255 / 0.45);
+  --gp-raise-accent-border-strong: rgb(53 230 255 / 0.6);
+  --gp-raise-border: rgb(120 220 255 / 0.28);
+  --gp-raise-border-soft: rgb(120 220 255 / 0.18);
+  --gp-raise-border-faint: rgb(120 220 255 / 0.2);
+  --gp-raise-overlay: rgb(3 6 12 / 0.66);
+  --gp-raise-sheet-top: rgb(17 26 44 / 0.98);
+  --gp-raise-sheet-bottom: rgb(7 11 20 / 0.98);
+  --gp-raise-surface: rgb(11 18 32 / 0.9);
+  --gp-raise-surface-soft: rgb(11 18 32 / 0.8);
+  --gp-raise-field: rgb(4 9 18 / 0.9);
+  --gp-raise-shadow: rgb(0 0 0 / 0.55);
+  --gp-raise-confirm-top: rgb(53 230 255 / 0.28);
+  --gp-raise-confirm-bottom: rgb(53 230 255 / 0.12);
+  --gp-raise-confirm-text: #eaf9ff;
+
+  /* 牌桌底部手牌坞：暖金赌场底栏 */
+  --gp-hand-dock-border: rgb(233 201 126 / 0.28);
+  --gp-hand-dock-bg-top: rgb(25 39 30 / 0.94);
+  --gp-hand-dock-bg-bottom: rgb(7 14 10 / 0.98);
+  --gp-hand-dock-shadow: rgb(0 0 0 / 0.55);
+  --gp-hand-dock-glow: rgb(233 201 126 / 0.7);
+  --gp-hand-dock-ring-top: #f3dd9d;
+  --gp-hand-dock-ring-mid: #c89b4a;
+  --gp-hand-dock-ring-bottom: #7d5a25;
+  --gp-hand-dock-avatar-shadow: rgb(0 0 0 / 0.4);
+  --gp-hand-dock-avatar-top: #4a6f8c;
+  --gp-hand-dock-avatar-bottom: #223a4a;
+  --gp-hand-dock-avatar-text: #fdf4df;
+  --gp-hand-dock-name: #f7eedb;
+  --gp-hand-dock-badge-top: #d94a4a;
+  --gp-hand-dock-badge-bottom: #972020;
+  --gp-hand-dock-badge-border: rgb(255 220 150 / 0.5);
+  --gp-hand-dock-badge-text: #ffeccb;
+  --gp-hand-dock-chips-bg: rgb(4 14 9 / 0.6);
+  --gp-hand-dock-chips-text: #ffe3a8;
+  --gp-hand-dock-hint: #fff;
+  --gp-hand-dock-placeholder: rgb(210 225 210 / 0.5);
+  --gp-hand-dock-pending: rgb(255 227 168 / 0.8);
+
+  /* 真实棋牌牌桌：木质桌沿 + 绿色绒面 */
+  --gp-table-gold: #e9c97e;
+  --gp-table-gold-soft: #ffe3a8;
+  --gp-table-cream: #f7eedb;
+  --gp-table-cream-dim: #f2e3c4;
+  --gp-table-cream-bright: #ffe9bd;
+  --gp-table-gold-08: rgb(233 201 126 / 0.08);
+  --gp-table-gold-15: rgb(233 201 126 / 0.15);
+  --gp-table-gold-24: rgb(233 201 126 / 0.24);
+  --gp-table-gold-30: rgb(233 201 126 / 0.3);
+  --gp-table-gold-35: rgb(233 201 126 / 0.35);
+  --gp-table-gold-45: rgb(233 201 126 / 0.45);
+  --gp-table-gold-50: rgb(233 201 126 / 0.5);
+  --gp-table-gold-55: rgb(233 201 126 / 0.55);
+  --gp-table-gold-60: rgb(233 201 126 / 0.6);
+  --gp-table-gold-80: rgb(233 201 126 / 0.8);
+  --gp-table-gold-85: rgb(233 201 126 / 0.85);
+  --gp-table-white-06: rgb(255 255 255 / 0.06);
+  --gp-table-white-08: rgb(255 255 255 / 0.08);
+  --gp-table-black-45: rgb(0 0 0 / 0.45);
+  --gp-table-black-50: rgb(0 0 0 / 0.5);
+  --gp-table-black-60: rgb(0 0 0 / 0.6);
+  --gp-table-board-bg: radial-gradient(120% 80% at 50% -10%, #2c1e13 0%, #140d08 46%, #080503 100%);
+  --gp-table-room-bg: radial-gradient(90% 70% at 50% 0%, rgb(120 80 40 / 0.2), transparent 60%),
+    radial-gradient(70% 60% at 50% 110%, rgb(0 0 0 / 0.7), transparent 60%);
+  --gp-table-wood-bg: repeating-linear-gradient(100deg, rgb(255 255 255 / 0.045) 0 1px, rgb(0 0 0 / 0.05) 1px 5px),
+    linear-gradient(158deg, #7d4f2b 0%, #402612 26%, #2a170d 52%, #59371d 74%, #24140a 100%);
+  --gp-table-wood-shadow: 0 22px 46px rgb(0 0 0 / 0.62), 0 1px 0 rgb(255 255 255 / 0.08) inset,
+    0 -2px 0 rgb(0 0 0 / 0.55) inset;
+  --gp-table-felt-bg: radial-gradient(ellipse 72% 52% at 50% 16%, rgb(120 220 172 / 0.2), transparent 62%),
+    radial-gradient(ellipse 88% 76% at 50% 44%, #338866 0%, #22684a 46%, #15442f 100%);
+  --gp-table-felt-shadow: 0 0 0 2px rgb(233 201 126 / 0.42) inset, 0 0 0 7px rgb(0 0 0 / 0.32) inset,
+    0 30px 70px rgb(0 0 0 / 0.42) inset;
+  --gp-table-felt-texture: repeating-linear-gradient(45deg, rgb(255 255 255 / 0.02) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.028) 0 1px, transparent 1px 4px);
+  --gp-table-phase-bg: rgb(7 18 12 / 0.78);
+  --gp-table-phase-shadow: 0 8px 18px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.1);
+  --gp-table-phase-urgent-shadow: 0 0 18px rgb(233 201 126 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.12);
+  --gp-table-dealer-head-bg: linear-gradient(160deg, #30200f, #120b06);
+  --gp-table-dealer-total-bg: linear-gradient(180deg, #ffe9ac, #d3a44b);
+  --gp-table-dealer-total-text: #3c2506;
+  --gp-table-caption-bg: rgb(6 16 10 / 0.6);
+  --gp-table-caption-text: rgb(255 227 168 / 0.9);
+  --gp-table-pot-bg: rgb(5 16 10 / 0.55);
+  --gp-table-pot-chip-bg: linear-gradient(180deg, #f3d78f, #c1923f 58%, #8a5f1d);
+  --gp-table-pot-chip-shadow: 0 2px 3px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.5);
+  --gp-table-pot-text: #c7dccd;
+  --gp-table-felt-text: #d8e9dc;
+  --gp-table-felt-text-soft: #bfe0cd;
+  --gp-table-deck-bg: rgb(5 16 10 / 0.4);
+  --gp-table-deck-text: rgb(220 238 224 / 0.8);
+  --gp-table-deck-stack-border: rgb(255 255 255 / 0.35);
+  --gp-table-deck-stack-bg: repeating-linear-gradient(45deg, #1d3a6b 0 2px, #142b52 2px 4px);
+  --gp-table-avatar-ring: linear-gradient(160deg, #f3dd9d, #c89b4a 55%, #7d5a25);
+  --gp-table-avatar-tone-1: linear-gradient(150deg, #3f6f8c, #1d3d55);
+  --gp-table-avatar-tone-2: linear-gradient(150deg, #6b5a8f, #362b52);
+  --gp-table-avatar-tone-3: linear-gradient(150deg, #4f7d5a, #223e2c);
+  --gp-table-avatar-tone-4: linear-gradient(150deg, #8c5a4a, #4a2a22);
+  --gp-table-avatar-tone-5: linear-gradient(150deg, #8c7a3f, #4a3f1d);
+  --gp-table-avatar-tone-6: linear-gradient(150deg, #4a6f8c, #223a4a);
+  --gp-table-seat-shadow: rgb(0 0 0 / 0.5);
+  --gp-table-seat-initial: #fdf4df;
+  --gp-table-seat-name: #f9efdb;
+  --gp-table-seat-name-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
+  --gp-table-seat-chips-bg: rgb(4 14 9 / 0.55);
+  --gp-table-seat-chips-text: #ffe1a0;
+  --gp-table-count-bg: rgb(8 20 14 / 0.82);
+  --gp-table-pending-bg: rgb(8 20 14 / 0.8);
+  --gp-table-bet-bg: rgb(6 16 10 / 0.7);
+  --gp-table-bet-border: rgb(233 201 126 / 0.35);
+  --gp-table-badge-bg: linear-gradient(180deg, #d94a4a, #972020);
+  --gp-table-badge-border: rgb(255 220 150 / 0.55);
+  --gp-table-badge-text: #ffeccb;
+  --gp-table-badge-shadow: 0 2px 6px rgb(0 0 0 / 0.45);
+  --gp-table-timer-bg: radial-gradient(circle at 35% 30%, #fff3c4, #e2b455 60%, #a2731f);
+  --gp-table-timer-border: rgb(255 250 225 / 0.8);
+  --gp-table-timer-text: #43290a;
+  --gp-table-timer-shadow: 0 2px 6px rgb(0 0 0 / 0.45);
+  --gp-table-coin-bg: radial-gradient(circle at 35% 30%, #ffe9a8, #d9a441 60%, #8a5f1d);
+  --gp-table-coin-ring: rgb(255 255 255 / 0.35);
+  --gp-table-status-text: #bfe0cd;
+  --gp-table-status-shadow: 0 1px 2px rgb(0 0 0 / 0.7);
+  --gp-table-join-text: rgb(255 226 165 / 0.9);
+  --gp-table-pulse-ring-1: #ffe6a7;
+  --gp-table-pulse-ring-2: #fff1c4;
+  --gp-table-pulse-glow: rgb(255 214 120 / 0.45);
+  --gp-table-pulse-glow-strong: rgb(255 214 120 / 0.75);
+}
+
 /*
  * 层级令牌防覆盖：部分第三方样式（如 cherry-markdown）也用 :root 声明整套
- * z-index 阶梯（--z-index-sticky: 1020 / --z-index-modal: 1050 …），会把顶栏
- * 抬到弹窗之上。这里用 html:root 提高优先级，把库内整套层级栈固定住。
+ * z-index 阶梯（--z-index-sticky: 1020 / --z-index-modal: 1050 …），与基础令牌
+ * 同优先级且可能后加载，会把顶栏抬到弹窗之上。这里用 html:root 提高一级优先级，
+ * 把库内整套层级栈固定住，保证任何第三方样式后加载都无法改写。
  */
 html:root {
   /** 同 stacking context 内压到内容下方（如 Popup 菱形 arrow） */

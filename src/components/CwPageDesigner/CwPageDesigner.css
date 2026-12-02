@@ -1,0 +1,15 @@
+.cw-page-designer {
+  min-height: 100%;
+  padding: 24px;
+  background: var(--bg-color-page);
+  transition: background 0.15s, box-shadow 0.15s;
+}
+.cw-page-designer.is-drop-target {
+  background: color-mix(in srgb, var(--brand-color-6) 8%, transparent);
+}
+.cw-page-designer-empty {
+  color: var(--text-color-placeholder);
+  font-size: 14px;
+  padding: 40px;
+  text-align: center;
+}

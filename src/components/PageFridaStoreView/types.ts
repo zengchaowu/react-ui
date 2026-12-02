@@ -1,0 +1,1 @@
+export type { FridaStoreCatalogItem, FridaStorePageDeps } from '../aiChat/types'

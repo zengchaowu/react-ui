@@ -1,0 +1,85 @@
+/* 机台下注格：结构 + 三态，底色与图标由宿主负责 */
+.bs-mbc {
+  --bs-mbc-name-color: var(--gp-bet-cell-name);
+  --bs-mbc-name-size: 0.6875rem;
+  --bs-mbc-mult-color: var(--gp-bet-cell-mult);
+  --bs-mbc-mult-size: 0.5625rem;
+  --bs-mbc-bet-border: var(--gp-bet-cell-bet-border);
+  --bs-mbc-bet-shadow: var(--gp-bet-cell-bet-shadow);
+  --bs-mbc-win-border: var(--gp-bet-cell-win-border);
+  --bs-mbc-win-shadow: var(--gp-bet-cell-win-shadow);
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.02rem;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  border: none;
+  background: transparent;
+  padding: 0.3rem 0.2rem 0.4rem;
+  text-align: center;
+  outline: none;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.16s ease,
+    opacity 0.2s ease;
+}
+
+.bs-mbc:active {
+  transform: scale(0.95);
+}
+
+.bs-mbc__name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--bs-mbc-name-size);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  color: var(--bs-mbc-name-color);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bs-mbc__mult {
+  font-size: var(--bs-mbc-mult-size);
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--bs-mbc-mult-color);
+  text-shadow: 0 0 0.5rem var(--gp-bet-cell-mult-glow);
+}
+
+.bs-mbc__badge {
+  display: inline-flex;
+  height: 1.6rem;
+  align-items: center;
+  font-size: 1rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--bs-mbc-mult-color);
+}
+
+/* 下注格角标：筹码堆 + 紧凑总额 */
+.bs-mbc__chips {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.bs-mbc.is-bet {
+  border-color: var(--bs-mbc-bet-border);
+  box-shadow: var(--bs-mbc-bet-shadow);
+}
+
+.bs-mbc.is-win {
+  border-color: var(--bs-mbc-win-border);
+  box-shadow: var(--bs-mbc-win-shadow);
+}
+
+.bs-mbc.is-lose {
+  opacity: 0.38;
+  filter: saturate(0.6);
+}
