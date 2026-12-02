@@ -1,5 +1,164 @@
 # @zengchaowu/react-ui CHANGELOG
 
+## 0.7.0 (待发布)
+
+### Sentry / uni 壳桥接改为运行时注入，去掉变量说明符绕过编译的临时方案
+
+此前 `chatKit/lib/observability/sentry.ts` 与 `chatKit/lib/uniShellBridge.ts` 用变量说明符 +
+`import(/* @vite-ignore */ ...)` 绕开 TS / Rollup 的静态解析（因为 `package.json` 没声明
+`@sentry/react`、`zcw-uniapp-bridge`），行为与 Vue 版不一致且问题被隐藏。现与 `@zengchaowu/vue-ui@2.7.0` 对齐：
+
+- Sentry SDK：宿主通过 `configureChatObservabilityRuntime({ loadSentrySdk })` 注入（React 侧通常是 `() => import('@sentry/react')`），未注入则不做远端上报。
+- uni 壳桥接：宿主通过 `configureCapacitorRuntime({ loadUniBridge })` 注入，未注入时 `loadUniShellBridge()` 抛「未启用」。
+
+组件库不再 import 上述任何包，`package.json` 不需要声明对应 peer；升级步骤与 Vue 版一致（见
+`packages/vue-ui/CHANGELOG.md` 的 2.7.0 一节）。
+
+## 0.6.0 (2026-12-02)
+
+### 组件目录与 `@zengchaowu/vue-ui` 全量对齐（`check:component-parity` → 355 = 355）
+
+补齐 Chat 壳 / 消息 / 会话视图 / 登录 / 联系人 / 福利中心 / 红包 / 转账 / 钱包 / 通话 / 远程协助 / 会话管理域，
+`vue=355 / react=355` 双向一致（`Cw|Tp|Page|Bs` 全前缀）。本轮以新增为主，仅替换了两处早期重复实现。
+
+新增组件（41 个，均可从子路径 `@zengchaowu/react-ui/<Name>` 引用）：
+
+- **Chat 壳**：`CwChatShellCachedRouterView` / `CwChatShellDesktopDownloadEntry` / `CwChatMobileNavBar` /
+  `CwChatMobileSubPage` / `CwChatElectronWindowTitleBar`、`CwChatOverlayStackShell` / `CwChatOverlayFlowListHeader`
+  （`CwChatShell*` 其余 7 个经由既有 `CwChatShell` barrel 导出）。
+- **消息 / 输入**：`CwChatMessageColumn` / `CwChatMessageColumnHeader` / `CwChatMessageComposerArea` /
+  `CwChatMessageMultiSelectActionBar` / `CwChatMessageInlineAttachmentsReadonlyDialog`、
+  `CwChatReadonlyMessageBubbleList` / `CwChatDialogReadonlyMessagesBody` / `CwChatForwardBundleDetailDialog`、
+  `CwChatForwardConversationPickerDialog` / `CwChatForwardConversationPickerRow`、`CwChatNewConversationDialog`、
+  `CwChatConversationHistoryPanel` / `CwChatConversationHistoryFilterFields`、`CwMessageAttachmentGridCell`、
+  `CwChatObservabilityBoundary`、`CwChatMarkdownMermaidBlock`（静态依赖 `mermaid`，按 AGENTS 5.6 只走子路径）。
+- **会话视图**：`CwChatViewConversationListPanel` / `CwChatViewConversationListSlot` /
+  `CwChatViewAgentPickerDialogContent` / `CwChatViewMemberPickerDialogContent` /
+  `CwChatViewMobileMessagesShell` / `CwChatViewMobileMessageColumn`。
+- **登录 / 联系人 / 成员**：`CwLoginDialogContent` / `CwLoginDialogMobileStack`、`BsContactsMemberPickerDialog` /
+  `BsContactsMemberAddDialog` / `BsContactsViewContactRow` / `BsContactsViewIndexBar`、`CwMemberGridCell`。
+- **页面**：`PageChatConversationBackgroundView` / `HistoryView` / `InviteMembersView` / `ManageView` /
+  `NameEditView` / `ProjectLeadPickerView`、`PageChatShellEmbedView`、`PageWelfareView`。
+
+第二批（20 个，Chat IM 业务域）：
+
+- **红包**：`BsChatRedEnvelopeClaimList` / `DetailPanel` / `OpenPanel` / `OpenSealShape` / `SendNav` / `SendPanel`。
+- **转账 / 钱包**：`BsChatTransferMemberPickerPanel` / `BsChatTransferSendPanel`、`BsChatWalletPayPasswordSetupStackPane`、
+  `BsChatWalletSendFlowHost`。
+- **通话 / 远程协助**：`BsChatImCallOverlay`、`BsChatImRemoteAssistOverlay`、`BsRemoteAssistTargetMachineSheetContent`、
+  `BsRemoteAssistTypeSheetContent`。
+- **会话管理**：`BsConversationManageSheet`、`BsConversationManageSettingsBody`；`PageChatConversationManageView`
+  改为按 Vue 结构装配管理面板（`mobilePageNav` + 成员列表 / 名称编辑 / 聊天背景 / 项目负责人子页）。
+- **其它**：`BsChatStandaloneAppLayout`、`BsElectronAppUpdateFloater`、`BsImPeerProfileDialog`、
+  `BsProjectLeadAgentPickerDialogContent`。
+
+配套内部能力（`src/chatKit/**`，不对外导出，与 `vue-ui` 同路径结构）：
+
+- `constants/`：默认头像、输入框工具栏文案、合并转发文案、红包图标。
+- `lib/`：`chatDownloadByUrl`（含文件气泡下载进度订阅 `useFileMessageDownloadProgress`）、
+  `chatInlineAttachmentDownload`、`chatRevealLocalFile`、`chatAttachmentPreviewMenu`、
+  `chatInlineAttachmentDisplay`、`observability`、`markdown/useMermaidDiagram`、`copyTextWithChatFeedback`、
+  `conversationManageSheetDeps`、`navigateToChatConversation`（in-app / 宿主路由 / window.location 三级回退）、
+  `openChatConversationWithPeer`、`openImPeerProfileDialog`。
+- `hooks/`：`useChatLayoutViewport`（+ `ChatLayoutViewportProvider`）、`useChatLayoutBelowMdMedia`、
+  `useChatMessageColumnModel`、`useChatMessageMultiSelect`、`useChatComposerVoiceInput`、
+  `useAiChatVoiceInput`、`useConversationInviteMembersPicker`、`welfareRuntime` 等；第二批新增
+  `wallet/{useRedEnvelopeDetailViewModel,useRedEnvelopeOpenPanelModel,useRedEnvelopeSendPanelForm,useWalletSendFlowPayPassword}`、
+  `imCall/{imCallRuntimeConfig,useImCallSession,useImRemoteAssistSession,imRemoteAssistControl}`、
+  `conversation/{useConversationManageSheet,useConversationManageSheetPanes}`。
+- `chatIm` 文案域补齐到与 Vue 全量一致（142 个 key：通话、远程协助、红包、转账、会话管理、应用更新、用户资料）。
+
+文案域新增 `commonChat` / `commonChatCell` / `commonChatShell` / `commonForm` / `sharedChat` / `sharedTool` /
+`sharedUi`，与 Vue 逐 key 对齐；`commonChatKit` 补语音录制 5 个 key，`commonOverlay` 补 `login` 命名空间。
+
+修复与清理：
+
+- `CwExcelEditor` 补齐 `collab` / `remoteSelections` 消费：协同模式下撤销 / 重做交给宿主 `UndoManager`，
+  远端选区按当前工作表过滤后交给内核，`BsYjsSheetEditor` 协同撤销与远端选区生效（0.5.0 已知差异已消除）。
+- 删除早期重复实现（`CwChatShell/*.tsx` 7 个扁平文件、`CwLoginDialog/CwLoginDialogContent.tsx` 与
+  `CwLoginDialog/CwLoginDialogMobileStack.tsx`），旧路径改为 re-export 新实现，行为统一到带 i18n 的版本。
+
+已知差异：
+
+- `CwChatShellCachedRouterView` 只渲染 `children`，页面缓存需宿主自行实现（React 无 `KeepAlive` 等价物）。
+- `CwChatMarkdownMermaidBlock` 静态依赖 `mermaid`，按 AGENTS 5.6 只从子路径暴露，不进根入口。
+- 通话 / 远程协助只移植到状态层：`useImCallSession` / `useImRemoteAssistSession` 负责状态机、动作与时长，
+  Socket 信令绑定、WebRTC 建连、屏幕采集与 `RTCDataChannel` 控制通道需宿主通过
+  `updateImCallSession` / `setImCallLocalStream` / `setImCallRemoteStream` / `configureImRemoteAssistHandlers`
+  等接口注入（Vue 侧内置在 composable 内）。
+- `BsConversationManageSheet` 的项目负责人选择统一走 push 子页（`PageChatConversationProjectLeadPickerView`）；
+  Vue 在非移动端用 `BsProjectLeadAgentPickerDialogContent` 弹 Dialog，React 侧不区分宿主形态。
+  成员资料弹层已按 Vue 移植命令式 `openImPeerProfileDialog`（含管理员移除成员），默认行为一致。
+
+## 0.5.0 (2026-12-02)
+
+### 公共导出与 `@zengchaowu/vue-ui` 对齐（`vueOnly = 0`）
+
+按「Vue ⊆ React」约定补齐根入口：`node scripts/check-export-parity.mjs` 的 `vueOnly` 已从 352 收敛到 **0**
+（`vue=2021 / react=2479`）。本轮为纯新增，既有导出名、props 契约、行为均未改动。
+
+新增模块分组：
+
+- **AiChat 域**：`BsAiChatBindPhoneDialog` / `BindWechatDialog` / `SessionRenameDialog` / `ShareImageDialog` /
+  `PointsRechargeDialog` / `WalletRechargeDialog` / `RecordsDialog` / `WelfareDialog` / `WelfareCheckinDialog` /
+  `SystemSettingsDialog` / `VoiceCallOverlay`、`BsAiChatMainPanel` / `ComposerArea` / `SessionListPanel` /
+  `ModelSelectPage` / `ModelSettingsPage` / `ModelSettingsSheetBody`、`CwChatMessageListArea`、
+  `PageAiChatView` / `PageAiChatShareView` / `PageFridaStoreView`；
+  hooks：`useAiChatComposerAttachments` / `useAiChatMessageActions` / `useAiChatMessageSpeech` /
+  `useAiChatPointsRechargeDialog` / `useAiChatWalletRechargeDialog` / `useAiChatAttachSheet` /
+  `useAiChatComposerVoice` / `useAiChatSessionListActions` / `useAiChatSystemSettingsAbout` / `useAiChatViewSidebar` /
+  `useBindPhoneForm` / `useWechatBindFlow`；命令式：`openAiChatRecordsDialog` / `openAiChatSystemSettingsOverlay` /
+  `openAiChatModelSettingsSheet` / `showAiChatBindPhoneDialog` 等。
+- **CodeWorkspace 域**：19 个 `useCodeWorkspace*` hook（文件树 / 编辑器标签 / 搜索 / FsWatch / Git 全家桶 / 终端 /
+  侧栏 / 窗口标题）、`BsCodeWorkspace*` 15 个组件、`BsYjsDocumentEditor` / `BsYjsSheetEditor`、
+  `BsFileTreeNodeLabel`、`BsDistributeAppFormDialog`、`BsProjectMachineBindingRow`、`layoutRegistry`
+  （`registerLayout` / `getLayout` / `listLayouts` / `resolveLayoutComponent`）、
+  `createUseNativePermissionGuide`、`useCwChatAttachmentPreview`、electron 窗口标题工具。
+- **游戏 / 牌桌**：`BsPlayingCard`、`BsCardHandRow`、`BsBetChip*`、`BsGame*`（13 个）、`BsMachine*`（8 个）。
+- **其余 Cw\***：`CwSoundToggle`、`CwPresenceDot`、`CwMediaCard`、`CwMediaMiniPlayer`、`CwTemplateCard`、
+  `CwWorkAiResultCard`、`CwDocVersionList`、`CwFloatingEntry`、`CwPageDesigner` 家族。
+
+配套改动：
+
+- 文案域新增 `commonChatKit` / `codeWorkspace` / `game` / `commonDisplay` / `commonDevtool` / `workAi` /
+  `commonFloatingEntry` / `commonDocEditor` / `commonOverlay` / `chatIm`，`common` 域与 Vue 全量对齐。
+- `assets/tokens/tokens.css` 与 Vue 同步（补齐游戏 / 牌桌 / 结算等 287 个 token）。
+- 新增可选 peer `@zengchaowu/page-dsl`（`CwPageDesigner` 画布 DSL 运行时），未安装不影响其它组件。
+- `scripts/check-export-parity.mjs` 支持 `scripts/export-parity-allowlist.json`：仅收录 React 侧没有同名对应物的
+  条目（Vue `Ref` 对象、Vue 命令式宿主组件、运行时重依赖只走子路径的 3D 组件），每条必须写明原因。
+
+已知差异：
+
+- `BsCodeWorkspaceProjectRoomThree` 静态依赖 `@zengchaowu/ui-shared-3d`，按 AGENTS 5.6 只从子路径
+  `@zengchaowu/react-ui/BsCodeWorkspaceProjectRoomThree` 暴露，不进根入口。
+- `CwExcelEditor` 尚未消费协同相关 props（`BsYjsSheetEditor` 的协同撤销 / 远端选区需该实现补齐后生效）。
+
+## 0.4.0 (2026-12-02)
+
+### 编辑器 / 可视化内核二次拆包（使用方需按需安装）
+
+`@zengchaowu/ui-shared-editor` 原先把 CodeMirror、monaco-editor、cherry-markdown 三套内核写在同一个
+`dependencies`，`@zengchaowu/ui-shared-visual` 同样把 mermaid 与 leaflet 绑在一起。现在按能力拆成四个子包，
+原包只保留 CodeMirror 内核：
+
+| 原路径 | 新路径 | 该子包带进来的重依赖 |
+| --- | --- | --- |
+| `@zengchaowu/ui-shared-editor/monaco` | `@zengchaowu/ui-shared-editor-monaco/monaco` | `monaco-editor` |
+| `@zengchaowu/ui-shared-editor/cherry-markdown` | `@zengchaowu/ui-shared-editor-cherry/cherry-markdown` | `cherry-markdown` |
+| `@zengchaowu/ui-shared-visual/leaflet` | `@zengchaowu/ui-shared-map/leaflet` | `leaflet` |
+
+`@zengchaowu/ui-shared-visual` 已废弃，工作区中已删除，不再发版。
+
+升级步骤：
+
+1. `pnpm add @zengchaowu/ui-shared-editor@^0.1.3`：`TpCodeEditor` 等 CodeMirror 组件必需。
+2. 用到 `TpMonacoEditor` 再装 `@zengchaowu/ui-shared-editor-monaco`。
+3. 用到 `TpCherryMarkdown` 再装 `@zengchaowu/ui-shared-editor-cherry`。
+4. 用到 `TpLeaflet` 再装 `@zengchaowu/ui-shared-map`。
+5. 从 `package.json` 删掉 `@zengchaowu/ui-shared-visual`，执行 `pnpm install` + `pnpm prune`。
+
+四个子包都声明为可选 peer，未安装不会让 `pnpm install` 报错，但对应用例会加载失败，请按上面第 2–4 条补齐。
+
 ## 0.3.1 (2026-12-02)
 
 ### `CwPdfEditor` 编辑内核拆包（使用方需按需安装）
