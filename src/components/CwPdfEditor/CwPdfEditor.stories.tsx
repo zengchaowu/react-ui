@@ -6,7 +6,7 @@ import type { CwPdfEditorHandle } from './types'
 import type { CwPdfSource } from '@zengchaowu/ui-shared/components/CwPdfEditor/types'
 import { defaultTexts } from '@zengchaowu/ui-shared/components/CwPdfEditor/texts'
 import samplePdf from '../../storybook/assets/cw-pdf-editor/sample.pdf?url'
-import { pdfDocumentToArrayBuffer } from '@zengchaowu/ui-shared-pdf/CwPdfEditor/pdfEdit'
+import { pdfDocumentToArrayBuffer } from '@zengchaowu/ui-shared-pdf-edit/CwPdfEditor/pdfEdit'
 
 const meta: Meta<typeof CwPdfEditor> = {
   title: '1. Components/Display/CwPdfEditor',

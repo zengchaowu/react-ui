@@ -2303,7 +2303,7 @@
     "@storybook/addon-essentials": "^8.1.0",
     "@storybook/react": "^8.1.0",
     "@storybook/react-vite": "^8.1.0",
-    "pdf-lib": "^1.17.1",
+    "@zengchaowu/ui-shared-pdf-edit": "workspace:*",
     "@types/leaflet": "^1.9.21",
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",
