@@ -8,6 +8,11 @@ export type {
   CwImMentionProfileClickPayload,
 } from '@zengchaowu/ui-shared/components/CwMessageInput/chips/mentionProfile.types'
 export { FileRefNode, type FileRefNodeOptions } from './extensions/FileRefNode'
+export {
+  prewarmCwFileChipDragImage,
+  setCwFileChipDragImage,
+  type CwFileChipDragImageOptions,
+} from './chips/setCwFileChipDragImage'
 export { ImageClipNode, type ImageClipNodeOptions } from './extensions/ImageClipNode'
 export { ImMentionNode, type ImMentionNodeOptions } from './extensions/ImMentionNode'
 export { resolveDroppedFilePath } from '@zengchaowu/ui-shared/components/CwMessageInput/functions/resolveDroppedFilePath'

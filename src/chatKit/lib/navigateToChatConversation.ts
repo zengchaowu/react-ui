@@ -25,6 +25,35 @@ export function bindChatConversationNavigate(handler: NavigateToConversationHand
   appNavigate = handler
 }
 
+/** 宿主路由的最小形态：vue-router 风格 `push` 或 react-router 风格 `navigate` */
+export interface ChatAppRouterLike {
+  /** vue-router 风格：`push({ path: '/', query: { c } })` */
+  push?: (to: { path: string; query: { c: string } }) => void | Promise<void>
+  /** react-router 风格：直接接收 href */
+  navigate?: (href: string) => void | Promise<void>
+  replace?: (href: string) => void | Promise<void>
+}
+
+/**
+ * 主应用根组件挂载时绑定，供 DynamicDialog 等脱离主树的场景跳转会话。
+ * 与 Vue `bindChatAppRouter(router)` 行为一致：跳到 `/?c=<conversationId>`。
+ * 传 null 解绑。
+ */
+export function bindChatAppRouter(router: ChatAppRouterLike | null): void {
+  if (!router) {
+    bindChatConversationNavigate(null)
+    return
+  }
+  if (router.push) {
+    bindChatConversationNavigate((id) => router.push!({ path: '/', query: { c: id } }))
+    return
+  }
+  const navigate = router.navigate ?? router.replace
+  bindChatConversationNavigate(
+    navigate ? (id) => navigate(`/?c=${encodeURIComponent(id)}`) : null,
+  )
+}
+
 /** 微应用（如 contacts）绑定：无路由回退时跳转到聊天壳地址；默认回退当前 window.location.href */
 export function bindChatConversationFallbackHref(resolve: (() => string) | null): void {
   conversationFallbackHref = resolve

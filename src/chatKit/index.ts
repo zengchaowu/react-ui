@@ -381,3 +381,44 @@ export * from './hooks/chatView/createUseChatViewPage'
 
 /* 第二十五批：项目工作区会话 Tab 域（对应 vue `chatView/createUseImProjectChatTabs`） */
 export * from './hooks/chatView/createUseImProjectChatTabs'
+
+/* 第二十六批：Vue 本地壳层模块（第一批：本机标识 / 原生 shell / 系统栏 / 短视频上传 / 附件调试 / 会话面板样式 / Markdown 扩展） */
+export * from './lib/projectMachine'
+export * from './lib/capacitorShellExec'
+export * from './lib/systemBars'
+export * from './functions/api/chat/videoUpload'
+export * from '../utils/cwAttachmentPreviewDebug'
+export * from './constants/chatConversationManageSheetStyles'
+export * from './lib/markdown/chatMarkdownCodeBlockExtensions'
+export { createImAiAgentsApi } from '@zengchaowu/shared/functions/chat/lib/imAiAgentsApi'
+export type {
+  AiAgentRuntimeSnapshot,
+  AiAgentTaskRunRow,
+  CreateImAiAgentsApiOptions,
+  ImAiAgentsDoFetch,
+} from '@zengchaowu/shared/functions/chat/lib/imAiAgentsApi'
+
+/* 第二十七批：路由开窗 / 下载版本号 / 通话流只读对象 / IM 网关 Socket 绑定层 / 录音会话工厂 */
+export * from './lib/openChatRouteWindow'
+export * from './lib/download/downloadRevisions'
+export * from './lib/imCallStreamRefs'
+export * from './lib/imGatewaySocket'
+
+/* 第二十八批：更新检查（渲染进程发布清单 / 原生壳手动检查 / Electron 更新控制） */
+export * from './lib/chatReleaseUpdateCheck'
+export * from './lib/runCapacitorManualUpdateCheck'
+export * from './lib/electronAppUpdate'
+
+/* 第二十九批：Vue 运行时桥接的 React 等价实现（路由绑定 / 壳能力 / 窄表单页 / 登录弹窗 / 原生壳工具桥） */
+export * from './lib/presentPhoneLoginDialog'
+export * from './lib/pushCwNarrowFormPage'
+export * from './aiChat/provideChatShellCapabilities'
+export * from './lib/imNativeShellToolBridge'
+
+/* 第三十批：页面 / 调试组件（对应 vue `chatKit/components/{PageChatView,PageChatLayout,BsChatMusicMiniPlayer,BsChatShellUpdateButton,BsDeviceFarmDebugPanel}`） */
+export * from './constants/chatShellTabsContext'
+export * from './components/BsChatMusicMiniPlayer'
+export * from './components/BsChatShellUpdateButton'
+export * from './components/BsDeviceFarmDebugPanel'
+export * from './components/PageChatView'
+export * from './components/PageChatLayout'

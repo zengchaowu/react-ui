@@ -34,17 +34,11 @@
 
 新增门禁 `pnpm run check:chat-export-parity`（`scripts/check-chat-export-parity.mjs`）：对比两端 `/chat` 入口的
 导出名，要求 `vueOnly = 0`；Vue 专属条目登记在 `scripts/chat-export-parity-allowlist.json`
-（**75 条**，每条写明原因）。允许清单里一旦出现「React 已实现」的条目会直接失败，避免清单腐化。
+（**0 条**，允许清单已清空）。允许清单里一旦出现「React 已实现」的条目会直接失败，避免清单腐化。
 
-已知差异（尚未移植，均在允许清单内）：
-
-- Vue Composition API 专属 composable 与 `createUseXxx` 工厂（`useChatView*` / `createUseChatView*` /
-  `createUseAiChat*` / `createUseChatLayoutShell` 等约 250 个）及其 Options / Deps 类型：React 侧按 hooks 约定
-  重写后再从入口导出。
-- 页面 / 调试组件：`PageChatView`、`PageChatLayout`、`BsChatMusicMiniPlayer`、`BsChatShellUpdateButton`、
-  `BsDeviceFarmDebugPanel` 尚未在 react-ui 落地。
-- Vue 本地编排模块：`createElectronAppUpdate`、`provideChatShellCapabilities`、`chatShellImmersiveMode`、
-  `bindChatAppRouter` 等。
+已知差异（尚未移植）：Vue Composition API 专属 composable 与 `createUseXxx` 工厂（`useChatView*` /
+`createUseChatView*` / `createUseAiChat*` / `createUseChatLayoutShell` 等约 250 个）及其 Options / Deps 类型：
+React 侧已按 hooks 约定重写并从入口导出，但 Vue 的 `Ref` 形状与工厂签名不作为 React 契约保留。
 
 ### `/chat` 按域移植 Vue composable（第一批：chatView / im，允许清单 353 → 340）
 
@@ -145,6 +139,139 @@
   宽屏打开管理浮层；Vue 的 `route.query` / `mobileMessagePane` 改为
   `getRouteQuery()` / `setMobileMessagePane`，同时导出 `ChatConversationManageSheetOpenShape` /
   `UseChatViewConversationManageOptions` / `CreateUseChatViewConversationManageDeps`。
+
+### `/chat` 补齐页面 / 调试组件（第三十批：允许清单 13 → 0）
+
+- `chatKit/constants/chatShellTabsContext.ts`：`CHAT_SHELL_TABS_KEY`，即既有 `ChatShellTabsContext` 的同名别名
+  （React 无 provide / inject key）。
+- `chatKit/components/BsChatMusicMiniPlayer/`：`BsChatMusicMiniPlayer` + `BsChatMusicMiniPlayerViewState` /
+  `BsChatMusicMiniPlayerViewActions`（与 Vue 同名类型逐字段一致），内部包 `CwMediaMiniPlayer`，
+  文案取 `commonChatKit.musicMiniPlayer.openLabel`。
+- `chatKit/components/BsChatShellUpdateButton/`：props `{ visible?: boolean; run: () => Promise<void> }`，
+  自带 `checking` 防重入与 `aria-label`（`commonChatShell.shell.checkUpdate`）。
+- `chatKit/components/BsDeviceFarmDebugPanel/` + `i18n/domains/commonDeviceFarm.ts`：设备农场调试面板
+  （插件可用性、设备列表、设备信息、点击注入、adb shell 执行），文案与 vue-ui 同名域逐 key 对齐。
+- `chatKit/components/PageChatView/`：`PageChatView` + `ChatPageState` / `ChatPageActions` /
+  `ChatPageMessageLongPressPayload`。宽屏 `CwSplit`（`firstSize` + `onFirstSizeChange`）分栏，窄屏两层
+  `CwStackShell`（列表 / 会话详情 / 会话管理），ref 直接绑定既有 `forwardRef` 句柄；通话工具栏复用
+  `useChatViewCallToolbarActions`，`myUserId` 变化时同步 `setRemoteAssistLocalUserId`。
+- `chatKit/components/PageChatLayout/`：`PageChatLayout` + `ChatLayoutPageState` / `ChatLayoutPageActions`。
+  `electronUpdateState` 使用 React 普通值 `ElectronAppUpdateBannerState`；挂载即 `setupImCallSignaling()`，
+  并在 `subscribeImGatewaySocketConnection` 首次拿到 socket 后再调一次；`itemIconSlot` 区分「我的」头像与
+  普通图标，`footerSlot` 组合桌面下载入口与「我的」底栏。React 无 RouterView，额外提供可选 `mainSlot`
+  （默认 `<ChatShellCachedRouterView />`）。
+
+`scripts/chat-export-parity-allowlist.json` 已清空，`check:chat-export-parity` 输出
+`vue=1054 react=1177 vueOnly=0 (allowlisted=0)`。
+
+同时补齐 Storybook 示例（`1. Components/Chat/*`）：
+- 第三十批新增的 5 个组件（`BsChatMusicMiniPlayer`、`BsChatShellUpdateButton`、`BsDeviceFarmDebugPanel`
+  注入 mock `DeviceFarmApi`、`PageChatView` 宽屏 / 窄屏列表 / 窄屏详情、`PageChatLayout` 默认 / 移动 / 加载 /
+  加载失败），共 15 个 story；
+- 另有 9 个既有 chatKit 组件补示例：`CwChatShellDesktopDownloadEntry`、`CwChatShellMineTabbarIcon`、
+  `CwChatMobileNavBar`、`CwChatMobileSubPage`、`CwChatOverlayFlowListHeader`、
+  `CwChatObservabilityBoundary`、`CwMemberGridCell`、`CwMessageAttachmentGridCell`、
+  `CwChatMessageColumnHeader`，共 24 个 story；
+- 第三批 6 个列表 / 弹层内容组件：`CwChatDialogReadonlyMessagesBody`、`CwChatForwardConversationPickerRow`、
+  `BsContactsViewContactRow`、`BsContactsViewIndexBar`、`CwChatMessageInlineAttachmentsReadonlyDialog`、
+  `CwChatNewConversationDialog`，共 13 个 story；
+- 第四批 4 个会话列表 / 选择器组件：`CwChatViewConversationListSlot`、`CwChatMessageMultiSelectActionBar`、
+  `CwChatViewAgentPickerDialogContent`、`CwChatShellCachedRouterView`，共 10 个 story；
+- 第五批 5 个红包 / 会话设置组件：`BsChatRedEnvelopeOpenSealShape`、`BsChatRedEnvelopeClaimList`、
+  `BsChatRedEnvelopeDetailPanel`、`BsConversationManageSettingsBody`、
+  `CwChatViewMemberPickerDialogContent`，共 13 个 story；
+- 第六批 6 个壳 / 弹层组件：`CwChatElectronWindowTitleBar`、`BsChatRedEnvelopeSendNav`、
+  `BsRemoteAssistTypeSheetContent`、`BsRemoteAssistTargetMachineSheetContent`、
+  `BsChatWalletPayPasswordSetupStackPane`（注入 mock `doFetch`）、
+  `BsProjectLeadAgentPickerDialogContent`，共 11 个 story；
+- 第七批 3 个消息编排组件：`CwChatMessageComposerArea`、`CwChatMessageListArea`、
+  `CwChatViewMobileMessageColumn`（注入库内默认语音输入实现），共 10 个 story；
+- 第八批 4 个成员 / 转发 / 筛选组件：`BsContactsMemberAddDialog`、`BsContactsMemberPickerDialog`、
+  `CwChatConversationHistoryFilterFields`、`CwChatForwardConversationPickerDialog`，共 8 个 story；
+- 第九批 4 个布局 / 只读列表组件：`BsChatStandaloneAppLayout`、`CwChatOverlayStackShell`、
+  `CwChatViewMobileMessagesShell`、`CwChatReadonlyMessageBubbleList`，共 8 个 story；
+- 第十批 17 个运行时组件（新增 `.storybook/chatKitStoryMocks.ts` 统一注入 mock `doFetch` / 语音输入）：
+  `CwChatMessageColumn`、`CwChatConversationHistoryPanel`、`CwChatViewConversationListPanel`、
+  `CwChatForwardBundleDetailDialog`、`BsElectronAppUpdateFloater`、`BsChatRedEnvelopeSendPanel` /
+  `BsChatRedEnvelopeOpenPanel`、`BsChatTransferSendPanel` / `BsChatTransferMemberPickerPanel`、
+  `BsImPeerProfileDialog`、`BsConversationManageSheet`、`CwChatMarkdownMermaidBlock`、
+  `PageChatConversationBackgroundView` / `PageChatConversationHistoryView` /
+  `PageChatConversationInviteMembersView` / `PageChatConversationNameEditView` /
+  `PageChatConversationProjectLeadPickerView` / `PageChatConversationManageView`、
+  `PageChatShellEmbedView`、`PageWelfareView`（mock `configureWelfareRuntime`）、
+  `BsChatImCallOverlay` / `BsChatImRemoteAssistOverlay`（空闲态），共 37 个 story。
+
+`storybook build` 通过，`index.json` 中已包含上述全部 story；并在浏览器中确认 `PageChatView` /
+`PageChatLayout` / `CwChatNewConversationDialog` / `CwChatViewConversationListSlot` /
+`BsConversationManageSettingsBody` / `BsChatWalletPayPasswordSetupStackPane` /
+`CwChatViewMobileMessageColumn` / `BsContactsMemberAddDialog` / `CwChatConversationHistoryFilterFields` /
+`CwChatViewMobileMessagesShell` / `PageChatConversationManageView` / `PageWelfareView` /
+`CwChatMarkdownMermaidBlock` / `BsImPeerProfileDialog` / `BsChatRedEnvelopeSendPanel` 正常渲染、无错误遮罩。
+
+Story 覆盖情况：chatKit 导出的 70 个组件目录中 69 个已有 stories。唯一未覆盖的是
+`BsChatWalletSendFlowHost`——它是钱包流程宿主，必须挂在动态 sheet / overlay stack 宿主内才会渲染内容，
+单独挂载只会得到空壳，故不提供孤立 story（流程内部各面板 `BsChatTransferSendPanel` /
+`BsChatRedEnvelopeSendPanel` 已有独立 story）。IM 通话 / 远程协助浮层仅提供空闲态 story，
+接听 / 共享中的界面依赖宿主注入信令与 WebRTC 能力，无法在 Storybook 中伪造。
+
+### `/chat` 补齐 Vue 本地壳层模块（第二十九批：运行时桥接 React 等价实现，允许清单 24 → 13）
+
+- `chatKit/lib/navigateToChatConversation.ts`：新增 `bindChatAppRouter(router)` 与 `ChatAppRouterLike`
+  （vue-router 风格 `push` 或 react-router 风格 `navigate`），内部委托既有 `bindChatConversationNavigate`，
+  跳到 `/?c=<id>` 并支持传 null 解绑。
+- `chatKit/aiChat/provideChatShellCapabilities.ts`：React 无 `provide`，改为返回 `ChatShellCapabilities`
+  （公共资源 origin、Markdown 内联视频扩展、正文预处理链 + 三个 Context），调用方用 `Context.Provider` 包裹根节点。
+- `chatKit/lib/pushCwNarrowFormPage.tsx`：窄屏把表单推进 `CwNarrowStackHost`，页面骨架复用 `ChatMobileSubPage`；
+  无宿主时返回 null。
+- `chatKit/lib/presentPhoneLoginDialog.ts`：委托 `showLoginDialog`，返回语义与 Vue 一致（`结果 | 'cancel'`）。
+- `chatKit/lib/observability/install.ts`：补 `installObservabilityOnVueApp(app)` 与
+  `wrapCreateAppForObservability(createApp)`，兼容 `config.errorHandler` 形态并串联原处理器。
+- `chatKit/lib/imNativeShellToolBridge.ts`：`bindImNativeShellToolBridge` + `NATIVE_SHELL_EXEC_TOOL_NAME` /
+  `BindImNativeShellToolBridgeOptions` / `ImNativeShellToolMachineIdPolicy` / `ShellExecToolArguments`，
+  协议复用 shared `createBindImNativeShellToolBridge`。
+
+### `/chat` 补齐 Vue 本地壳层模块（第二十八批：更新检查，允许清单 41 → 24）
+
+- `chatKit/lib/chatReleaseUpdateCheck.ts`：`runRendererReleaseUpdateCheck` + `ChatReleaseUpdateCheckOptions`，
+  网页版拉取发布清单；确认框 / 提示复用 `utils/appMessage`。
+- `chatKit/lib/runCapacitorManualUpdateCheck.ts`：`createRunCapacitorManualUpdateCheck(deps)` +
+  `NativeShellManualUpdateCheckOptions` / `CreateRunCapacitorManualUpdateCheckDeps`，整包优先再走网页热更。
+- `chatKit/lib/electronAppUpdate.ts`：`createElectronAppUpdate(deps)` 与全部 `ElectronUpdate*` /
+  `ElectronAppUpdate*` 类型；Vue 的 `ref` / `computed` 改为模块级可订阅 store，
+  `useElectronAppUpdate()` 用 `useSyncExternalStore` 订阅，`onMounted` / `onUnmounted` 改为 `useEffect`。
+
+### `/chat` 补齐 Vue 本地壳层模块（第二十七批：路由开窗 / 下载版本号 / 通话流 / IM 网关绑定 / 录音会话工厂，允许清单 58 → 41）
+
+- `chatKit/lib/openChatRouteWindow.ts`：`PROJECTS_PICKER_WINDOW_SIZE` / `applyProjectsPickerWindowSize` /
+  `openChatRouteInNewWindow` / `OpenChatRouteWindowOptions`；Vue 的 `router.resolve` 改为 `resolveHref` 注入，
+  缺省按 `path?query#hash` 拼接，并自动带上 `fullscreen=1`。
+- `chatKit/lib/download/downloadRevisions.ts`：`fileDownloadRevision` / `inlineAttachmentDownloadRevision`
+  只读 `.value` 对象，复用既有 `get*Revision` 与订阅 hook。
+- `chatKit/lib/imCallStreamRefs.ts`：`imCallLocalStream` / `imCallRemoteStream` /
+  `imRemoteAssistRemoteStream` 只读 `.value` 对象，包住既有 `getImCall*Stream` / `getImRemoteAssistRemoteStream`。
+- `chatKit/lib/imGatewaySocket.ts`：React 侧建连方式各 app 不同，只提供同名读写对象
+  （`imGatewaySocketRef` / `imGatewaySocketConnected` / `imGatewaySocketConnecting`）与
+  `ensureImGatewaySocketConnection` / `emitImJoinConversation` / `teardownImGatewaySocket`，
+  真实建连由宿主经 `bindImGatewaySocketAccessors` 注入；未绑定时为安全空操作。
+- `chatKit/hooks/aiChat/holdToRecordSession.ts`：抽出 `createHoldToRecordCore`，新增非组件环境的
+  `createHoldToRecordSession(deps)`（`isListening` 与 Vue `ref` 的 `.value` 同形）与
+  `HoldToRecordSessionHandle`；`useHoldToRecordSession` 改用 `useSyncExternalStore` 并保持原签名。
+
+### `/chat` 补齐 Vue 本地壳层模块（第二十六批：本机标识 / 原生 shell / 系统栏 / 短视频上传 / 调试 / 面板样式 / Mermaid 扩展，允许清单 75 → 58）
+
+- `chatKit/lib/projectMachine.ts`：`getProjectMachineId` / `getProjectMachineLabel` /
+  `buildProjectMachineHeaders`，Electron / Capacitor 本机标识注入，与 Vue 同一份 shared 解析逻辑。
+- `chatKit/lib/capacitorShellExec.ts`：`execCapacitorShellCommand` / `isCapacitorShellExecAvailable` /
+  `isCapacitorShellExecBuildEnabled` / `getCapacitorShellMachineId` / `getCapacitorShellMachineLabel`，
+  插件由宿主经 `configureCapacitorShellExecRuntime` 注入。
+- `chatKit/lib/systemBars.ts`：`syncCapacitorSystemBarsWithTheme`，按 effective 主题切系统栏图标明暗。
+- `chatKit/functions/api/chat/videoUpload.ts`：`uploadVideoToOss`，签名 URL + 表单 / 原始 PUT 直传。
+- `utils/cwAttachmentPreviewDebug.ts`：`cwAttachmentPreviewDebug`，仅注入 `import.meta.env.DEV`。
+- `chatKit/constants/chatConversationManageSheetStyles.ts`：`chatConversationManageSheetConfig`
+  （安全区 / 宽度 / Electron 禁拖拽），常量取自 `@zengchaowu/ui-shared`。
+- `chatKit/lib/markdown/chatMarkdownCodeBlockExtensions.ts`：`chatMarkdownCodeBlockExtensions`，
+  `mmd` / `@zengchaowu/ui-shared-visual/mermaid` 围栏渲染为 React `CwChatMarkdownMermaidBlock`。
+- `@zengchaowu/shared/functions/chat/lib/imAiAgentsApi` 的 `createImAiAgentsApi` 与 4 个类型按 Vue 入口同名再导出。
 
 ### `/chat` 按域移植 Vue composable（第二十五批：项目工作区会话 Tab 域，允许清单 81 → 75）
 

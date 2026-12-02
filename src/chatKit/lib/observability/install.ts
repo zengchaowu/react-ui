@@ -73,3 +73,43 @@ export function installObservabilityOnReactApp(): void {
   initSentryForChatApp()
   syncObservabilityUserContext()
 }
+
+/** 与 Vue `App` 同形的最小接口：只关心 `config.errorHandler` */
+export interface ChatObservabilityAppLike {
+  config?: {
+    errorHandler?: ((err: unknown, instance?: unknown, info?: string) => void) | null
+  } | null
+}
+
+/**
+ * 对应 Vue `installObservabilityOnVueApp(app)`：Sentry 初始化 + 用户上下文同步，
+ * 并在应用已有 `config.errorHandler` 时串联上报（React 侧正常用
+ * `installObservabilityOnReactApp` + ErrorBoundary）。
+ */
+export function installObservabilityOnVueApp(app: ChatObservabilityAppLike): void {
+  installObservabilityOnReactApp()
+  const config = app?.config
+  if (!config) return
+  const previous = config.errorHandler
+  config.errorHandler = (err, instance, info) => {
+    captureObservabilityException(
+      err,
+      { source: 'app.errorHandler', info: String(info ?? '') },
+      'unhandled',
+    )
+    previous?.(err, instance, info)
+  }
+}
+
+/**
+ * 对应 Vue `wrapCreateAppForObservability`：包装应用工厂，创建后自动安装可观测性。
+ */
+export function wrapCreateAppForObservability<TApp extends ChatObservabilityAppLike, TArgs extends unknown[]>(
+  createApp: (...args: TArgs) => TApp,
+): (...args: TArgs) => TApp {
+  return (...args: TArgs): TApp => {
+    const app = createApp(...args)
+    installObservabilityOnVueApp(app)
+    return app
+  }
+}

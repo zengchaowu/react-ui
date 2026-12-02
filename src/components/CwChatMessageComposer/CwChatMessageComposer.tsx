@@ -22,7 +22,7 @@ import {
   CW_TREE_NODE_DRAG_MIME,
   CW_TREE_NODE_REF_MIME,
   readCwTreeNodeDragIconKind,
-  readCwTreeNodeDragRef,
+  readCwTreeNodeDragRefs,
 } from '@zengchaowu/ui-shared/components/CwTree/treeDragMime'
 import type {
   CwMessageInputFileRef,
@@ -583,19 +583,21 @@ export const CwChatMessageComposer = forwardRef<
     if (!acceptTreePathDrop) return
     const dt = e.dataTransfer
     if (!dt) return
-    /** 结构化引用优先：业务对象（项目 / 文件夹 / 文件）直接带 id 进 chip */
-    const ref = readCwTreeNodeDragRef(dt)
-    if (ref) {
+    /** 结构化引用优先：业务对象（项目 / 文件夹 / 文件 / 模板）直接带 id 进 chip；多选时整组插入 */
+    const refs = readCwTreeNodeDragRefs(dt)
+    if (refs.length) {
       e.preventDefault()
       e.stopPropagation()
-      messageInputRef.current?.insertFileRef({
-        kind: ref.kind,
-        id: ref.id,
-        path: ref.name,
-        label: ref.name,
-        isDirectory: ref.kind === 'folder',
-        ...(ref.icon ? { icon: ref.icon } : {}),
-      })
+      for (const ref of refs) {
+        messageInputRef.current?.insertFileRef({
+          kind: ref.kind,
+          id: ref.id,
+          path: ref.name,
+          label: ref.name,
+          isDirectory: ref.kind === 'folder',
+          ...(ref.icon ? { icon: ref.icon } : {}),
+        })
+      }
       return
     }
     const raw =

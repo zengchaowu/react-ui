@@ -1,4 +1,4 @@
-import { useContext, useMemo, useRef } from 'react'
+import { useContext, useEffect, useMemo, useRef } from 'react'
 import type {
   DragEvent as ReactDragEvent,
   FocusEvent as ReactFocusEvent,
@@ -15,6 +15,7 @@ import { useBrowserFocusVisible } from '../../hooks/useBrowserFocusVisible'
 import { isExpandable, useCwTreeLazyContext } from './cwTreeLazyContext'
 import { CW_TREE_REORDER_CONTEXT } from './cwTreeReorderContext'
 import { writeCwTreeNodeDragData } from '@zengchaowu/ui-shared/components/CwTree/treeDragMime'
+import { setCwFileChipDragImage, prewarmCwFileChipDragImage } from '../CwMessageInput/chips/setCwFileChipDragImage'
 
 export interface CwTreeNodeComponentProps {
   node: TreeNode
@@ -390,6 +391,18 @@ export function CwTreeNode({
     handleBlurVisible()
   }
 
+  /** 预热跟随图图标：首次拖拽时 `<img>` 才开始下载，chip 快照会是空白 */
+  useEffect(() => {
+    const payload = dragPayload?.(node) ?? null
+    if (!payload?.ref) return
+    prewarmCwFileChipDragImage({
+      text: payload.text ?? payload.ref.name,
+      path: payload.ref.name,
+      isDirectory: payload.ref.kind === 'folder',
+      icon: payload.ref.icon,
+    })
+  }, [dragPayload, node])
+
   const handleDragStart = (event: ReactDragEvent<HTMLDivElement>) => {
     if (!rowDraggable) {
       event.preventDefault()
@@ -404,6 +417,14 @@ export function CwTreeNode({
       ref: payload?.ref,
       effectAllowed: reorderable ? 'move' : 'copy',
     })
+    if (payload?.ref) {
+      setCwFileChipDragImage(event.dataTransfer, {
+        text: payload.text ?? payload.ref.name,
+        path: payload.ref.name,
+        isDirectory: payload.ref.kind === 'folder',
+        icon: payload.ref.icon,
+      })
+    }
     if (reorderable) {
       treeReorder?.startDrag(node.key)
     }

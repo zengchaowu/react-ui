@@ -68,6 +68,14 @@ export function CwWorkAiResultCard({ state, actions, className }: CwWorkAiResult
     return CHANGE_OPS.has(op) ? t(`workAi.change.${op}`) : ''
   }
 
+  /** 改动数量单位：表格按行，文档按块 */
+  function changeCountText(change: { kind?: string; blocksChanged?: number }): string {
+    const count = change.blocksChanged ?? 0
+    return change.kind === 'sheet'
+      ? t('workAi.change.rows', { count })
+      : t('workAi.change.blocks', { count })
+  }
+
   function openArtifact(docId: string) {
     actions?.onOpenArtifact?.(docId)
   }
@@ -130,7 +138,7 @@ export function CwWorkAiResultCard({ state, actions, className }: CwWorkAiResult
                 ) : null}
                 {change.blocksChanged ? (
                   <span className="shrink-0 text-xs text-[var(--text-color-placeholder)]">
-                    {t('workAi.change.blocks', { count: change.blocksChanged })}
+                    {changeCountText(change)}
                   </span>
                 ) : null}
               </button>

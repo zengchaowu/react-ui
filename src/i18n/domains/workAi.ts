@@ -65,6 +65,7 @@ export const zhCN: I18nTranslation = {
     append: "追加",
     replace: "整篇替换",
     blocks: "{count} 块",
+    rows: "{count} 行",
     rollbackHint: "改错了可在文档的版本历史里回退",
   },
 };
@@ -132,6 +133,7 @@ export const en: I18nTranslation = {
     append: "Appended",
     replace: "Replaced",
     blocks: "{count} blocks",
+    rows: "{count} rows",
     rollbackHint: "You can roll back from the document version history",
   },
 };
