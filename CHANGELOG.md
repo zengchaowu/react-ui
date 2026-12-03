@@ -1,5 +1,15 @@
 # @zengchaowu/react-ui CHANGELOG
 
+## 0.7.3 (未发布)
+
+### 新增 `check:stories` 门禁
+
+- 新增 `scripts/check-stories.mjs`：`src/components` 下「一目录一组件」（存在 `<Name>.tsx`）必须有
+  `*.stories.tsx`；无同名实现文件且 ≥2 个 `.tsx` 的目录视为聚合目录，无 story 时直接失败。
+- 新增 `scripts/stories-baseline.json`：登记当前 42 个缺口，**只允许收缩**
+  （`--update-baseline` 只接受比旧基线更小的集合，扩大直接报错）。
+- `package.json` 新增 `check:stories`，并前置到 `build`：`check:stories && sync-asset && vite build`。
+
 ## 0.7.2 (2026-12-03)
 
 ### 其余品牌名兜底统一改走 i18n
