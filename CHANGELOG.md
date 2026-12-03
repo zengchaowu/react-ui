@@ -2,6 +2,21 @@
 
 ## 0.7.3 (未发布)
 
+### 新增 `check:i18n` 门禁
+
+- 新增 `scripts/check-i18n.mjs`（对照 vue-ui 的 `check-i18n.ts`）：校验 `t("a.b")` /
+  `translateCwText("a.b")` 的 key 在 zh-CN 与 en 中都存在、两边 key 集合一致、`.tsx` 的 JSX
+  文本节点不写死中文、脚本层不新增中文字面量。
+- 与 vue-ui 的差异：react-ui 没有 `i18n/locales` 聚合表，门禁用 TypeScript 编译器 API 直接解析
+  `i18n/domains/*.ts` 的 `zhCN` / `en` 对象字面量（含 `spread: true` 的 `commonDevtool` /
+  `commonDeviceFarm`），不额外引入 `tsx` 依赖。
+- `scripts/i18n-baseline.json` 登记 333 条存量（JSX 写死中文 + 脚本层字面量），只允许收缩。
+- 顺手修掉一处真实缺陷：`chatKit/lib/chatMarkdownImageContextMenu.ts` 引用
+  `commonDisplay.downloadFailed`，实际 key 是 `commonDisplay.attachmentPreview.downloadFailed`，
+  此前运行时一直回退成裸 key 字符串。
+- `package.json` 新增 `check:i18n` / `check:publish-manifest` 与聚合 `check`，
+  `build` 前置改为 `check:i18n && check:stories && sync-asset && vite build`。
+
 ### 新增 `check:stories` 门禁
 
 - 新增 `scripts/check-stories.mjs`：`src/components` 下「一目录一组件」（存在 `<Name>.tsx`）必须有

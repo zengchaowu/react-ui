@@ -90,7 +90,7 @@ export function openChatMarkdownImageContextMenu(
         return
       }
       if (!result.ok) {
-        showMessage(translateCwText('commonDisplay.downloadFailed'), 'error')
+        showMessage(translateCwText('commonDisplay.attachmentPreview.downloadFailed'), 'error')
       }
     },
   })
