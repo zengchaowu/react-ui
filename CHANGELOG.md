@@ -17,6 +17,13 @@
 - `package.json` 新增 `check:i18n` / `check:publish-manifest` 与聚合 `check`，
   `build` 前置改为 `check:i18n && check:stories && sync-asset && vite build`。
 
+### 新增 `check:tp-subpath` 门禁
+
+- 新增 `scripts/check-tp-subpath-imports.mjs`（对照 vue-ui 同名脚本）：根入口 `src/index.ts` /
+  `dist/index.js` 不允许 `export * from './components/Tp*'`，工作区其它包也不允许从
+  `@zengchaowu/react-ui` barrel 里 import `Tp*`（应走子路径），对应 AGENTS.md §5.6。
+- `package.json` 新增 `check:tp-subpath`，并入聚合 `check` 与 `build` 前置链。
+
 ### 新增 `check:stories` 门禁
 
 - 新增 `scripts/check-stories.mjs`：`src/components` 下「一目录一组件」（存在 `<Name>.tsx`）必须有
