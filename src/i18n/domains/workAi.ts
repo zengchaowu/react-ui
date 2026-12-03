@@ -53,12 +53,22 @@ export const zhCN: I18nTranslation = {
     empty: "暂无版本记录",
     unknownTime: "时间未知",
     restore: "回退",
+    restoreUnsupported: "构建版本不可回退",
     source: {
       ai: "AI 写入前",
       edit: "自动保存",
+      upload: "上传",
       restore: "回退前备份",
       manual: "手动保存",
+      publish: "发布版本",
     },
+  },
+  versionPanel: {
+    hintCollab:
+      "AI 写入前、协同编辑过程中都会自动存一版；回退前也会先把当前内容存一版，回退后会同步给所有在线成员。",
+    hintBinary:
+      "每次上传或回退都会生成一个新版本，历史文件不覆盖；回退会让所有人重新加载到该版本。",
+    unsupported: "该文件没有正文，不提供版本历史。",
   },
   change: {
     title: "改动",
@@ -121,12 +131,22 @@ export const en: I18nTranslation = {
     empty: "No versions yet",
     unknownTime: "Unknown time",
     restore: "Restore",
+    restoreUnsupported: "Build versions cannot be restored",
     source: {
       ai: "Before AI write",
       edit: "Auto saved",
+      upload: "Uploaded",
       restore: "Before restore",
       manual: "Manual save",
+      publish: "Published",
     },
+  },
+  versionPanel: {
+    hintCollab:
+      "A version is saved before AI writes and periodically while editing; restoring snapshots the current content first and syncs every online member.",
+    hintBinary:
+      "Every upload or restore creates a new version and history files are never overwritten; restoring makes everyone reload that version.",
+    unsupported: "This file has no content, so there is no version history.",
   },
   change: {
     title: "Changes",

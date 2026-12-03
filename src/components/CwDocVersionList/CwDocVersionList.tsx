@@ -18,6 +18,11 @@ export function CwDocVersionList({ state, actions, className }: CwDocVersionList
     actions?.onRestore?.(item)
   }
 
+  /** 发布构建版本等不可回退的条目置灰 */
+  function isRestoreDisabled(item: CwDocVersionItem): boolean {
+    return state.restoreDisabledIds?.includes(item.id) === true
+  }
+
   return (
     <div
       className={['flex min-h-0 min-w-0 w-full flex-1 flex-col gap-3', className]
@@ -60,6 +65,7 @@ export function CwDocVersionList({ state, actions, className }: CwDocVersionList
                   </div>
                   <div className="mt-1 text-[0.75rem] text-[var(--text-color-secondary)]">
                     {item.displayTime || t('workAi.version.unknownTime')}
+                    {item.summary ? <span className="ml-2">{item.summary}</span> : null}
                   </div>
                   {item.label ? (
                     <div
@@ -73,8 +79,13 @@ export function CwDocVersionList({ state, actions, className }: CwDocVersionList
                 {state.canRestore ? (
                   <CwButton
                     size="small"
-                    disabled={state.busyId === item.id}
+                    disabled={state.busyId === item.id || isRestoreDisabled(item)}
                     loading={state.busyId === item.id}
+                    title={
+                      isRestoreDisabled(item)
+                        ? t('workAi.version.restoreUnsupported')
+                        : undefined
+                    }
                     onClick={() => onRestore(item)}
                   >
                     {t('workAi.version.restore')}

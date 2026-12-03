@@ -2752,6 +2752,18 @@
       "import": "./dist/components/CwWorkAiResultCard/index.js",
       "default": "./dist/components/CwWorkAiResultCard/index.js"
     },
+    "./CwWorkDocVersionPanel": {
+      "types": "./dist/components/CwWorkDocVersionPanel/index.d.ts",
+      "node": "./dist/components/CwWorkDocVersionPanel/index.js",
+      "import": "./dist/components/CwWorkDocVersionPanel/index.js",
+      "default": "./dist/components/CwWorkDocVersionPanel/index.js"
+    },
+    "./components/CwWorkDocVersionPanel": {
+      "types": "./dist/components/CwWorkDocVersionPanel/index.d.ts",
+      "node": "./dist/components/CwWorkDocVersionPanel/index.js",
+      "import": "./dist/components/CwWorkDocVersionPanel/index.js",
+      "default": "./dist/components/CwWorkDocVersionPanel/index.js"
+    },
     "./CwWorkbenchAiPanel": {
       "types": "./dist/components/CwWorkbenchAiPanel/index.d.ts",
       "node": "./dist/components/CwWorkbenchAiPanel/index.js",
