@@ -1,5 +1,14 @@
 # @zengchaowu/react-ui CHANGELOG
 
+## 0.7.1 (2026-12-03)
+
+### `PageChatLayout` 品牌名缺省值改走 i18n
+
+- `PageChatLayout` 的 Electron 标题栏标题原先在 `state.productName` 为空时兜底硬编码 `朝夕`，
+  现改为取 `commonChatShell.shell.productName`（新增 `shell.productName` 中英文案：`朝夕` / `Zhaoxi`），
+  与 `@zengchaowu/vue-ui@2.7.2` 保持一致。
+- 使用方若需要自定义品牌名，仍按原方式传 `state.productName`；未传时不再写死中文。
+
 ## 0.7.0 (2026-12-02)
 
 ### Sentry / uni 壳桥接改为运行时注入，去掉变量说明符绕过编译的临时方案

@@ -73,7 +73,7 @@ export default function PageChatLayout({ state, actions, mainSlot }: PageChatLay
     <div className="chat-layout box-border flex h-full max-h-full min-h-0 w-full flex-col overflow-hidden [&_.cw-chat-shell-layout__main]:flex [&_.cw-chat-shell-layout__main]:min-h-0 [&_.cw-chat-shell-layout__main]:flex-col [&_.cw-chat-shell-layout__main]:overflow-hidden [&_.cw-chat-shell-layout__main>*]:flex [&_.cw-chat-shell-layout__main>*]:min-h-0 [&_.cw-chat-shell-layout__main>*]:min-w-0 [&_.cw-chat-shell-layout__main>*]:flex-1 [&_.cw-chat-shell-layout__main>*]:flex-col [&_.cw-chat-shell-layout__main>*]:overflow-hidden">
       {state.isElectronChat ? (
         <div className="z-[var(--z-index-above)] shrink-0">
-          <CwChatElectronWindowTitleBar title={state.productName || '朝夕'} />
+          <CwChatElectronWindowTitleBar title={state.productName || t('commonChatShell.shell.productName')} />
         </div>
       ) : null}
       <main className="chat-layout__body flex min-h-0 min-w-0 flex-1 flex-col self-stretch">

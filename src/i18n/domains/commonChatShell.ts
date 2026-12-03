@@ -57,6 +57,7 @@ export const zhCN: I18nTranslation = {
     me: "我",
     connDotPreview: "预览：未连接实时通道",
     checkUpdate: "检查更新",
+    productName: "朝夕",
   },
   agentPicker: {
     empty: "暂无可用 Agent",
@@ -170,6 +171,7 @@ export const en: I18nTranslation = {
     me: "Me",
     connDotPreview: "Preview: realtime channel disconnected",
     checkUpdate: "Check for updates",
+    productName: "Zhaoxi",
   },
   agentPicker: {
     empty: "No agents available",
