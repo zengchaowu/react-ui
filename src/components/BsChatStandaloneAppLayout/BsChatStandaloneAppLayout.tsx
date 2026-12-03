@@ -1,6 +1,7 @@
 import ChatElectronWindowTitleBar from '../CwChatElectronWindowTitleBar/CwChatElectronWindowTitleBar'
 import { ChatLayoutViewportProvider } from '../../chatKit/hooks/chatLayout/useChatLayoutViewport'
 import { useAppLayoutViewport } from '../../hooks/useAppLayoutViewport'
+import { useCommonChatShellText } from '../../i18n/domains/commonChatShell'
 import type { BsChatStandaloneAppLayoutProps } from './types'
 
 /**
@@ -16,6 +17,7 @@ export default function BsChatStandaloneAppLayout({
   ...rest
 }: BsChatStandaloneAppLayoutProps) {
   const { isBelowMd, isMobileTouchInteraction } = useAppLayoutViewport()
+  const t = useCommonChatShellText()
 
   return (
     <ChatLayoutViewportProvider
@@ -33,7 +35,7 @@ export default function BsChatStandaloneAppLayout({
       >
         {isElectronApp ? (
           <ChatElectronWindowTitleBar
-            title={productName || '朝夕 AI'}
+            title={productName || t('commonChatShell.shell.productNameAi')}
             background="secondarycontainer"
             titleSize="sm"
           />

@@ -22,6 +22,9 @@ import {
   isElectronRendererUpdate,
   resolveElectronUpdateMode,
 } from '@zengchaowu/shared/functions/release/resolveElectronUpdateMode'
+import { translateCwText } from '../../i18n'
+// 副作用：注册 commonChatShell 域文案（本模块不在组件内，只能走 translateCwText）
+import '../../i18n/domains/commonChatShell'
 
 export type ElectronUpdateUiPhase = 'idle' | 'checking' | 'downloading' | 'ready' | 'applying'
 
@@ -326,7 +329,10 @@ export function createElectronAppUpdate(
         }) ?? intro
       const ok = await showConfirm(
         resolvedIntro,
-        `${productName || '朝夕'} 更新`,
+        translateCwText('commonChatShell.shell.updateTitle', {
+          productName:
+            productName || translateCwText('commonChatShell.shell.productName'),
+        }),
         messages?.fullPackageConfirmText ?? '下载安装包',
         messages?.fullPackageCancelText ?? '稍后',
       )

@@ -1,5 +1,19 @@
 # @zengchaowu/react-ui CHANGELOG
 
+## 0.7.2 (2026-12-03)
+
+### 其余品牌名兜底统一改走 i18n
+
+- 新增 `commonChatShell.shell.productNameAi`（`朝夕 AI` / `Zhaoxi AI`）与
+  `commonChatShell.shell.updateTitle`（`{productName} 更新` / `{productName} update`），与 `vue-ui@2.7.3` 对齐。
+- 以下四处不再硬编码 `朝夕` / `朝夕 AI`，宿主注入的 `productName` 仍优先，未注入时取域文案：
+  - `chatKit/hooks/shell/capacitor/microphonePermission`（原生麦克风权限引导文案中的应用名）
+  - `readImCallProductName`（屏幕共享 / 远程协助提示中的应用名）
+  - `createElectronAppUpdate`（更新确认弹窗标题）
+  - `BsChatStandaloneAppLayout`（Electron 标题栏）
+- 组件外模块（前两处与更新工厂）按既有约定走 `translateCwText` + 副作用引入域文件；
+  组件内仍用 `useCommonChatShellText()`。
+
 ## 0.7.1 (2026-12-03)
 
 ### `PageChatLayout` 品牌名缺省值改走 i18n

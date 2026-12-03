@@ -1,5 +1,7 @@
 import type { ImRemoteAssistControlMessage } from '@zengchaowu/shared/types/im-remote-assist'
 import { translateCwText } from '../../../i18n'
+// 副作用：注册 commonChatShell 域文案（本模块不在组件内，只能走 translateCwText）
+import '../../../i18n/domains/commonChatShell'
 
 /** app 侧 `lib/zcwChatElectron.getZcwChatElectronApi()` 的结构子集（仅远程协助用到的能力） */
 export type ImRemoteAssistElectronApi = {
@@ -65,7 +67,8 @@ export function readImCallSocket(): ImCallSocketLike | null {
 }
 
 export function readImCallProductName(): string {
-  return runtimeConfig.productName || '朝夕'
+  if (runtimeConfig.productName) return runtimeConfig.productName
+  return translateCwText('commonChatShell.shell.productName')
 }
 
 export function isImCallDev(): boolean {

@@ -8,6 +8,9 @@ import {
   formatMicrophoneAccessError as formatMicrophoneAccessErrorBase,
   isMicrophonePermissionDeniedError,
 } from '@zengchaowu/shared/functions/native/microphonePermissionError'
+import { translateCwText } from '../../../../i18n'
+// 副作用：注册 commonChatShell 域文案（本模块不在组件内，只能走 translateCwText）
+import '../../../../i18n/domains/commonChatShell'
 export { isMicrophonePermissionDeniedError }
 
 /** 壳层麦克风采集适配器（uni-app 等需要走原生插件） */
@@ -57,7 +60,7 @@ export function microphonePermissionDeniedHint(): string {
   if (microphoneRuntimeConfig.permissionDeniedHint) {
     return microphoneRuntimeConfig.permissionDeniedHint()
   }
-  const app = PRODUCT_NAME || '朝夕'
+  const app = PRODUCT_NAME || translateCwText('commonChatShell.shell.productName')
   const { getPlatform } = readCapacitorRuntimeConfig()
   if (isCapacitorNativeApp()) {
     const platform = getPlatform?.() ?? ''
