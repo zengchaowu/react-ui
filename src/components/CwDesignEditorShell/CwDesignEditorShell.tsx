@@ -15,6 +15,7 @@ import {
   DESIGN_EDITOR_LEFT_PANEL_MIN_SIZE,
   DESIGN_EDITOR_LEFT_PANEL_SIZE,
 } from '@zengchaowu/ui-shared/components/CwDesignEditorShell/panelSizeDefaults'
+import { useCommonDevtoolText } from '../../i18n/domains/commonDevtool'
 
 export interface CwDesignEditorShellComponentProps
   extends CwDesignEditorShellProps,
@@ -66,7 +67,8 @@ export function CwDesignEditorShell({
   children,
   className,
 }: CwDesignEditorShellComponentProps) {
-  const assistantAriaLabel = 'AI 助手'
+  const t = useCommonDevtoolText()
+  const assistantAriaLabel = t('designEditor.assistantAriaLabel')
 
   // defineModel 默认值 → 内部态 + prop 同步（与 CwSplit 同一模式）
   const [currentLeftPanelSize, setCurrentLeftPanelSize] =

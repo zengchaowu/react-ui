@@ -23,7 +23,7 @@ import {
   verticalTabbarRootWithoutSideDivider,
   tabbarSizeLgStyles,
 } from '@zengchaowu/ui-shared/components/CwTabbar/styles'
-import { defaultTexts } from './texts'
+import { useDefaultTexts } from './texts'
 import CwIcon from '../CwIcon/CwIcon'
 import CwTooltip from '../CwTooltip/CwTooltip'
 import type { CwTooltipInstance } from '../CwTooltip/types'
@@ -79,9 +79,10 @@ export function CwTabbar({
     resolvedOrientation === 'horizontal' && itemsScrollable !== false
   const resolvedItemsScrollHideScrollbar = itemsScrollHideScrollbar !== false
 
+  const defaultTexts = useDefaultTexts()
   const texts = useMemo<CwTabbarTexts>(
     () => ({ ...defaultTexts, ...(textsProp ?? {}) }),
-    [textsProp],
+    [defaultTexts, textsProp],
   )
 
   const itemsValue = useMemo<CwTabbarItem[]>(

@@ -49,6 +49,11 @@ export const zhCN: I18nTranslation = {
     title: "产物",
     open: "打开",
   },
+  agentAssist: {
+    notConfigured: "尚未配置工作台助手：请管理员在后台绑定并启用对应 Agent",
+    knowledgeSourceFallback: "文档",
+    requestFailed: "请求失败",
+  },
   version: {
     empty: "暂无版本记录",
     unknownTime: "时间未知",
@@ -126,6 +131,12 @@ export const en: I18nTranslation = {
   artifact: {
     title: "Artifacts",
     open: "Open",
+  },
+  agentAssist: {
+    notConfigured:
+      "The workbench assistant is not configured yet. Ask an administrator to bind and enable an Agent.",
+    knowledgeSourceFallback: "Document",
+    requestFailed: "Request failed",
   },
   version: {
     empty: "No versions yet",

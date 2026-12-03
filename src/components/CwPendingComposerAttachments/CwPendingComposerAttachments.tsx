@@ -19,6 +19,7 @@ import type {
   CwPendingComposerAttachmentsHandle,
   CwPendingComposerAttachmentsProps,
 } from './types'
+import { useCommonChatShellText } from '../../i18n/domains/commonChatShell'
 
 function inferDroppedAttachmentKind(file: File): CwPendingComposerAttachmentKind {
   if (isRasterImageFile(file)) return 'image'
@@ -65,7 +66,7 @@ export const CwPendingComposerAttachments = forwardRef<
   {
     disabled = false,
     density = 'default',
-    closeLabel = '移除',
+    closeLabel,
     onChange,
     onAttachmentPreviewContextMenu,
     onPreviewOpen,
@@ -73,6 +74,8 @@ export const CwPendingComposerAttachments = forwardRef<
   },
   ref,
 ) {
+  const t = useCommonChatShellText()
+  const resolvedCloseLabel = closeLabel ?? t('commonChatShell.attachment.remove')
   const [pendingFiles, setPendingFiles] = useState<File[]>([])
   const [pendingPreviewUrls, setPendingPreviewUrls] = useState<string[]>([])
 
@@ -158,7 +161,7 @@ export const CwPendingComposerAttachments = forwardRef<
           <CwCornerClosableWrap
             key={`${f.name}-${f.size}-${f.lastModified}-${idx}`}
             disabled={disabled}
-            texts={{ closeLabel }}
+            texts={{ closeLabel: resolvedCloseLabel }}
             onClose={() => removePendingFile(idx)}
           >
             {isRasterImageFile(f) ? (
@@ -166,7 +169,7 @@ export const CwPendingComposerAttachments = forwardRef<
                 className={styles.rasterFrame}
                 role="button"
                 tabIndex={0}
-                aria-label={`预览 ${f.name}`}
+                aria-label={t('commonChatShell.attachment.preview', { name: f.name })}
                 onClick={() => openPendingAttachmentPreview(idx)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -189,7 +192,7 @@ export const CwPendingComposerAttachments = forwardRef<
                 className={styles.fileCard}
                 role="button"
                 tabIndex={0}
-                aria-label={`预览 ${f.name}`}
+                aria-label={t('commonChatShell.attachment.preview', { name: f.name })}
                 onClick={() => openPendingAttachmentPreview(idx)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {

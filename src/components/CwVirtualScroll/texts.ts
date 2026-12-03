@@ -1,5 +1,10 @@
 import type { CwVirtualScrollTexts } from '@zengchaowu/ui-shared/components/CwVirtualScroll/types'
+import { useCommonDisplayText } from '../../i18n/domains/commonDisplay'
 
-export const defaultTexts: CwVirtualScrollTexts = {
-  empty: '暂无数据',
+/** 默认文案走 i18n（跟随语言切换），调用方传入 `texts` 时按字段覆盖。 */
+export function useDefaultTexts(): CwVirtualScrollTexts {
+  const t = useCommonDisplayText()
+  return {
+    empty: t('commonDisplay.virtualScroll.empty'),
+  }
 }

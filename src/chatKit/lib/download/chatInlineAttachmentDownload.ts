@@ -8,6 +8,9 @@ import { executeChatInlineAttachmentDownload } from '@zengchaowu/shared/function
 import { inlineAttachmentDownloadKey } from '@zengchaowu/shared/functions/im/imChatInlineAttachmentDisplay'
 import { resolveBrowserRandomUUIDProvider } from '@zengchaowu/shared/functions/im/newImClientMessageIdFromBrowser'
 import { showMessage } from '../../../utils/appMessage'
+import { translateCwText } from '../../../i18n'
+// 副作用：注册 commonChatKit 域文案（本模块不在组件内，只能走 translateCwText）
+import '../../../i18n/domains/commonChatKit'
 import { download } from './index'
 import { isElectronDownloadAvailable } from '@zengchaowu/shared/functions/chat/lib/download/electron'
 import { showChatDownloadCompleteToast } from './chatDownloadCompleteToast'
@@ -96,7 +99,7 @@ export async function downloadChatInlineAttachmentWithProgress(
     download,
     onTrackProgress: patchProgress,
     showCompleteToast: showChatDownloadCompleteToast,
-    showGenericComplete: () => showMessage('下载完成', 'success'),
+    showGenericComplete: () => showMessage(translateCwText('commonChatKit.download.complete'), 'success'),
     showError: (message) => showMessage(message, 'error'),
     resolveProgressKey: inlineAttachmentDownloadKey,
   })

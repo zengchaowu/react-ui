@@ -4,6 +4,15 @@ import { defaultCwWorkbenchAiPanelTexts } from '@zengchaowu/ui-shared/components
 import type { CwWorkbenchAiMessage } from '@zengchaowu/ui-shared/components/CwWorkbenchAiPanel/types'
 import { newWorkbenchAiMessageId } from '@zengchaowu/ui-shared/components/CwWorkbenchAiPanel/functions/workbenchAiChatHistory'
 import { workbenchAiMessagesToChatList } from '@zengchaowu/ui-shared/components/CwWorkbenchAiPanel/functions/workbenchAiMessagesToChatList'
+import { translateCwText } from '../../i18n'
+// 副作用：注册 workAi 域文案（本 hook 不在组件内渲染文案，用 translateCwText 读取）
+import '../../i18n/domains/workAi'
+
+/**
+ * 宿主流实现用该哨兵表示「用户主动停止」（协议值，不翻译）：
+ * 命中时不展示错误，只把消息标记为 stopped。
+ */
+const STOPPED_ERROR_SENTINEL = '已停止' // i18n-ignore: 宿主 stream 哨兵值
 
 export type AgentAssistAiConfig = {
   configured: boolean
@@ -54,9 +63,6 @@ export type UseAgentAssistWorkbenchAiOptions = {
   onProposal?: (proposal: unknown, ctx: { messageId: string }) => void
 }
 
-const DEFAULT_NOT_CONFIGURED =
-  '尚未配置工作台助手：请管理员在后台绑定并启用对应 Agent'
-
 /**
  * L2 Agent Assist workbench panel state machine (config, stream, history, panel open).
  * Apps inject auth/config/stream and domain `buildSelectionContext`.
@@ -69,7 +75,8 @@ export function useAgentAssistWorkbenchAi(
   optionsRef.current = options
 
   const notConfiguredError =
-    options.notConfiguredError ?? DEFAULT_NOT_CONFIGURED
+    options.notConfiguredError ??
+    translateCwText('workAi.agentAssist.notConfigured')
   const streamPhase = options.streamPhase ?? 'oneshot'
 
   const [assistantConfig, setAssistantConfig] =
@@ -164,7 +171,7 @@ export function useAgentAssistWorkbenchAi(
       const row = item as Record<string, unknown>
       const documentId = String(row.documentId ?? '').trim()
       if (!documentId) continue
-      const title = String(row.title ?? '').trim() || '文档'
+      const title = String(row.title ?? '').trim() || translateCwText('workAi.agentAssist.knowledgeSourceFallback')
       const score =
         typeof row.score === 'number' ? row.score : Number(row.score)
       const snippet = String(row.snippet ?? '').trim()
@@ -288,13 +295,19 @@ export function useAgentAssistWorkbenchAi(
         },
       })
       if (!result.ok) {
-        const stopped = result.error === '已停止'
+        const stopped = result.error === STOPPED_ERROR_SENTINEL
         patchAssistant(assistantId, {
           text: acc,
           status: stopped ? 'stopped' : 'error',
-          error: stopped ? undefined : result.error || '请求失败',
+          error: stopped
+            ? undefined
+            : result.error || translateCwText('workAi.agentAssist.requestFailed'),
         })
-        if (!stopped) setErrMsg(result.error || '请求失败')
+        if (!stopped) {
+          setErrMsg(
+            result.error || translateCwText('workAi.agentAssist.requestFailed'),
+          )
+        }
         return
       }
       patchAssistant(assistantId, { text: acc, status: 'done' })
@@ -304,7 +317,8 @@ export function useAgentAssistWorkbenchAi(
         patchAssistant(assistantId, { text: acc, status: 'stopped' })
         return
       }
-      const msg = (e as Error)?.message || '请求失败'
+      const msg =
+        (e as Error)?.message || translateCwText('workAi.agentAssist.requestFailed')
       patchAssistant(assistantId, { text: acc, status: 'error', error: msg })
       setErrMsg(msg)
     } finally {

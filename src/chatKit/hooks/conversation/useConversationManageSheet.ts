@@ -8,6 +8,7 @@ import type { ImConversationMemberProfile } from '@zengchaowu/shared/types/chat/
 import { validateImPeerInput } from '@zengchaowu/shared/functions/im/validateImPeerInput'
 import { showConfirmDialog } from '../../../components/CwConfirmDialog'
 import { showApiError, showMessage } from '../../../utils/appMessage'
+import { useChatImText } from '../../../i18n/domains/chatIm'
 
 /** 与 props / 回调解耦，避免每次渲染生成新对象 */
 export interface ConversationManageSheetCallbacks {
@@ -119,6 +120,7 @@ export function useConversationManageSheet(
   callbacks: ConversationManageSheetCallbacks,
   deps: ConversationManageSheetDeps,
 ) {
+  const t = useChatImText()
   const [loading, setLoading] = useState(false)
   const [conversation, setConversation] = useState<ImApiConversation | null>(null)
   const [members, setMembers] = useState<ImConversationMemberProfile[]>([])
@@ -180,15 +182,15 @@ export function useConversationManageSheet(
     return '—'
   }, [linkedProject, members])
 
-  const linkedCodeLeadDisplay = useMemo(() => {
+  const linkedCodeLeadDisplay = (() => {
     const leadId = linkedProject?.leadUserId?.trim()
-    if (!leadId) return '未设置'
+    if (!leadId) return t('chatIm.conversation.notSet')
     const fromApi = linkedProject?.leadName?.trim()
     if (fromApi && fromApi !== leadId) return fromApi
     const fromMember = members.find((m) => m.id === leadId)?.name?.trim()
     if (fromMember && fromMember !== leadId) return fromMember
     return leadId
-  }, [linkedProject, members])
+  })()
 
   const canEditProjectLead = useMemo(() => {
     if (!linkedProject?.id || !props.myUserId) return false
@@ -205,7 +207,7 @@ export function useConversationManageSheet(
       ...opts,
       showTitleInHeader: false,
       showTitleInContent: true,
-      cancelText: '取消',
+      cancelText: t('chatIm.common.cancel'),
       confirmType: 'danger',
     })
   }
@@ -259,7 +261,11 @@ export function useConversationManageSheet(
       const conv = await depsRef.current.dexie.imDbGetConversation(db, cid)
       if (!conv) return false
       setConversation(conv)
-      setNameEdit(conv.name?.trim() || propsRef.current.title.trim() || '会话')
+      setNameEdit(
+        conv.name?.trim() ||
+          propsRef.current.title.trim() ||
+          t('chatIm.conversationManage.fallbackName'),
+      )
       setMembers(await buildMembersFromDexie(db, conv))
       await applyConversationPrefsFromDexie(cid)
       return true
@@ -295,7 +301,11 @@ export function useConversationManageSheet(
       const d = await depsRef.current.imApi.getConversation(cid)
 
       setConversation(d)
-      setNameEdit(d.name?.trim() || propsRef.current.title.trim() || '会话')
+      setNameEdit(
+        d.name?.trim() ||
+          propsRef.current.title.trim() ||
+          t('chatIm.conversationManage.fallbackName'),
+      )
 
       const [memberRows, codeProject] = await Promise.all([
         depsRef.current.imApi
@@ -346,7 +356,12 @@ export function useConversationManageSheet(
     try {
       await depsRef.current.dexie.imDbUpsertConversationPref(db, cid, { pinned: value })
       setPinned(value)
-      showMessage(value ? '已置顶' : '已取消置顶', 'success')
+      showMessage(
+        value
+          ? t('chatIm.conversationManage.pinned')
+          : t('chatIm.conversationManage.unpinned'),
+        'success',
+      )
       callbacksRef.current.notifyPrefsChanged?.()
       callbacksRef.current.notifyUpdated()
     } catch (e) {
@@ -364,7 +379,12 @@ export function useConversationManageSheet(
     try {
       await depsRef.current.dexie.imDbUpsertConversationPref(db, cid, { muted: value })
       setMuted(value)
-      showMessage(value ? '已开启免打扰' : '已关闭免打扰', 'success')
+      showMessage(
+        value
+          ? t('chatIm.conversationManage.muted')
+          : t('chatIm.conversationManage.unmuted'),
+        'success',
+      )
       callbacksRef.current.notifyPrefsChanged?.()
       callbacksRef.current.notifyUpdated()
     } catch (e) {
@@ -374,13 +394,13 @@ export function useConversationManageSheet(
 
   async function saveConversationName(newName: string): Promise<boolean> {
     if (!canEditConversationName) {
-      showMessage('仅会话管理员可修改名称', 'warning')
+      showMessage(t('chatIm.conversationManage.renameAdminOnly'), 'warning')
       return false
     }
     const cid = propsRef.current.conversationId.trim()
     const n = newName.trim()
     if (!cid || !n) {
-      showMessage('名称不能为空', 'warning')
+      showMessage(t('chatIm.conversationManage.nameRequired'), 'warning')
       return false
     }
     try {
@@ -390,7 +410,7 @@ export function useConversationManageSheet(
       if (current) {
         setConversation({ ...current, name: n })
       }
-      showMessage('已保存名称', 'success')
+      showMessage(t('chatIm.conversationManage.nameSaved'), 'success')
       callbacksRef.current.notifyUpdated()
       return true
     } catch (e) {
@@ -416,13 +436,15 @@ export function useConversationManageSheet(
       })
     const unique = [...new Set(toAdd)]
     if (unique.length === 0) {
-      showMessage('所选好友已在会话中', 'warning')
+      showMessage(t('chatIm.conversationManage.peerAlreadyInConversation'), 'warning')
       return false
     }
     try {
       await depsRef.current.imApi.addConversationMembers(cid, unique)
       showMessage(
-        unique.length > 1 ? `已添加 ${unique.length} 位成员` : '已添加成员',
+        unique.length > 1
+          ? t('chatIm.conversationManage.memberAddedCount', { count: unique.length })
+          : t('chatIm.conversationManage.memberAdded'),
         'success',
       )
       await refreshFromServer({ showLoading: false })
@@ -445,16 +467,16 @@ export function useConversationManageSheet(
     }
     const peer = parsed.value
     if (propsRef.current.myUserId && peer === propsRef.current.myUserId) {
-      showMessage('不能添加自己', 'warning')
+      showMessage(t('chatIm.conversationManage.selfAddForbidden'), 'warning')
       return false
     }
     if (membersRef.current.some((m) => m.id === peer)) {
-      showMessage('该成员已在会话中', 'warning')
+      showMessage(t('chatIm.conversationManage.memberExists'), 'warning')
       return false
     }
     try {
       await depsRef.current.imApi.addConversationMembers(cid, [peer])
-      showMessage('已添加成员', 'success')
+      showMessage(t('chatIm.conversationManage.memberAdded'), 'success')
       await refreshFromServer({ showLoading: false })
       callbacksRef.current.notifyUpdated()
       return true
@@ -469,18 +491,20 @@ export function useConversationManageSheet(
     const mid = member.id.trim()
     if (!cid || !mid) return
     if (mid === propsRef.current.myUserId) {
-      showMessage('移除自己请使用「退出会话」', 'warning')
+      showMessage(t('chatIm.conversationManage.removeSelfHint'), 'warning')
       return
     }
     const ok = await confirmDanger({
-      title: '移除成员',
-      message: `确定将 ${member.name || mid} 移出会话？`,
-      confirmText: '移除',
+      title: t('chatIm.conversationManage.removeMemberTitle'),
+      message: t('chatIm.conversationManage.removeMemberConfirm', {
+        name: member.name || mid,
+      }),
+      confirmText: t('chatIm.conversationManage.remove'),
     })
     if (ok !== 'confirm') return
     try {
       await depsRef.current.imApi.removeConversationMembers(cid, [mid])
-      showMessage('已移除', 'success')
+      showMessage(t('chatIm.conversationManage.memberRemoved'), 'success')
       await refreshFromServer({ showLoading: false })
       callbacksRef.current.notifyUpdated()
     } catch (e) {
@@ -492,14 +516,14 @@ export function useConversationManageSheet(
     const cid = propsRef.current.conversationId.trim()
     if (!cid) return
     const ok = await confirmDanger({
-      title: '退出会话',
-      message: '确定退出该会话？',
-      confirmText: '退出',
+      title: t('chatIm.conversationManage.leaveTitle'),
+      message: t('chatIm.conversationManage.leaveConfirm'),
+      confirmText: t('chatIm.conversationManage.leave'),
     })
     if (ok !== 'confirm') return
     try {
       await depsRef.current.imApi.leaveConversation(cid)
-      showMessage('已退出会话', 'success')
+      showMessage(t('chatIm.conversationManage.left'), 'success')
       handleClose()
       callbacksRef.current.notifyConversationGone(cid)
     } catch (e) {
@@ -511,16 +535,15 @@ export function useConversationManageSheet(
     const cid = propsRef.current.conversationId.trim()
     if (!cid) return
     const ok = await confirmDanger({
-      title: '清空聊天记录',
-      message:
-        '将删除本会话内全部历史消息，所有成员将无法再查看记录（成员与资料不变）。确定继续？',
-      confirmText: '清空',
+      title: t('chatIm.conversationManage.clearTitle'),
+      message: t('chatIm.conversationManage.clearConfirm'),
+      confirmText: t('chatIm.conversationManage.clear'),
     })
     if (ok !== 'confirm') return
     setClearingMessages(true)
     try {
       await depsRef.current.imApi.clearAllConversationMessages(cid)
-      showMessage('已清空消息', 'success')
+      showMessage(t('chatIm.conversationManage.cleared'), 'success')
       callbacksRef.current.notifyMessagesCleared(cid)
       callbacksRef.current.notifyUpdated()
     } catch (e) {
@@ -534,14 +557,14 @@ export function useConversationManageSheet(
     const cid = propsRef.current.conversationId.trim()
     if (!cid) return
     const ok = await confirmDanger({
-      title: '删除会话',
-      message: '将删除此会话及全部聊天记录，所有成员都无法再查看。确定删除？',
-      confirmText: '删除',
+      title: t('chatIm.conversationManage.deleteTitle'),
+      message: t('chatIm.conversationManage.deleteConfirm'),
+      confirmText: t('chatIm.conversationManage.delete'),
     })
     if (ok !== 'confirm') return
     try {
       await depsRef.current.imApi.deleteConversation(cid)
-      showMessage('会话已删除', 'success')
+      showMessage(t('chatIm.conversationManage.deleted'), 'success')
       handleClose()
       callbacksRef.current.notifyConversationGone(cid)
     } catch (e) {
@@ -553,7 +576,7 @@ export function useConversationManageSheet(
     const p = linkedProjectRef.current
     if (!p?.id) return false
     if (!canEditProjectLead) {
-      showMessage('仅项目拥有者或会话管理员可设置负责人', 'warning')
+      showMessage(t('chatIm.conversationManage.leadAdminOnly'), 'warning')
       return false
     }
     try {
@@ -562,7 +585,9 @@ export function useConversationManageSheet(
       })
       setLinkedProject(updated)
       showMessage(
-        userId?.trim() ? '已设置项目负责人' : '已清除项目负责人',
+        userId?.trim()
+          ? t('chatIm.conversationManage.leadSet')
+          : t('chatIm.conversationManage.leadCleared'),
         'success',
       )
       callbacksRef.current.notifyUpdated()

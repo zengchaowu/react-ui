@@ -8,7 +8,7 @@ import type {
 import CwIcon from '../CwIcon/CwIcon'
 import type { CwSearchBarProps } from './types'
 import { searchBarBase } from '@zengchaowu/ui-shared/components/CwSearchBar/styles'
-import { defaultTexts } from './texts'
+import { useDefaultTexts } from './texts'
 import { useBrowserFocusVisible } from '../../hooks/useBrowserFocusVisible'
 
 export function CwSearchBar({
@@ -29,9 +29,10 @@ export function CwSearchBar({
   ...rest
 }: CwSearchBarProps) {
   const styles = searchBarBase
+  const defaultTexts = useDefaultTexts()
   const texts = useMemo(
     () => ({ ...defaultTexts, ...(textsProp ?? {}) }),
-    [textsProp],
+    [defaultTexts, textsProp],
   )
 
   const {

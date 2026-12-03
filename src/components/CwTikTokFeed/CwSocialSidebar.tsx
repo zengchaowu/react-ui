@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import type { CwSocialActionState, CwSocialSidebarProps } from './types'
 import type { SocialAction } from '@zengchaowu/ui-shared/components/CwTikTokFeed/types'
+import { useCwLocale } from '../../i18n'
 
 export function CwSocialSidebar({ actions = [], onAction }: CwSocialSidebarProps) {
+  const locale = useCwLocale()
   // 内部状态管理
   const [actionStates, setActionStates] = useState<Record<string, CwSocialActionState>>({})
 
@@ -12,10 +14,13 @@ export function CwSocialSidebar({ actions = [], onAction }: CwSocialSidebarProps
     active: actionStates[action.key]?.active ?? action.active,
   }))
 
-  // 格式化数字显示
+  // 格式化数字显示（万级按语言紧凑显示：中文「1.2万」、英文「12K」）
   function formatCount(count: number): string {
     if (count >= 10000) {
-      return (count / 10000).toFixed(1) + '万'
+      return new Intl.NumberFormat(locale, {
+        notation: 'compact',
+        maximumFractionDigits: 1,
+      }).format(count)
     }
     return count.toString()
   }

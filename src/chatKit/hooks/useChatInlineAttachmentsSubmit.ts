@@ -9,6 +9,7 @@ import type { ImMessage } from '@zengchaowu/shared/types/im-api'
 import { getUseMock } from '@zengchaowu/shared/functions/browser/getUseMock'
 import { asSharedBlob } from '@zengchaowu/shared/functions/browser/browserSharedBridges'
 import { showMessage } from '../../utils/appMessage'
+import { useCommonChatKitText } from '../../i18n/domains/commonChatKit'
 import { resolveFileMimeType } from '@zengchaowu/shared/functions/file/resolveFileMimeType'
 import { newImClientMessageId } from '@zengchaowu/shared/functions/im/imClientMessageId'
 import {
@@ -88,6 +89,7 @@ export interface UseChatInlineAttachmentsSubmitResult {
 export function useChatInlineAttachmentsSubmit(
   options: UseChatInlineAttachmentsSubmitOptions,
 ): UseChatInlineAttachmentsSubmitResult {
+  const t = useCommonChatKitText()
   const optionsRef = useRef(options)
   optionsRef.current = options
 
@@ -130,7 +132,7 @@ export function useChatInlineAttachmentsSubmit(
   async function handleRichHtmlSubmit(rawHtml: string) {
     const cid = optionsRef.current.getActiveId()
     if (!cid) {
-      showMessage('请先选择会话', 'warning')
+      showMessage(t('commonChatKit.chatView.selectConversationFirst'), 'warning')
       return
     }
     const trimmed = rawHtml.trim()
@@ -171,11 +173,11 @@ export function useChatInlineAttachmentsSubmit(
 
       if (rawFiles.length > 0) {
         if (!cid) {
-          showMessage('请先选择会话', 'warning')
+          showMessage(t('commonChatKit.chatView.selectConversationFirst'), 'warning')
           return
         }
         if (!html) {
-          showMessage('发送附件时请填写消息正文', 'warning')
+          showMessage(t('commonChatKit.chatView.attachmentCaptionRequired'), 'warning')
           return
         }
         try {

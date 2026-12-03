@@ -1,6 +1,7 @@
 import { useCallback, useRef } from 'react'
 import type { ChatConversation, ChatMessage } from '@zengchaowu/shared/types/im-chat'
 import { showApiError, showMessage } from '../../../utils/appMessage'
+import { useCommonChatKitText } from '../../../i18n/domains/commonChatKit'
 import { showHud } from '../../../components/CwHud'
 import type { ImMessage } from '@zengchaowu/shared/functions/chat/api/im'
 import { getAuthSub } from '@zengchaowu/shared/functions/auth/jwtSub'
@@ -133,6 +134,7 @@ export function createUseChatMessageForward(deps: CreateUseChatMessageForwardDep
   return function useChatMessageForward(
     options: UseChatMessageForwardOptions,
   ): UseChatMessageForwardResult {
+    const t = useCommonChatKitText()
     const optionsRef = useRef(options)
     optionsRef.current = options
 
@@ -250,13 +252,13 @@ export function createUseChatMessageForward(deps: CreateUseChatMessageForwardDep
     const openForwardMessageDialog = useCallback((m: ChatMessage) => {
       const snapshot = buildForwardSnapshotFromChatMessage(m, forwardSnapshotOptions())
       if (!snapshot) {
-        showMessage('该消息暂无法转发', 'warning')
+        showMessage(t('commonChatKit.forward.unavailable'), 'warning')
         return
       }
       openForwardPickerDialog(optionsRef.current, (ids) => {
         void (async () => {
           const ok = await forwardSnapshotToConversations(ids, snapshot)
-          if (ok) showMessage('已转发', 'success')
+          if (ok) showMessage(t('commonChatKit.forward.sent'), 'success')
         })()
       })
     }, [forwardSnapshotToConversations])
@@ -265,11 +267,16 @@ export function createUseChatMessageForward(deps: CreateUseChatMessageForwardDep
       (messages: readonly ChatMessage[], mode: ForwardBatchMode, orderedIds?: readonly string[]) => {
         const ordered = orderForwardableMessages(messages, orderedIds)
         if (ordered.length === 0) {
-          showMessage('所选消息均无法转发', 'warning')
+          showMessage(t('commonChatKit.forward.noneForwardable'), 'warning')
           return
         }
         if (ordered.length < messages.length) {
-          showMessage(`已跳过 ${messages.length - ordered.length} 条无法转发的消息`, 'info')
+          showMessage(
+            t('commonChatKit.forward.skipped', {
+              count: messages.length - ordered.length,
+            }),
+            'info',
+          )
         }
 
         openForwardPickerDialog(optionsRef.current, (ids) => {
@@ -281,13 +288,15 @@ export function createUseChatMessageForward(deps: CreateUseChatMessageForwardDep
                 forwardSnapshotOptions(),
               )
               if (!snapshot) {
-                showMessage('无法合并转发', 'warning')
+                showMessage(t('commonChatKit.forward.mergeUnavailable'), 'warning')
                 return
               }
               const ok = await forwardSnapshotToConversations(ids, snapshot)
               if (ok) {
                 showMessage(
-                  ordered.length === 1 ? '已合并转发' : `已合并转发 ${ordered.length} 条消息`,
+                  ordered.length === 1
+                    ? t('commonChatKit.forward.merged')
+                    : t('commonChatKit.forward.mergedCount', { count: ordered.length }),
                   'success',
                 )
               }
@@ -296,7 +305,9 @@ export function createUseChatMessageForward(deps: CreateUseChatMessageForwardDep
             const ok = await forwardSeparateToConversations(ids, ordered)
             if (ok) {
               showMessage(
-                ordered.length === 1 ? '已逐条转发' : `已逐条转发 ${ordered.length} 条消息`,
+                ordered.length === 1
+                  ? t('commonChatKit.forward.forwarded')
+                  : t('commonChatKit.forward.forwardedCount', { count: ordered.length }),
                 'success',
               )
             }

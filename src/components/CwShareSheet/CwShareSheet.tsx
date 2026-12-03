@@ -18,7 +18,7 @@ import type {
   CwShareSheetProps,
 } from './types'
 import { shareSheetBase, SHARE_SHEET_BODY_CLASS } from './styles'
-import { defaultTexts } from './texts'
+import { useDefaultTexts } from './texts'
 
 export interface CwShareSheetComponentProps extends CwShareSheetProps {}
 
@@ -39,9 +39,10 @@ export const CwShareSheet = forwardRef<
   },
   ref,
 ) {
+  const defaultTexts = useDefaultTexts()
   const texts = useMemo(
     () => ({ ...defaultTexts, ...(textsProp ?? {}) }),
-    [textsProp],
+    [defaultTexts, textsProp],
   )
 
   const sheetInstanceRef = useRef<ShowDynamicSheetReturn | null>(null)

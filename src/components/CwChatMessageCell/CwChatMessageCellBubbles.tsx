@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { ChatMessage } from '@zengchaowu/shared/types/im-chat'
+import { useCommonChatCellText } from '../../i18n/domains/commonChatCell'
 import type { ImFormattedDisplayBlock } from '@zengchaowu/shared/types/im-message-display'
 import { IM_AGENT_TOOL_BLOCK_TYPE } from '@zengchaowu/shared/functions/ai/aiReplyStreamDisplay'
 import {
@@ -151,7 +152,7 @@ function aiStreamTailLoadingForMarkdownSegment(
   return segmentIndex === segments.length - 1
 }
 
-function fileBlockMeta(b: ImFormattedDisplayBlock): string {
+function fileBlockMeta(b: ImFormattedDisplayBlock, fileFallback: string): string {
   // 优先使用原始文件名，其次从下载 URL 解析
   const name =
     typeof b.props.originalFileName === 'string'
@@ -168,7 +169,7 @@ function fileBlockMeta(b: ImFormattedDisplayBlock): string {
       // ignore
     }
   }
-  return url || '文件'
+  return url || fileFallback
 }
 
 export function CwChatMessageCellBubbles({
@@ -207,6 +208,7 @@ export function CwChatMessageCellBubbles({
   onMarkdownImageContextMenu,
   onMentionProfileClick,
 }: CwChatMessageCellBubblesProps) {
+  const t = useCommonChatCellText()
   /** FileChange 通过 fileChanges join before/after */
   const displayBlocks = (message.displaySpec?.blocks ?? []) as ImFormattedDisplayBlock[]
   const renderSegments = groupImDisplayBlocksForRender(displayBlocks)
@@ -340,7 +342,7 @@ export function CwChatMessageCellBubbles({
         // ignore
       }
     }
-    return orig || c || '文件'
+    return orig || c || t('commonChatCell.bubbles.fileFallback')
   })()
 
   const fileCellDownloadUrl = (() => {
@@ -545,7 +547,7 @@ export function CwChatMessageCellBubbles({
                     downloadByUrl={downloadByUrl}
                     revealLocalFile={revealLocalFile}
                     {...fileMessageCellBind(String(message.id))}
-                    fileName={fileBlockMeta(segment.block)}
+                    fileName={fileBlockMeta(segment.block, t('commonChatCell.bubbles.fileFallback'))}
                     fileSizeBytes={propNum(segment.block.props.fileSizeBytes)}
                     downloadUrl={String(segment.block.props.downloadUrl ?? '')}
                     showOnRight={bubbleShowOnRight}

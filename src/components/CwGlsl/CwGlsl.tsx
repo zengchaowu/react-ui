@@ -6,6 +6,8 @@ import type {
   CwGlslProps,
   CwGlslUniformControl,
 } from './types'
+import { translateCwText } from '../../i18n'
+import { useCommonLayoutText } from '../../i18n/domains/commonLayout'
 
 export interface CwGlslComponentProps
   extends CwGlslProps,
@@ -99,6 +101,7 @@ export function CwGlsl(props: CwGlslComponentProps) {
     ...rest
   } = props
 
+  const t = useCommonLayoutText()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const glRef = useRef<WebGLRenderingContext | null>(null)
   const programRef = useRef<WebGLProgram | null>(null)
@@ -146,7 +149,9 @@ export function CwGlsl(props: CwGlslComponentProps) {
     if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
       const error = gl.getShaderInfoLog(shader)
       gl.deleteShader(shader)
-      throw new Error(error || '着色器编译失败')
+      throw new Error(
+        error || translateCwText('commonLayout.glsl.shaderCompileFailed'),
+      )
     }
 
     return shader
@@ -176,7 +181,9 @@ export function CwGlsl(props: CwGlslComponentProps) {
 
       if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
         const error = gl.getProgramInfoLog(program)
-        throw new Error(error || '程序链接失败')
+        throw new Error(
+          error || translateCwText('commonLayout.glsl.programLinkFailed'),
+        )
       }
 
       gl.useProgram(program)
@@ -197,7 +204,11 @@ export function CwGlsl(props: CwGlslComponentProps) {
       setErrorMessage('')
       onCompiledRef.current?.()
     } catch (error) {
-      emitError(error instanceof Error ? error.message : '未知错误')
+      emitError(
+        error instanceof Error
+          ? error.message
+          : translateCwText('commonLayout.glsl.unknownError'),
+      )
     }
   }
 
@@ -293,7 +304,7 @@ export function CwGlsl(props: CwGlslComponentProps) {
 
     glRef.current = canvas.getContext('webgl')
     if (!glRef.current) {
-      emitError('WebGL不支持')
+      emitError(translateCwText('commonLayout.glsl.webglUnsupported'))
       return
     }
 
@@ -362,7 +373,9 @@ export function CwGlsl(props: CwGlslComponentProps) {
                 : 'bg-[var(--brand-color-6)] hover:bg-[var(--brand-color-hover)]',
             ].filter(Boolean).join(' ')}
           >
-            {isPlaying ? '暂停' : '播放'}
+            {isPlaying
+              ? t('commonLayout.glsl.pause')
+              : t('commonLayout.glsl.play')}
           </div>
 
           {/* Uniform控制器 */}

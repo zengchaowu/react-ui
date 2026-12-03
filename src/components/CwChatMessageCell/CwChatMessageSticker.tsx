@@ -4,6 +4,7 @@ import {
   computeImageOrVideoBubbleSizeStyle,
 } from '@zengchaowu/ui-shared/components/CwChatMessageCell/chatMessageBubbleLayout'
 import { chatOwnMediaBubbleRingClasses } from '@zengchaowu/ui-shared/components/CwChatMessageCell/chatMessageBubbleSurface'
+import { useCommonChatCellText } from '../../i18n/domains/commonChatCell'
 
 export function CwChatMessageSticker({
   chatMessageId,
@@ -16,6 +17,7 @@ export function CwChatMessageSticker({
   showOnRight = false,
   onClick,
 }: CwChatMessageStickerProps) {
+  const t = useCommonChatCellText()
   const displaySrc = imageUrl?.trim() ?? ''
 
   const bubbleSizeStyle: CSSProperties = (() => {
@@ -56,7 +58,7 @@ export function CwChatMessageSticker({
         {displaySrc ? (
           <img
             src={displaySrc}
-            alt={stickerName || '表情'}
+            alt={stickerName || t('commonChatCell.sticker.alt')}
             className="block h-full w-full object-contain select-none pointer-events-none"
             draggable="false"
           />

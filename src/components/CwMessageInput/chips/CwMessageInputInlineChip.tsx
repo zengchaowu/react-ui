@@ -10,6 +10,7 @@ import {
   INLINE_CHIP_ICON_IMG_CLASS,
   INLINE_CHIP_LEADING_WRAP_CLASS,
 } from './chipStyles'
+import { useSharedChatText } from '../../../i18n/domains/sharedChat'
 
 export interface CwMessageInputInlineChipProps
   extends Omit<HTMLAttributes<HTMLSpanElement>, 'children' | 'onClose'> {
@@ -53,7 +54,7 @@ export function CwMessageInputInlineChip({
   showClose = false,
   closeAsIcon = false,
   closeDisabled = false,
-  closeAriaLabel = '关闭',
+  closeAriaLabel,
   labelClass = 'cw-inline-chip-label min-w-0 shrink truncate',
   labelFilenameTruncate = false,
   labelTooltip = true,
@@ -64,6 +65,8 @@ export function CwMessageInputInlineChip({
   onClose,
   ...rest
 }: CwMessageInputInlineChipProps) {
+  const t = useSharedChatText()
+  const resolvedCloseAriaLabel = closeAriaLabel ?? t('sharedChat.attachmentPreview.close')
   function onClosePointerDown(event: PointerEvent<HTMLElement>) {
     event.preventDefault()
     event.stopPropagation()
@@ -124,7 +127,7 @@ export function CwMessageInputInlineChip({
           ]
             .filter(Boolean)
             .join(' ')}
-          aria-label={closeAriaLabel}
+          aria-label={resolvedCloseAriaLabel}
           aria-disabled={closeDisabled ? 'true' : undefined}
           onPointerDown={onClosePointerDown}
           onClick={(event) => {
@@ -150,7 +153,7 @@ export function CwMessageInputInlineChip({
           ]
             .filter(Boolean)
             .join(' ')}
-          aria-label={closeAriaLabel}
+          aria-label={resolvedCloseAriaLabel}
           aria-disabled={closeDisabled ? 'true' : undefined}
           onPointerDown={onClosePointerDown}
           onClick={(event) => {

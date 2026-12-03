@@ -11,7 +11,7 @@ import {
   releaseOverlayBodyScrollLock,
 } from '@zengchaowu/ui-shared/constants/overlayBodyScrollLock'
 import { mentionSheetBase } from './styles'
-import { defaultCwMessageInputMentionSheetTexts } from './texts'
+import { useDefaultTexts } from './texts'
 import type { CwMessageInputMentionItem } from '@zengchaowu/ui-shared/components/CwMessageInput/types'
 import type {
   CwMessageInputMentionSheetComponentProps,
@@ -57,12 +57,13 @@ export function CwMessageInputMentionSheet({
   const valueRef = useRef(isOpen)
   valueRef.current = isOpen
 
+  const defaultCwMessageInputMentionSheetTexts = useDefaultTexts()
   const texts = useMemo<CwMessageInputMentionSheetTexts>(
     () => ({
       ...defaultCwMessageInputMentionSheetTexts,
       ...(textsProp ?? {}),
     }),
-    [textsProp],
+    [defaultCwMessageInputMentionSheetTexts, textsProp],
   )
 
   const displayItems = useMemo((): CwMessageInputMentionItem[] => {

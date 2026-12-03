@@ -94,6 +94,12 @@ const SOURCE_LABEL_KEYS: Record<string, string> = {
   im_wallet: 'commonDict.source.imWallet',
 }
 
+/**
+ * 后端历史流水里的泛化描述（协议值，不翻译）：命中后改用 source 对应的游戏名。
+ */
+const RECORD_DESC_TABLE_BET = '牌桌下注' // i18n-ignore: 后端流水描述协议值
+const RECORD_DESC_TABLE_PAYOUT = '牌桌派彩' // i18n-ignore: 后端流水描述协议值
+
 function pad(n: number): string {
   return String(n).padStart(2, '0')
 }
@@ -159,10 +165,10 @@ export default function BsAiChatRecordsDialog({
   /** 历史流水里牌桌类描述是泛化的「牌桌下注/派彩」，用 source 补上游戏名 */
   function resolveTitle(description: string, source: string, income: boolean): string {
     const raw = description.trim()
-    if (raw === '牌桌下注' || raw === '牌桌派彩') {
+    if (raw === RECORD_DESC_TABLE_BET || raw === RECORD_DESC_TABLE_PAYOUT) {
       const game = gameSourceLabels[source.trim()]
       if (game) {
-        return raw === '牌桌下注'
+        return raw === RECORD_DESC_TABLE_BET
           ? t('aiChatList.records.bet', { name: game })
           : t('aiChatList.records.payout', { name: game })
       }

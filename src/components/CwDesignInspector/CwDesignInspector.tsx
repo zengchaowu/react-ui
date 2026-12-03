@@ -3,6 +3,7 @@ import { designInspectorBase } from '@zengchaowu/ui-shared/components/CwDesignIn
 import { defaultCwDesignInspectorTexts } from '@zengchaowu/ui-shared/components/CwDesignInspector/texts'
 import type { CwDesignInspectorProps } from './types'
 import type { CwDesignInspectorSectionConfig } from '@zengchaowu/ui-shared/components/CwDesignInspector/types'
+import { useCommonDevtoolText } from '../../i18n/domains/commonDevtool'
 
 function renderSectionSlot(
   slot:
@@ -25,6 +26,7 @@ export function CwDesignInspector({
   onSectionToggle,
   className,
 }: CwDesignInspectorProps) {
+  const t = useCommonDevtoolText()
   const mergedTexts = useMemo(
     () => ({
       ...defaultCwDesignInspectorTexts,
@@ -68,7 +70,7 @@ export function CwDesignInspector({
   return (
     <aside
       className={[designInspectorBase.root, className].filter(Boolean).join(' ')}
-      aria-label="检查器"
+      aria-label={t('designEditor.inspectorAriaLabel')}
     >
       <header className={designInspectorBase.header}>
         <span className={designInspectorBase.headerTitle}>{mergedTexts.title}</span>

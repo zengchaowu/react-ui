@@ -1,6 +1,11 @@
 import type { CwAutoCompleteEmailTexts } from './types'
+import { useCommonFormText } from '../../i18n/domains/commonForm'
 
-export const defaultTexts: CwAutoCompleteEmailTexts = {
-  placeholder: '请输入邮箱地址',
-  autoCompleteTexts: {},
+/** 默认文案走 i18n（跟随语言切换），调用方传入 `texts` 时按字段覆盖。 */
+export function useDefaultTexts(): CwAutoCompleteEmailTexts {
+  const t = useCommonFormText()
+  return {
+    placeholder: t('commonForm.autoCompleteEmail.placeholder'),
+    autoCompleteTexts: {},
+  }
 }

@@ -12,6 +12,12 @@ import { copyTextWithChatFeedback } from '../../utils/copyTextWithChatFeedback'
 import { useCommonText } from '../../i18n/domains/common'
 import type { AiChatMessageActionsDeps } from './types'
 
+/**
+ * 原生分享插件在用户取消时 reject 的文案（协议值，不翻译）：
+ * 命中表示用户主动取消，不弹错误 Toast。
+ */
+const SHARE_CANCELLED_MESSAGE = '已取消分享' // i18n-ignore: 原生插件 reject 文案
+
 /** 助手消息行：只依赖复制 / 分享所需字段，便于不同消息结构复用 */
 type AiChatMessageRow = {
   id: string
@@ -348,7 +354,7 @@ export function useAiChatMessageActions(
       }
     } catch (err) {
       const msg = (err as Error)?.message || t('common.aiChatMessage.shareFailed')
-      if (msg !== '已取消分享') {
+      if (msg !== SHARE_CANCELLED_MESSAGE) {
         showCwToast({ message: msg, type: 'text' })
       }
     } finally {

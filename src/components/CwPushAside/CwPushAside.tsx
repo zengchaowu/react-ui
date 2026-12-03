@@ -1,5 +1,6 @@
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react'
 import type { CwPushAsideProps } from './types'
+import { useCommonLayoutText } from '../../i18n/domains/commonLayout'
 
 export interface CwPushAsideComponentProps
   extends CwPushAsideProps,
@@ -35,7 +36,7 @@ export function CwPushAside({
   width = '17.5rem',
   duration = 300,
   scrim = true,
-  scrimAriaLabel = '关闭侧栏',
+  scrimAriaLabel,
   children,
   main,
   className,
@@ -44,6 +45,8 @@ export function CwPushAside({
   onClose,
   ...rest
 }: CwPushAsideComponentProps) {
+  const t = useCommonLayoutText()
+  const resolvedScrimAriaLabel = scrimAriaLabel ?? t('commonLayout.pushAside.close')
   const widthStyle = typeof width === 'number' ? `${width}px` : width
 
   const paneStyle: CSSProperties = { width: widthStyle }
@@ -103,7 +106,7 @@ export function CwPushAside({
             <button
               type="button"
               className="cw-push-aside__scrim absolute inset-0 z-[1] cursor-pointer border-0 bg-[var(--mask-active)] p-0"
-              aria-label={scrimAriaLabel}
+              aria-label={resolvedScrimAriaLabel}
               onClick={close}
             />
           ) : null}

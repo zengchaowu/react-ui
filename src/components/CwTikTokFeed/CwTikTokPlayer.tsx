@@ -11,6 +11,7 @@ import type { CwVideoPlayerExpose } from '../CwVideoPlayer/types'
 import { CwAvatar } from '../CwAvatar'
 import CwSocialSidebar from './CwSocialSidebar'
 import type { CwSocialActionEvent, CwTikTokPlayerHandle, CwTikTokPlayerProps } from './types'
+import { useCommonDisplayText } from '../../i18n/domains/commonDisplay'
 
 export const CwTikTokPlayer = forwardRef<CwTikTokPlayerHandle, CwTikTokPlayerProps>(
   function CwTikTokPlayer(
@@ -39,6 +40,7 @@ export const CwTikTokPlayer = forwardRef<CwTikTokPlayerHandle, CwTikTokPlayerPro
   ) {
     // 组件引用
     const videoPlayerRef = useRef<CwVideoPlayerExpose | null>(null)
+    const t = useCommonDisplayText()
 
     // 播放状态
     const [isPlaying, setIsPlaying] = useState(false)
@@ -261,7 +263,7 @@ export const CwTikTokPlayer = forwardRef<CwTikTokPlayerHandle, CwTikTokPlayerPro
                         role="button"
                         tabIndex={0}
                         className="pointer-events-auto absolute bottom-[-4px] right-[-4px] flex h-[1.375rem] w-[1.375rem] cursor-pointer items-center justify-center rounded-full border-2 border-[var(--text-color-anti)] bg-[var(--brand-color-focus)] text-xs font-semibold leading-none text-[var(--text-color-anti)]"
-                        aria-label="关注"
+                        aria-label={t('commonDisplay.tiktok.followAriaLabel')}
                         onClick={(event) => {
                           event.stopPropagation()
                           handleFollowClick()

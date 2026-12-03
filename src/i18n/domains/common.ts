@@ -10,6 +10,12 @@ export const zhCN: I18nTranslation = {
   action: {
     refresh: '刷新',
   },
+  login: {
+    success: '登录成功',
+    wechatUnavailable: '微信扫码登录暂不可用',
+    qrcodeExpiredRefreshing: '二维码已过期，正在刷新…',
+    qrcodeAlt: '微信登录二维码',
+  },
   aiChatShare: {
     title: '分享的 AI 回复',
     assistantName: 'AI 助手',
@@ -255,6 +261,12 @@ export const zhCN: I18nTranslation = {
 export const en: I18nTranslation = {
   action: {
     refresh: 'Refresh',
+  },
+  login: {
+    success: 'Signed in',
+    wechatUnavailable: 'WeChat QR code login is temporarily unavailable',
+    qrcodeExpiredRefreshing: 'The QR code has expired, refreshing…',
+    qrcodeAlt: 'WeChat login QR code',
   },
   aiChatShare: {
     title: 'Shared AI Reply',

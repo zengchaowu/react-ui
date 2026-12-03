@@ -21,6 +21,7 @@ import {
   resolveDataTableStyles,
 } from '@zengchaowu/ui-shared/components/CwDataTable/styles'
 import { defaultTexts } from '@zengchaowu/ui-shared/components/CwDataTable/texts'
+import { useCommonDisplayText } from '../../i18n/domains/commonDisplay'
 import { useContainerSize } from '../CwVirtualScroll/hooks/useContainerSize'
 import CwDiv from '../CwDiv/CwDiv'
 import type { CwDivHandle } from '../CwDiv/CwDiv'
@@ -138,6 +139,8 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
       () => ({ ...defaultTexts, ...(textsProp ?? {}) }),
       [textsProp],
     )
+
+    const t = useCommonDisplayText()
 
     const headerRef = useRef<HTMLDivElement | null>(null)
     const externalRowRef = useRef<HTMLDivElement | null>(null)
@@ -528,7 +531,7 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
           <div
             role="button"
             tabIndex={tabindex}
-            aria-label={`排序 ${column.title}`}
+            aria-label={t('commonDisplay.dataTable.sortAriaLabel', { title: column.title })}
             className={[styles.sortButton, isSortButtonFocusVisible ? styles.sortButtonFocused : '']
               .filter(Boolean)
               .join(' ')}

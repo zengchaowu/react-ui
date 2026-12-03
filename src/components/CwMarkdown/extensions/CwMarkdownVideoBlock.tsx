@@ -2,6 +2,7 @@ import type { MouseEvent } from 'react'
 import type { InlineImageNode } from '../types'
 import { useCwMarkdownContext } from '../context'
 import { CwVideoPlayer } from '../../CwVideoPlayer'
+import { useCommonDisplayText } from '../../../i18n/domains/commonDisplay'
 
 export interface CwMarkdownVideoBlockProps {
   node: InlineImageNode
@@ -9,6 +10,7 @@ export interface CwMarkdownVideoBlockProps {
 
 export function CwMarkdownVideoBlock({ node }: CwMarkdownVideoBlockProps) {
   const ctx = useCwMarkdownContext()
+  const t = useCommonDisplayText()
 
   function handleContextMenu(event: MouseEvent<HTMLDivElement>) {
     if (ctx.disabled || ctx.readonly) return
@@ -31,7 +33,7 @@ export function CwMarkdownVideoBlock({ node }: CwMarkdownVideoBlockProps) {
         .filter(Boolean)
         .join(' ')}
       role="group"
-      aria-label={`视频：${node.alt || node.src}`}
+      aria-label={t('commonDisplay.markdown.videoAriaLabel', { title: node.alt || node.src })}
       title={node.title}
       onClick={(event) => event.stopPropagation()}
       onContextMenu={handleContextMenu}

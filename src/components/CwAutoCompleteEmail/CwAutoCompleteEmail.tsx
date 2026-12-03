@@ -17,7 +17,7 @@ import {
   cwAutoCompleteEmailRootDisabledClass,
   cwAutoCompleteEmailRootReadonlyClass,
 } from '@zengchaowu/ui-shared/components/CwAutoCompleteEmail/styles'
-import { defaultTexts } from './texts'
+import { useDefaultTexts } from './texts'
 
 export interface CwAutoCompleteEmailComponentProps
   extends CwAutoCompleteEmailProps,
@@ -65,9 +65,10 @@ export const CwAutoCompleteEmail = forwardRef<
 ) {
   const autoCompleteRef = useRef<CwAutoCompleteHandle | null>(null)
 
+  const defaultTexts = useDefaultTexts()
   const texts = useMemo(
     () => ({ ...defaultTexts, ...(textsProp ?? {}) }),
-    [textsProp],
+    [defaultTexts, textsProp],
   )
 
   const fetchEmailOptions = useCallback(

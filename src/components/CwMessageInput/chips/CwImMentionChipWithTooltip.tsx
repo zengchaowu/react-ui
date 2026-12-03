@@ -3,6 +3,7 @@ import CwTooltip from '../../CwTooltip/CwTooltip'
 import CwImMentionChipTooltipContent from './CwImMentionChipTooltipContent'
 import { USER_MENTION_CHIP_HOVER_WRAP_CLASS } from './chipStyles'
 import type { CwImMentionProfileClickPayload } from '@zengchaowu/ui-shared/components/CwMessageInput/chips/mentionProfile.types'
+import { useCommonChatShellText } from '../../../i18n/domains/commonChatShell'
 
 export interface CwImMentionChipWithTooltipProps {
   userId: string
@@ -25,6 +26,7 @@ export function CwImMentionChipWithTooltip({
   children,
   onProfileClick,
 }: CwImMentionChipWithTooltipProps) {
+  const t = useCommonChatShellText()
   function onChipClick(event?: MouseEvent | KeyboardEvent) {
     if (!profileClickable) return
     event?.preventDefault()
@@ -47,7 +49,11 @@ export function CwImMentionChipWithTooltip({
         <span
           className={USER_MENTION_CHIP_HOVER_WRAP_CLASS}
           tabIndex={profileClickable ? 0 : undefined}
-          aria-label={profileClickable ? `查看 ${label} 的资料` : undefined}
+          aria-label={
+            profileClickable
+              ? t('commonChatShell.mention.viewProfile', { name: label })
+              : undefined
+          }
           onClick={(event) => {
             event.stopPropagation()
             onChipClick(event)

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { ChatConversation, ChatMessage } from '@zengchaowu/shared/types/im-chat'
 import { isStandaloneMediaChatMessageType } from '@zengchaowu/shared/functions/im/imStandaloneMediaOutbound'
 import { showMessage } from '../../../utils/appMessage'
+import { useCommonChatKitText } from '../../../i18n/domains/commonChatKit'
 import { useChatViewPageComposer } from './useChatViewPageComposer'
 import { useChatViewPageRealtime } from './useChatViewPageRealtime'
 import { useChatStickerPacks } from './useChatStickerPacks'
@@ -26,6 +27,7 @@ export interface ChatViewPageAppDeps {
  */
 export function createUseChatViewPage(deps: ChatViewPageAppDeps) {
   return function useChatViewPage() {
+    const t = useCommonChatKitText()
     const core = deps.useChatViewPageCore()
     const coreRef = useRef(core)
     coreRef.current = core
@@ -110,16 +112,16 @@ export function createUseChatViewPage(deps: ChatViewPageAppDeps) {
       ) {
         const r = await retryFailedStandaloneMedia(cid, cmid)
         if (r === 'blob_not_persisted') {
-          showMessage('文件超过 10MB，未保存本地副本，请重新选择文件发送', 'warning')
+          showMessage(t('commonChatKit.chatView.localCopyTooLarge'), 'warning')
           return
         }
         if (r === 'no_blob') {
-          showMessage('本地文件副本已不存在，请重新选择文件发送', 'warning')
+          showMessage(t('commonChatKit.chatView.localCopyMissing'), 'warning')
           return
         }
         if (r !== 'not_retryable') {
           if (r === 'upload_failed') {
-            showMessage('上传仍然失败，请检查网络后重试', 'error')
+            showMessage(t('commonChatKit.chatView.uploadStillFailing'), 'error')
           }
           return
         }

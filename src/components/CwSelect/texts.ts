@@ -1,7 +1,12 @@
 import type { CwSelectTexts } from './types'
+import { useCommonFormText } from '../../i18n/domains/commonForm'
 
-export const defaultTexts: CwSelectTexts = {
-  placeholder: '请选择',
-  empty: '暂无数据',
-  clear: '清除',
+/** 默认文案走 i18n（跟随语言切换），调用方传入 `texts` 时按字段覆盖。 */
+export function useDefaultTexts(): CwSelectTexts {
+  const t = useCommonFormText()
+  return {
+    placeholder: t('commonForm.shared.select'),
+    empty: t('commonForm.shared.empty'),
+    clear: t('commonForm.shared.clear'),
+  }
 }

@@ -11,7 +11,7 @@ import { createOffset } from '@zengchaowu/ui-shared/components/CwPopup/plugins/o
 import { createPreventOverflow } from '@zengchaowu/ui-shared/components/CwPopup/plugins/prevent-overflow'
 import { createArrow } from '@zengchaowu/ui-shared/components/CwPopup/plugins/arrow'
 import { mentionPanelBase } from './styles'
-import { defaultCwMessageInputMentionPanelTexts } from './texts'
+import { useDefaultTexts } from './texts'
 import type { CwMessageInputMentionItem } from '@zengchaowu/ui-shared/components/CwMessageInput/types'
 import type {
   CwMessageInputMentionPanelComponentProps,
@@ -69,12 +69,13 @@ export const CwMessageInputMentionPanel = forwardRef<
 
   const resolvedPlugins = plugins ?? defaultMentionPlugins
 
+  const defaultCwMessageInputMentionPanelTexts = useDefaultTexts()
   const texts = useMemo<CwMessageInputMentionPanelTexts>(
     () => ({
       ...defaultCwMessageInputMentionPanelTexts,
       ...(textsProp ?? {}),
     }),
-    [textsProp],
+    [defaultCwMessageInputMentionPanelTexts, textsProp],
   )
 
   const safeHighlightIndex =

@@ -5,6 +5,14 @@ const zhCN = {
   shared: {
     close: '关闭',
   },
+  glsl: {
+    play: '播放',
+    pause: '暂停',
+    webglUnsupported: 'WebGL不支持',
+    shaderCompileFailed: '着色器编译失败',
+    programLinkFailed: '程序链接失败',
+    unknownError: '未知错误',
+  },
   inAppWebLayer: {
     back: '返回上一页',
   },
@@ -23,11 +31,38 @@ const zhCN = {
     online: '在线',
     offline: '离线',
   },
+  secondaryTabs: {
+    tablistLabel: '二级 Tab 切换',
+  },
+  stickyTabs: {
+    tablistLabel: '吸顶 Tab 分类',
+  },
+  tabbar: {
+    tabbarLabel: '底部导航',
+    badgeLabel: '角标',
+  },
+  split: {
+    dividerLabel: '拖拽分隔条调整面板大小',
+  },
+  pushAside: {
+    close: '关闭侧栏',
+  },
+  sidebarNav: {
+    ariaLabel: '侧边栏导航',
+  },
 }
 
 const en = {
   shared: {
     close: 'Close',
+  },
+  glsl: {
+    play: 'Play',
+    pause: 'Pause',
+    webglUnsupported: 'WebGL is not supported',
+    shaderCompileFailed: 'Shader compilation failed',
+    programLinkFailed: 'Program linking failed',
+    unknownError: 'Unknown error',
   },
   inAppWebLayer: {
     back: 'Go back',
@@ -46,6 +81,25 @@ const en = {
   presenceDot: {
     online: 'Online',
     offline: 'Offline',
+  },
+  secondaryTabs: {
+    tablistLabel: 'Secondary tab switcher',
+  },
+  stickyTabs: {
+    tablistLabel: 'Sticky tab categories',
+  },
+  tabbar: {
+    tabbarLabel: 'Bottom navigation',
+    badgeLabel: 'Badge',
+  },
+  split: {
+    dividerLabel: 'Drag the divider to resize panels',
+  },
+  pushAside: {
+    close: 'Close sidebar',
+  },
+  sidebarNav: {
+    ariaLabel: 'Sidebar navigation',
   },
 }
 

@@ -61,6 +61,15 @@ export const zhCN: I18nTranslation = {
     productNameAi: "朝夕 AI",
     updateTitle: "{productName} 更新",
   },
+  microphone: {
+    deniedAndroid: "未获得麦克风权限。请在系统「设置 → 应用 → {app} → 权限」中允许「麦克风」，然后重试。",
+    deniedIos: "未获得麦克风权限。请在系统「设置 → {app}」中允许「麦克风」，然后重试。",
+    deniedHarmony: "未获得麦克风权限。请在系统「设置 → 应用和服务 → {app}」中允许麦克风，然后重试。",
+    deniedGeneric: "未获得麦克风权限，请在系统设置中允许应用使用麦克风后重试。",
+    deniedBrowser:
+      "麦克风权限可能被此前拒绝，浏览器不会再次弹窗。请点击地址栏左侧的锁/站点图标，将麦克风设为「允许」后刷新页面；或在系统设置中检查麦克风权限。",
+    unsupported: "当前设备不支持麦克风访问",
+  },
   agentPicker: {
     empty: "暂无可用 Agent",
     noBio: "暂无简介",
@@ -100,6 +109,7 @@ export const zhCN: I18nTranslation = {
     removeImage: "移除图片",
     image: "图片",
     previewImage: "预览 {name}",
+    preview: "预览 {name}",
     previewAttachment: "预览附件 {name}",
     download: "下载",
   },
@@ -177,6 +187,19 @@ export const en: I18nTranslation = {
     productNameAi: "Zhaoxi AI",
     updateTitle: "{productName} update",
   },
+  microphone: {
+    deniedAndroid:
+      "No microphone permission. Allow Microphone for {app} in Settings → Apps → {app} → Permissions and try again.",
+    deniedIos:
+      "No microphone permission. Allow Microphone for {app} in Settings and try again.",
+    deniedHarmony:
+      "No microphone permission. Allow Microphone for {app} in Settings → Apps & services and try again.",
+    deniedGeneric:
+      "No microphone permission. Allow the app to use the microphone in system settings and try again.",
+    deniedBrowser:
+      "Microphone access may have been denied earlier, so the browser will not ask again. Select the lock/site icon left of the address bar, set Microphone to Allow, then reload the page; or check microphone permission in system settings.",
+    unsupported: "This device does not support microphone access",
+  },
   agentPicker: {
     empty: "No agents available",
     noBio: "No description",
@@ -217,6 +240,7 @@ export const en: I18nTranslation = {
     removeImage: "Remove image",
     image: "Image",
     previewImage: "Preview {name}",
+    preview: "Preview {name}",
     previewAttachment: "Preview attachment {name}",
     download: "Download",
   },

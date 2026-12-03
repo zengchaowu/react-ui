@@ -65,17 +65,17 @@ export function microphonePermissionDeniedHint(): string {
   if (isCapacitorNativeApp()) {
     const platform = getPlatform?.() ?? ''
     if (platform === 'android' || (uniShell && uniPlatform !== 'harmony')) {
-      return `未获得麦克风权限。请在系统「设置 → 应用 → ${app} → 权限」中允许「麦克风」，然后重试。`
+      return translateCwText('commonChatShell.microphone.deniedAndroid', { app })
     }
     if (platform === 'ios') {
-      return `未获得麦克风权限。请在系统「设置 → ${app}」中允许「麦克风」，然后重试。`
+      return translateCwText('commonChatShell.microphone.deniedIos', { app })
     }
     if (uniShell && uniPlatform === 'harmony') {
-      return `未获得麦克风权限。请在系统「设置 → 应用和服务 → ${app}」中允许麦克风，然后重试。`
+      return translateCwText('commonChatShell.microphone.deniedHarmony', { app })
     }
-    return '未获得麦克风权限，请在系统设置中允许应用使用麦克风后重试。'
+    return translateCwText('commonChatShell.microphone.deniedGeneric')
   }
-  return '麦克风权限可能被此前拒绝，浏览器不会再次弹窗。请点击地址栏左侧的锁/站点图标，将麦克风设为「允许」后刷新页面；或在系统设置中检查麦克风权限。'
+  return translateCwText('commonChatShell.microphone.deniedBrowser')
 }
 
 export function formatMicrophoneAccessError(error: unknown): Error {
@@ -140,7 +140,7 @@ const microphoneAccess = createMicrophoneStreamAccess({
   ensureNativePermission: ensureNativeMicrophonePermission,
   formatPermissionDeniedHint: microphonePermissionDeniedHint,
   formatError: formatMicrophoneAccessError,
-  unsupportedHint: () => '当前设备不支持麦克风访问',
+  unsupportedHint: () => translateCwText('commonChatShell.microphone.unsupported'),
   wait: (ms) => new Promise<void>((resolve) => window.setTimeout(resolve, ms)),
 })
 

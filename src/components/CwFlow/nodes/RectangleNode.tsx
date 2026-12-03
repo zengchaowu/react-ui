@@ -1,8 +1,10 @@
 import type { CwFlowNodeRendererProps, CwFlowRectangleNodeData } from '@zengchaowu/ui-shared/components/CwFlow/types'
+import { useCommonDictText } from '../../../i18n/domains/commonDict'
 
 /** 矩形节点 */
 export function CwFlowRectangleNode({ node, selected, disabled }: CwFlowNodeRendererProps) {
   const data = node.data as unknown as CwFlowRectangleNodeData
+  const t = useCommonDictText()
   return (
     <div
       className={[
@@ -17,7 +19,7 @@ export function CwFlowRectangleNode({ node, selected, disabled }: CwFlowNodeRend
         {data.label}
       </div>
       <div className="px-3 py-2 text-xs text-[var(--text-color-secondary)]">
-        {data.description || '无描述'}
+        {data.description || t('commonDict.flow.noDescription')}
       </div>
     </div>
   )

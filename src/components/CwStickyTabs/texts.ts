@@ -1,5 +1,10 @@
 import type { CwStickyTabsTexts } from './types'
+import { useCommonLayoutText } from '../../i18n/domains/commonLayout'
 
-export const defaultTexts: CwStickyTabsTexts = {
-  tablistLabel: '吸顶 Tab 分类',
+/** 默认文案走 i18n（跟随语言切换），调用方传入 `texts` 时按字段覆盖。 */
+export function useDefaultTexts(): CwStickyTabsTexts {
+  const t = useCommonLayoutText()
+  return {
+    tablistLabel: t('commonLayout.stickyTabs.tablistLabel'),
+  }
 }

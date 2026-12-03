@@ -8,6 +8,8 @@ import { imMessageShortId } from '@zengchaowu/shared/functions/im/imMessageDispl
 import { formatImMessageDisplayTime } from '@zengchaowu/shared/functions/im/imMessageDisplayTime'
 import { CHAT_DEFAULT_AVATAR_SRC } from '../../constants/chatDefaultAvatar'
 import type { RedEnvelopeClaimRow } from '../../../components/BsChatRedEnvelopeDetailPanel/types'
+import { useChatImText } from '../../../i18n/domains/chatIm'
+import { useCommonChatKitText } from '../../../i18n/domains/commonChatKit'
 
 export type { RedEnvelopeClaimRow }
 
@@ -32,6 +34,8 @@ export interface RedEnvelopeDetailViewModelProps {
 }
 
 export function useRedEnvelopeDetailViewModel(props: RedEnvelopeDetailViewModelProps) {
+  const t = useChatImText()
+  const tChat = useCommonChatKitText()
   const {
     senderName,
     senderAvatar,
@@ -54,11 +58,11 @@ export function useRedEnvelopeDetailViewModel(props: RedEnvelopeDetailViewModelP
 
   const isLucky = packetType === 'lucky'
 
-  const greetingText = greeting?.trim() || '恭喜发财，大吉大利'
+  const greetingText = greeting?.trim() || t('chatIm.redEnvelope.greetingPlaceholder')
 
   const senderAvatarSrc = senderAvatar?.trim() || CHAT_DEFAULT_AVATAR_SRC
 
-  const senderTitle = `${senderName.trim()}的红包`
+  const senderTitle = t('chatIm.redEnvelope.senderEnvelope', { name: senderName.trim() })
 
   const viewerIsSender =
     isViewerSender === true ||
@@ -99,7 +103,7 @@ export function useRedEnvelopeDetailViewModel(props: RedEnvelopeDetailViewModelP
       }
 
       if (viewerId && isViewerIdentity(uid)) {
-        return { name: '我' }
+        return { name: tChat('commonChatKit.chatProfiles.me') }
       }
       const fromResolver = resolveUserProfile?.(uid)
       if (fromResolver?.name?.trim()) {
@@ -117,6 +121,7 @@ export function useRedEnvelopeDetailViewModel(props: RedEnvelopeDetailViewModelP
       senderAvatar,
       isViewerIdentity,
       resolveUserProfile,
+      tChat,
     ],
   )
 
@@ -215,14 +220,20 @@ export function useRedEnvelopeDetailViewModel(props: RedEnvelopeDetailViewModelP
       const count = packetCount ?? 1
       const claimed = displayClaimedCount
       if (isFullyClaimed) {
-        return `${count}个红包，已领完`
+        return t('chatIm.redEnvelope.stats.allClaimed', { count })
       }
       if (viewerHasClaimed || !viewerIsSender) {
-        return `领取${claimed}/${count}个`
+        return t('chatIm.redEnvelope.stats.claimProgress', { claimed, count })
       }
-      return `${count}个红包共${total}元，已领取${claimed}/${count}个`
+      return t('chatIm.redEnvelope.stats.luckySummary', {
+        count,
+        total,
+        claimed,
+      })
     }
-    return `1个红包共${total}元${isFullyClaimed ? '，已领完' : ''}`
+    return isFullyClaimed
+      ? t('chatIm.redEnvelope.stats.singleSummaryClaimed', { total })
+      : t('chatIm.redEnvelope.stats.singleSummary', { total })
   })()
 
   const senderHeroStatsText = (() => {
@@ -233,7 +244,12 @@ export function useRedEnvelopeDetailViewModel(props: RedEnvelopeDetailViewModelP
     const claimed = displayClaimedCount
     const total = totalAmount.toFixed(2)
     const claimedAmount = claimedTotal.toFixed(2)
-    return `已领取${claimed}/${count}个，共${claimedAmount}/${total}元`
+    return t('chatIm.redEnvelope.stats.senderSummary', {
+      claimed,
+      count,
+      claimedAmount,
+      total,
+    })
   })()
 
   const statsBarText = (() => {

@@ -1,6 +1,7 @@
 import { useCallback, useRef } from 'react'
 import type { ChatConversation, ChatMessage } from '@zengchaowu/shared/types/im-chat'
 import { showApiError, showMessage } from '../../../utils/appMessage'
+import { useCommonChatKitText } from '../../../i18n/domains/commonChatKit'
 import { getAuthSub } from '@zengchaowu/shared/functions/auth/jwtSub'
 import { getUseMock } from '@zengchaowu/shared/functions/browser/getUseMock'
 import {
@@ -44,6 +45,7 @@ export interface UseChatViewMessageDeleteActionsOptions {
 export function useChatViewMessageDeleteActions(
   options: UseChatViewMessageDeleteActionsOptions,
 ) {
+  const t = useCommonChatKitText()
   const optionsRef = useRef(options)
   optionsRef.current = options
 
@@ -61,7 +63,7 @@ export function useChatViewMessageDeleteActions(
       try {
         if (!getUseMock() && isServerPersistedImMessageId(m.id)) {
           if (!apiId) {
-            if (!silent) showMessage('已从本地移除', 'warning')
+            if (!silent) showMessage(t('commonChatKit.chatView.removedLocally'), 'warning')
           } else {
             await imApi.softDeleteMessage(apiId)
           }
@@ -101,15 +103,15 @@ export function useChatViewMessageDeleteActions(
         getCurrentConversation(),
       )
       if (allowed.length === 0) {
-        showMessage('只能删除自己的消息；会话管理员可删除他人消息', 'warning')
+        showMessage(t('commonChatKit.chatView.deleteOthersForbidden'), 'warning')
         return
       }
 
       const confirmResult = await showConfirmAfterContextMenu({
-        title: '删除消息',
+        title: t('commonChatKit.chatView.deleteMessageTitle'),
         message: buildBatchDeleteConfirmMessage(batch.length, allowed.length),
-        confirmText: '删除',
-        cancelText: '取消',
+        confirmText: t('commonChatKit.chatView.deleteAction'),
+        cancelText: t('commonChatKit.chatView.cancelAction'),
         confirmType: 'danger',
       })
       if (confirmResult !== 'confirm') return
@@ -122,7 +124,7 @@ export function useChatViewMessageDeleteActions(
       try {
         if (serverApiIds.length > 0) {
           if (!convId) {
-            showMessage('未选择会话', 'error')
+            showMessage(t('commonChatKit.chatView.noConversationSelected'), 'error')
             return
           }
           await imApi.softDeleteMessagesBatch(convId, serverApiIds)
@@ -146,7 +148,10 @@ export function useChatViewMessageDeleteActions(
         }
       }
       await refreshConversationsFromDexie?.()
-      showMessage(`已删除 ${allowed.length} 条`, 'success')
+      showMessage(
+        t('commonChatKit.chatView.deletedCount', { count: allowed.length }),
+        'success',
+      )
       exit?.()
     },
     [],

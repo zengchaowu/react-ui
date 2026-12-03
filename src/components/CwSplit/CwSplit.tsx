@@ -9,7 +9,7 @@ import {
 import type { CwSplitProps } from './types'
 import type { CwSplitDirection, CwSplitStyles, CwSplitTexts } from '@zengchaowu/ui-shared/components/CwSplit/types'
 import { resolveSplitStyles } from '@zengchaowu/ui-shared/components/CwSplit/styles'
-import { defaultTexts } from './texts'
+import { useDefaultTexts } from './texts'
 
 export interface CwSplitComponentProps
   extends CwSplitProps,
@@ -96,7 +96,7 @@ export function CwSplit({
   ...rest
 }: CwSplitComponentProps) {
   const styles: CwSplitStyles = resolveSplitStyles(direction)
-  const texts: CwSplitTexts = { ...defaultTexts, ...(textsProp ?? {}) }
+  const texts: CwSplitTexts = { ...useDefaultTexts(), ...(textsProp ?? {}) }
 
   const rootRef = useRef<HTMLDivElement | null>(null)
   const firstRef = useRef<HTMLDivElement | null>(null)

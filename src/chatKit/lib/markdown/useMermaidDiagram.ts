@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { readAppTheme, ZCW_APP_THEME_CHANGED_EVENT } from '../../../utils/appThemeDom'
+import { translateCwText } from '../../../i18n'
+// 副作用：注册 commonDisplay 域文案（错误文案在 useCallback 内取，用 translateCwText 避免闭包抖动）
+import '../../../i18n/domains/commonDisplay'
 import { renderMermaidSvg } from './renderMermaidSvg'
 
 const MERMAID_RENDER_DEBOUNCE_MS = 280
@@ -63,7 +66,9 @@ export function useMermaidDiagram(
     } catch (e) {
       if (gen !== renderGenRef.current) return
       setSvgHtml('')
-      setError(e instanceof Error ? e.message : '图表渲染失败')
+      setError(
+        e instanceof Error ? e.message : translateCwText('commonDisplay.markdown.diagramRenderFailed'),
+      )
     } finally {
       if (gen === renderGenRef.current) setLoading(false)
     }

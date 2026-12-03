@@ -12,6 +12,7 @@ import { resolveFormItemStyles } from '@zengchaowu/ui-shared/components/CwFormIt
 import { defaultTexts } from '@zengchaowu/ui-shared/components/CwFormItem/texts'
 import CwTooltip from '../CwTooltip/CwTooltip'
 import { CwIcon } from '../CwIcon'
+import { useCommonFormText } from '../../i18n/domains/commonForm'
 
 export interface CwFormItemComponentProps
   extends CwFormItemProps,
@@ -61,6 +62,7 @@ export function CwFormItem({
     () => resolveFormItemStyles(config.appearance ?? 'default'),
     [config.appearance],
   )
+  const t = useCommonFormText()
   const texts = useMemo<CwFormItemTexts>(
     () => ({ ...defaultTexts, ...(textsProp ?? {}) }),
     [textsProp],
@@ -211,7 +213,9 @@ export function CwFormItem({
                       <button
                         type="button"
                         className={styles.labelTipTrigger}
-                        aria-label={`${config.label ?? ''}说明`}
+                        aria-label={t('commonForm.formItem.labelTipAria', {
+                          label: config.label ?? '',
+                        })}
                         tabIndex={0}
                         onClick={(event) => event.preventDefault()}
                       >

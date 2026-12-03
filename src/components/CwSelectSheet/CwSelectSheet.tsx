@@ -18,7 +18,7 @@ import type {
   CwSelectSheetProps,
 } from './types'
 import { selectSheetBase, SELECT_SHEET_BODY_CLASS } from './styles'
-import { defaultTexts } from './texts'
+import { useDefaultTexts } from './texts'
 
 export interface CwSelectSheetComponentProps extends CwSelectSheetProps {}
 
@@ -42,9 +42,10 @@ export const CwSelectSheet = forwardRef<
   },
   ref,
 ) {
+  const defaultTexts = useDefaultTexts()
   const texts = useMemo(
     () => ({ ...defaultTexts, ...(textsProp ?? {}) }),
-    [textsProp],
+    [defaultTexts, textsProp],
   )
 
   const componentIdRef = useRef('')

@@ -2,6 +2,26 @@
 
 ## 0.7.3 (未发布)
 
+### 存量文案清零（`i18n-baseline.json` → `[]`）
+
+- 333 条存量中文文案全部迁入 `src/i18n/domains/*`（`check:i18n` 现在全量强制：
+  1416 个引用 key、2078 条中英文案、0 条基线）。
+- 新增/扩充的域：`chatIm.payPassword`（支付密码面板 10 条）、`common.login`
+  （登录成功 / 微信扫码不可用 / 二维码过期 / 二维码 alt）、`workAi.agentAssist`
+  （工作台助手未配置 / 文档 / 请求失败）、`commonDisplay.dataTable.sortAriaLabel` 与
+  `markdown.diagramRenderFailed`、`commonChatKit.download.*`；其余复用既有 key。
+- 组件默认文案改 hook：`texts.ts` 的静态对象改为 `useDefaultTexts()`（模块路径不变），
+  在组件内调用以随语言切换重渲染。
+- 数字紧凑显示（点赞数「1.2万」）改用 `Intl.NumberFormat(locale, { notation: 'compact' })`，
+  英文输出 `12K`。
+- 门禁新增**行内例外标记**：协议值 / 哨兵值这类确实不能翻译、又要与后端字符串精确比对的字面量，
+  在同行或上一行写 `// i18n-ignore: <原因>` 显式豁免，review 时逐条可见；不使用 `\uXXXX`
+  转义规避扫描。当前共 7 处（流水描述、支付密码未设置提示、连赢标签、ChipTier 档位、
+  已停止哨兵、分享取消、默认祝福语常量）。
+- 多行 `console.*` / `new Error(...)` 内的中文诊断文案改为「回看前 8 行」识别，与
+  uniapp-ui 门禁一致，行为不变。
+- 修复：`DEFAULT_RED_ENVELOPE_GREETING` 曾被移除（`/chat` 公共导出），现已恢复为对外兼容常量。
+
 ### 新增 `check:i18n` 门禁
 
 - 新增 `scripts/check-i18n.mjs`（对照 vue-ui 的 `check-i18n.ts`）：校验 `t("a.b")` /

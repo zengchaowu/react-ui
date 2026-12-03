@@ -19,6 +19,12 @@ import { showApiError, showMessage } from '../../utils/appMessage'
 import { useChatImText as useCwText } from '../../i18n/domains/chatIm'
 import type { BsChatWalletSendFlowHostProps, ChatWalletSendSubmitPayload } from './types'
 
+/**
+ * 后端错误提示的哨兵文案（协议值，不翻译）：
+ * 命中说明用户尚未设置支付密码，需要清空本地支付密码会话。
+ */
+const PAY_PASSWORD_NOT_SET_MESSAGE = '请先设置支付密码' // i18n-ignore: 后端错误文案哨兵
+
 export default function BsChatWalletSendFlowHost(props: BsChatWalletSendFlowHostProps) {
   const {
     mode,
@@ -119,7 +125,7 @@ export default function BsChatWalletSendFlowHost(props: BsChatWalletSendFlowHost
         throw e
       }
       const message = apiErrorMessageFrom(e)
-      if (message.includes('请先设置支付密码')) {
+      if (message.includes(PAY_PASSWORD_NOT_SET_MESSAGE)) {
         walletPayPasswordSession.clear()
       }
       showApiError(e, 'error')

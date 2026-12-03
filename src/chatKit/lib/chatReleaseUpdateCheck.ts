@@ -9,6 +9,9 @@ import {
 import { readBrowserDetectDepsFromWindow } from '@zengchaowu/shared/functions/browser/readBrowserDetectDeps'
 import { readChatReleaseUpdateCheckRuntimeConfig } from '@zengchaowu/shared/functions/chat/lib/chatReleaseUpdateCheckRuntimeConfig'
 import { showApiError, showConfirm, showMessage } from '../../utils/appMessage'
+import { translateCwText } from '../../i18n'
+// 副作用：注册 electronAppUpdate 域文案（本模块不在组件内，只能走 translateCwText）
+import '../../i18n/domains/electronAppUpdate'
 
 export type ChatReleaseUpdateCheckOptions = {
   feedbackWhenLatest?: boolean
@@ -38,8 +41,8 @@ export async function runRendererReleaseUpdateCheck(
     dismissSessionKey: RELEASE_UPDATE_DISMISS_SESSION_KEY,
     feedbackWhenLatest: options?.feedbackWhenLatest,
     feedback: {
-      whenNoManifestUrl: () => showMessage('未配置更新清单地址', 'info'),
-      whenLatest: () => showMessage('当前已是最新版本', 'success'),
+      whenNoManifestUrl: () => showMessage(translateCwText('electronAppUpdate.noManifestUrl'), 'info'),
+      whenLatest: () => showMessage(translateCwText('electronAppUpdate.alreadyLatest'), 'success'),
       onError: (e) => showApiError(e),
     },
     ui: {

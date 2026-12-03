@@ -17,6 +17,7 @@ import {
   CW_OVERLAY_ICON_CLOSE_SIZE,
   CW_OVERLAY_ICON_CLOSE_ICON_CLASS,
 } from './functions/overlayIconCloseButton'
+import { useCommonDisplayText } from '../../i18n/domains/commonDisplay'
 
 export interface CwAttachmentPreviewComponentProps extends CwAttachmentPreviewProps {
   className?: string
@@ -40,6 +41,7 @@ export function CwAttachmentPreview({
   onContextMenu,
   className,
 }: CwAttachmentPreviewComponentProps) {
+  const t = useCommonDisplayText()
   const texts = useMemo<CwAttachmentPreviewTexts>(
     () => ({
       ...defaultCwAttachmentPreviewTexts,
@@ -91,7 +93,8 @@ export function CwAttachmentPreview({
   const resolvedShowDownload = showDownload !== false && currentDownloadSource != null
 
   const downloadButtonClass = overlayPreviewDownloadButtonClass()
-  const downloadAriaLabel = texts.downloadLabel ?? '下载'
+  const downloadAriaLabel =
+    texts.downloadLabel ?? t('commonDisplay.attachmentPreview.downloadLabel')
 
   function handleDownloadClick() {
     if (!currentPreviewItem || showDownload === false) return

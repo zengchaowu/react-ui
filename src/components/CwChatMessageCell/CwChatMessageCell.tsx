@@ -38,6 +38,7 @@ import {
   hasNonCollapsedTextSelection,
   isWorkspaceOwnMessageEditable,
 } from '@zengchaowu/ui-shared/components/CwChatMessageCell/ownMessageEdit'
+import { useCommonChatCellText } from '../../i18n/domains/commonChatCell'
 
 const peerSenderNameClass = `${chatMessageMetaTextClass} leading-none text-[var(--text-color-placeholder)]`
 const inlineAttachmentCountClass = `${chatMessageFooterMetaTextClass} leading-none`
@@ -173,6 +174,7 @@ export function CwChatMessageCell({
   onPointerCancel,
   ...rest
 }: CwChatMessageCellProps) {
+  const t = useCommonChatCellText()
   const texts = { ...defaultCwChatMessageCellTexts, ...(textsProp ?? {}) }
 
   const isWorkspaceLayout = layoutVariant === 'workspace'
@@ -207,12 +209,14 @@ export function CwChatMessageCell({
   const peerAvatarOpensProfile =
     !peerSenderHeaderCollapseMode && !hidePeerAvatarColumn
 
-  const peerSenderProfileAriaLabel = `查看 ${message.sender.name} 的资料`
+  const peerSenderProfileAriaLabel = t('commonChatCell.cell.peerProfileAria', {
+    name: message.sender.name,
+  })
 
   const peerSenderNameAriaLabel = peerSenderHeaderCollapseMode
     ? collapsed
-      ? `展开 ${message.sender.name} 的消息`
-      : `折叠 ${message.sender.name} 的消息`
+      ? t('commonChatCell.cell.peerExpandAria', { name: message.sender.name })
+      : t('commonChatCell.cell.peerCollapseAria', { name: message.sender.name })
     : peerSenderProfileAriaLabel
 
   function onPeerSenderHeaderClick() {
@@ -570,8 +574,10 @@ export function CwChatMessageCell({
           role="button"
           tabIndex={0}
           className={messageCellBase.inlineAttachmentMetaBtn}
-          title={`${message.inlineAttachmentCount} 个附件，点击查看`}
-          aria-label="查看本条消息附件列表"
+          title={t('commonChatCell.cell.inlineAttachmentsTitle', {
+            count: message.inlineAttachmentCount,
+          })}
+          aria-label={t('commonChatCell.cell.inlineAttachmentsAria')}
           onClick={(event) => {
             event.stopPropagation()
             onInlineAttachmentsMetaClick()

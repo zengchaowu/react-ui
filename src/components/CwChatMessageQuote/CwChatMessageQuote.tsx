@@ -5,6 +5,7 @@ import { usePublicAssetBaseUrl } from '../../utils/publicAssetBaseUrl'
 import { CwViewportImg } from '../CwViewportImg'
 import { quoteBase } from './styles'
 import type { CwChatMessageQuoteProps } from './types'
+import { useCommonChatCellText } from '../../i18n/domains/commonChatCell'
 
 export function CwChatMessageQuote({
   preview,
@@ -15,6 +16,7 @@ export function CwChatMessageQuote({
   className,
   ...rest
 }: CwChatMessageQuoteProps) {
+  const t = useCommonChatCellText()
   const publicAssetBaseUrl = usePublicAssetBaseUrl()
 
   const snippetParts = useMemo(
@@ -56,8 +58,8 @@ export function CwChatMessageQuote({
     .join(' ')
 
   const ariaLabel = preview.missing
-    ? '引用内容不存在'
-    : `引用 ${preview.senderName}`
+    ? t('commonChatCell.quote.missing')
+    : t('commonChatCell.quote.ariaLabel', { name: preview.senderName })
 
   const content: ReactNode = (
     <>
@@ -87,7 +89,7 @@ export function CwChatMessageQuote({
           className={[quoteBase.dismissBtn, 'cursor-pointer']
             .filter(Boolean)
             .join(' ')}
-          aria-label="取消引用"
+          aria-label={t('commonChatCell.quote.dismiss')}
           onClick={onDismissClick}
           onKeyDown={onDismissKeyDown}
         >

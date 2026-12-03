@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { CwSelectOption, CwSelectValue } from '../../../components/CwSelect'
+import { useChatImText } from '../../../i18n/domains/chatIm'
 
-export const DEFAULT_RED_ENVELOPE_GREETING = '恭喜发财，大吉大利'
+/**
+ * 默认祝福语（保持对外导出；运行时展示以 i18n 的
+ * `chatIm.redEnvelope.greetingPlaceholder` 为准）。
+ */
+export const DEFAULT_RED_ENVELOPE_GREETING = '恭喜发财，大吉大利' // i18n-ignore: 对外兼容常量
 
 export type RedEnvelopeSendPacketMode = 'lucky' | 'fixed'
 
@@ -16,11 +21,6 @@ export interface RedEnvelopeSendPanelFormProps {
   memberCount: number
   submitRequest: (payload: RedEnvelopeSendRequestPayload) => Promise<void>
 }
-
-const packetTypeOptions: CwSelectOption[] = [
-  { label: '拼手气红包', value: 'lucky' },
-  { label: '普通红包', value: 'fixed' },
-]
 
 function parseAmountInput(value: unknown): number {
   const raw = String(value ?? '').trim()
@@ -39,6 +39,7 @@ export function useRedEnvelopeSendPanelForm(
   props: RedEnvelopeSendPanelFormProps,
   onSuccess: () => void,
 ) {
+  const t = useChatImText()
   const { memberCount, submitRequest } = props
 
   const [packetMode, setPacketMode] = useState<RedEnvelopeSendPacketMode>(
@@ -66,7 +67,12 @@ export function useRedEnvelopeSendPanelForm(
     return amount.toFixed(2)
   })()
 
-  const memberHint = `共 ${memberCount} 人`
+  const memberHint = t('chatIm.redEnvelope.memberHint', { count: memberCount })
+
+  const packetTypeOptions: CwSelectOption[] = [
+    { label: t('chatIm.redEnvelope.packetModeLucky'), value: 'lucky' },
+    { label: t('chatIm.redEnvelope.packetModeFixed'), value: 'fixed' },
+  ]
 
   const canSubmit = (() => {
     const amount = parseAmountInput(amountText)
@@ -105,7 +111,8 @@ export function useRedEnvelopeSendPanelForm(
   async function onSubmit() {
     if (!canSubmit) return
     const amount = parseAmountInput(amountText)
-    const greeting = String(greetingText ?? '').trim() || DEFAULT_RED_ENVELOPE_GREETING
+    const greeting =
+      String(greetingText ?? '').trim() || t('chatIm.redEnvelope.greetingPlaceholder')
     setSubmitting(true)
     try {
       if (isLuckyMode) {

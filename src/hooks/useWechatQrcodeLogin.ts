@@ -10,6 +10,9 @@ import {
   createBoundWechatWxLoginDocumentDeps,
 } from '@zengchaowu/shared/functions/wechat/openPlatform/mountWechatOpenPlatformWxLogin'
 import { WECHAT_OPEN_PLATFORM_WX_LOGIN_MINIMAL_CSS } from '@zengchaowu/shared/functions/wechat/openPlatform/encodeWechatOpenPlatformWxLoginHrefCss'
+import { translateCwText } from '../i18n'
+// 副作用：注册 common 域文案（本 hook 的状态文案在回调里取，用 translateCwText 避免闭包抖动）
+import '../i18n/domains/common'
 
 export interface UseWechatQrcodeLoginOptions {
   containerId: string
@@ -30,7 +33,7 @@ function mountOaFollowQrcodeImage(containerId: string, qrcodeUrl: string) {
   host.innerHTML = ''
   const img = document.createElement('img')
   img.src = qrcodeUrl
-  img.alt = '微信登录二维码'
+  img.alt = translateCwText('common.login.qrcodeAlt')
   img.style.display = 'block'
   img.style.width = '100%'
   img.style.height = '100%'
@@ -111,7 +114,9 @@ export function useWechatQrcodeLogin(options: UseWechatQrcodeLoginOptions) {
       if (currentSession !== sessionIdRef.current || signal.aborted) return
       setQrcodeReady(false)
       setQrcodeHint(
-        error instanceof Error ? error.message : '微信扫码登录暂不可用',
+        error instanceof Error
+          ? error.message
+          : translateCwText('common.login.wechatUnavailable'),
       )
       setQrcodeLoading(false)
       return
@@ -129,14 +134,16 @@ export function useWechatQrcodeLogin(options: UseWechatQrcodeLoginOptions) {
 
       if (result.status === 'expired') {
         setQrcodeReady(false)
-        setQrcodeHint('二维码已过期，正在刷新…')
+        setQrcodeHint(translateCwText('common.login.qrcodeExpiredRefreshing'))
         await start()
       }
     } catch (error) {
       if (currentSession !== sessionIdRef.current || signal.aborted) return
       setQrcodeReady(false)
       setQrcodeHint(
-        error instanceof Error ? error.message : '微信扫码登录暂不可用',
+        error instanceof Error
+          ? error.message
+          : translateCwText('common.login.wechatUnavailable'),
       )
     }
   }, [stop])

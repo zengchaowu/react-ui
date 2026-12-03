@@ -55,7 +55,15 @@ export function resolveChipTierBackground(tier: ChipTier): string {
   return CHIP_TIER_BACKGROUNDS[tier]
 }
 
+/**
+ * 浅色底的档位（需要用深金色文字）：档位是 shared 的协议值，不翻译。
+ */
+const LIGHT_CHIP_TIERS: ChipTier[] = [
+  '百', // i18n-ignore: shared ChipTier 协议值
+  '兆', // i18n-ignore: shared ChipTier 协议值
+]
+
 /** 按档位取飞筹码文字色（浅色底用深金，深色底用反白） */
 export function resolveChipTierTextColor(tier: ChipTier): string {
-  return tier === '百' || tier === '兆' ? 'var(--warning-color-7)' : 'var(--text-color-anti)'
+  return LIGHT_CHIP_TIERS.includes(tier) ? 'var(--warning-color-7)' : 'var(--text-color-anti)'
 }

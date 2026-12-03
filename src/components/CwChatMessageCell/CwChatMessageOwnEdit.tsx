@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { KeyboardEvent } from 'react'
 import CwChatMessageComposer from '../CwChatMessageComposer/CwChatMessageComposer'
 import type { CwMessageInputMentionItem } from './mentionProfile.types'
+import { useCommonChatCellText } from '../../i18n/domains/commonChatCell'
 
 export interface CwChatMessageOwnEditProps {
   initialHtml: string
@@ -19,11 +20,13 @@ export function CwChatMessageOwnEdit({
   initialHtml: _initialHtml,
   mentionAvatarFallbackSrc,
   mentionItems,
-  placeholder = '编辑消息',
+  placeholder,
   disabled = false,
   onSubmit,
   onCancel,
 }: CwChatMessageOwnEditProps) {
+  const t = useCommonChatCellText()
+  const placeholderText = placeholder ?? t('commonChatCell.ownEdit.placeholder')
   const rootRef = useRef<HTMLDivElement | null>(null)
 
   function handleSubmit(payload: { html: string; files: File[] }) {
@@ -84,7 +87,7 @@ export function CwChatMessageOwnEdit({
         rootClass="w-full [&_.cw-chat-message-composer-workspace]:bg-transparent"
         mentionAvatarFallbackSrc={mentionAvatarFallbackSrc}
         mentionItems={mentionItems}
-        placeholder={placeholder}
+        placeholder={placeholderText}
         disabled={disabled}
         enableAttachments={true}
         workspaceShowAttachButton={true}

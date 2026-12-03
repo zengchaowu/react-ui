@@ -9,6 +9,7 @@ import type {
 import { designToolRailSideBase, designToolRailTopBase } from '@zengchaowu/ui-shared/components/CwDesignToolRail/styles'
 import { defaultCwDesignToolRailTexts } from '@zengchaowu/ui-shared/components/CwDesignToolRail/texts'
 import CwDesignToolRailItem from './CwDesignToolRailItem'
+import { useCommonDevtoolText } from '../../i18n/domains/commonDevtool'
 
 export function CwDesignToolRail({
   groups = [],
@@ -31,6 +32,7 @@ export function CwDesignToolRail({
   const tooltipPlacement: 'bottom' | 'right' =
     placement === 'top' ? 'bottom' : 'right'
 
+  const t = useCommonDevtoolText()
   const texts = useMemo(
     () => ({ ...defaultCwDesignToolRailTexts, ...(textsProp ?? {}) }),
     [textsProp],
@@ -131,7 +133,7 @@ export function CwDesignToolRail({
   return (
     <RootTag
       className={[railBase.root, className].filter(Boolean).join(' ')}
-      aria-label="工具栏"
+      aria-label={t('designEditor.toolRailAriaLabel')}
     >
       {leadingSlot != null && (
         <div className={railBase.leading}>{leadingSlot}</div>

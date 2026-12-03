@@ -1,4 +1,7 @@
 import { showCwToast } from '../../../components/CwToast'
+import { translateCwText } from '../../../i18n'
+// 副作用：注册 commonChatKit 域文案（本模块不在组件内，只能走 translateCwText）
+import '../../../i18n/domains/commonChatKit'
 import { chatRevealLocalFile } from './chatRevealLocalFile'
 
 export const CW_CHAT_TOAST_OPEN_DOWNLOADED_FILE = 'cw-chat:open-downloaded-file'
@@ -9,11 +12,11 @@ type ChatDownloadCompleteToastNode =
 
 function buildChatDownloadCompleteToastDsl(): ChatDownloadCompleteToastNode[] {
   return [
-    { type: 'text', text: '下载完成 · ' },
+    { type: 'text', text: `${translateCwText('commonChatKit.download.complete')} · ` },
     {
       type: 'link',
       href: CW_CHAT_TOAST_OPEN_DOWNLOADED_FILE,
-      text: '打开',
+      text: translateCwText('commonChatKit.download.open'),
     },
   ]
 }

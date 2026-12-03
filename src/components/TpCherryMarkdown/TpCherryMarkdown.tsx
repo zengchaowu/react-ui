@@ -10,14 +10,15 @@ import type { TpCherryMarkdownHandle, TpCherryMarkdownInstance, TpCherryMarkdown
 import type { TpCherryMarkdownThemeSettings } from '@zengchaowu/ui-shared/components/TpCherryMarkdown/types'
 import { resolveDesignCssSize } from '@zengchaowu/ui-shared/functions/ui/cwRemSize'
 import './tp-cherry-markdown.css'
-
-const BUILTIN_THEME_LIST: Array<{ className: string; label: string }> = [
-  { className: 'default', label: '默认' },
-  { className: 'dark', label: '暗黑' },
-  { className: 'workDocs', label: '工作' },
-]
+import { useCommonDevtoolText } from '../../i18n/domains/commonDevtool'
 
 type CherryDefaultModel = 'edit&preview' | 'editOnly' | 'previewOnly'
+
+const BUILTIN_THEME_LIST: Array<{ className: string; labelKey: string }> = [
+  { className: 'default', labelKey: 'tpCherry.themeDefault' },
+  { className: 'dark', labelKey: 'tpCherry.themeDark' },
+  { className: 'workDocs', labelKey: 'tpCherry.themeWork' },
+]
 
 function mapDefaultModel(
   mode: NonNullable<TpCherryMarkdownProps['mode']>,
@@ -36,7 +37,7 @@ export const TpCherryMarkdown = forwardRef<TpCherryMarkdownHandle, TpCherryMarkd
       themeSettings: customThemeSettings,
       height = '25rem',
       disabled = false,
-      placeholder = '请输入Markdown内容...',
+      placeholder,
       toolbar = true,
       toolbarConfig,
       editorConfig,
@@ -52,6 +53,7 @@ export const TpCherryMarkdown = forwardRef<TpCherryMarkdownHandle, TpCherryMarkd
     },
     ref,
   ) {
+    const t = useCommonDevtoolText()
     const containerRef = useRef<HTMLDivElement>(null)
     const cherryInstanceRef = useRef<TpCherryMarkdownInstance | null>(null)
     const applyingExternalValueRef = useRef(false)
@@ -88,7 +90,10 @@ export const TpCherryMarkdown = forwardRef<TpCherryMarkdownHandle, TpCherryMarkd
     > => {
       const custom = customThemeSettings
       const mainTheme = custom?.mainTheme || theme || 'default'
-      const themeList = [...BUILTIN_THEME_LIST]
+      const themeList = BUILTIN_THEME_LIST.map((item) => ({
+        className: item.className,
+        label: t(item.labelKey),
+      }))
       for (const item of custom?.themeList || []) {
         if (!themeList.some((t) => t.className === item.className)) {
           themeList.push(item)

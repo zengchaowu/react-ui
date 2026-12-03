@@ -3,6 +3,7 @@ import type { ChatConversation, ChatMessage } from '@zengchaowu/shared/types/im-
 import { showCwContextMenu } from '../../../components/CwContextMenu/showCwContextMenu'
 import type { CwContextMenuItem } from '../../../components/CwContextMenu/types'
 import { showMessage } from '../../../utils/appMessage'
+import { useCommonChatKitText } from '../../../i18n/domains/commonChatKit'
 import { getAuthSub } from '@zengchaowu/shared/functions/auth/jwtSub'
 import { showConfirmAfterContextMenu } from '../../lib/showConfirmAfterContextMenu'
 import {
@@ -82,6 +83,7 @@ const MOBILE_MESSAGE_TOOLBAR_ANCHOR_GAP_PX = 10
 export function useChatViewMessageContextMenu(
   options: UseChatViewMessageContextMenuOptions,
 ) {
+  const t = useCommonChatKitText()
   const optionsRef = useRef(options)
   optionsRef.current = options
 
@@ -377,23 +379,23 @@ export function useChatViewMessageContextMenu(
       }
       if (key === 'download') {
         if (executeDownloadImMessageMedia(m, chatDownloadByUrl)) return
-        showMessage('暂无可下载链接', 'warning')
+        showMessage(t('commonChatKit.chatView.noDownloadLink'), 'warning')
         return
       }
       if (key === 'delete') {
         const uid = getAuthSub()
         if (!uid) return
         if (!canUserDeleteMessage(m, uid)) {
-          showMessage('只能删除自己的消息；会话管理员可删除他人消息', 'warning')
+          showMessage(t('commonChatKit.chatView.deleteOthersForbidden'), 'warning')
           return
         }
         const conv = current.getCurrentConversation()
         const canDeleteOthers = viewerCanDeleteOthersImMessage(m, uid, conv)
         const confirmResult = await showConfirmAfterContextMenu({
-          title: '删除消息',
+          title: t('commonChatKit.chatView.deleteMessageTitle'),
           message: buildSingleImMessageDeleteConfirmMessage(canDeleteOthers),
-          confirmText: '删除',
-          cancelText: '取消',
+          confirmText: t('commonChatKit.chatView.deleteAction'),
+          cancelText: t('commonChatKit.chatView.cancelAction'),
           confirmType: 'danger',
         })
         if (confirmResult !== 'confirm') return

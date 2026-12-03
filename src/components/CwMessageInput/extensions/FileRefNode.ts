@@ -8,6 +8,9 @@ import {
 import { ReactNodeViewRenderer } from '@zengchaowu/ui-shared-rich-text-react'
 import { INLINE_CHIP_REACT_RENDERER_CLASS } from '../chips/chipStyles'
 import { FileRefNodeView } from './FileRefNodeView'
+import { translateCwText } from '../../../i18n'
+// 副作用：注册 sharedChat 域文案（序列化 / 节点配置不在组件内，只能走 translateCwText）
+import '../../../i18n/domains/sharedChat'
 
 export interface FileRefNodeOptions {
   /** 点击关闭按钮时触发 */
@@ -55,7 +58,7 @@ export const FileRefNode = Node.create<FileRefNodeOptions>({
   addOptions() {
     return {
       onRemove: undefined,
-      removeAriaLabel: '移除引用',
+      removeAriaLabel: undefined,
     }
   },
 
@@ -146,7 +149,9 @@ export const FileRefNode = Node.create<FileRefNodeOptions>({
   renderText({ node }) {
     const label =
       String(node.attrs.label ?? '').trim() || String(node.attrs.path ?? '').trim()
-    return label ? `[文件] ${label}` : '[文件]'
+    return label
+      ? translateCwText('sharedChat.messageInput.filePlainText', { label })
+      : translateCwText('sharedChat.messageInput.filePlainTextEmpty')
   },
 
   addNodeView() {

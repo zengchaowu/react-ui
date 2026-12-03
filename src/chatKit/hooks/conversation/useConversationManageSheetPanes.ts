@@ -10,6 +10,8 @@ import {
 } from '@zengchaowu/shared/constants/chatOverlayFlowLeadingNav'
 import { getAuthSub } from '@zengchaowu/shared/functions/auth/jwtSub'
 import type { ConversationManageSheetInstance } from './useConversationManageSheet'
+import { useChatImText } from '../../../i18n/domains/chatIm'
+import { useCommonText } from '../../../i18n/domains/common'
 
 export type ConversationManagePane =
   | 'main'
@@ -56,6 +58,8 @@ export function useConversationManageSheetPanes(
   options: UseConversationManageSheetPanesOptions,
 ) {
   const { props, sheet, callbacks } = options
+  const t = useChatImText()
+  const tCommon = useCommonText()
   const {
     conversation,
     members,
@@ -109,7 +113,7 @@ export function useConversationManageSheetPanes(
     setManagePane('main')
   }, [props.conversationId])
 
-  const conversationDisplayName = nameEdit.trim() || '未设置'
+  const conversationDisplayName = nameEdit.trim() || t('chatIm.conversation.notSet')
 
   const conversationAvatarSrc = conversation?.avatar?.trim() || undefined
 
@@ -223,7 +227,7 @@ export function useConversationManageSheetPanes(
   function onOpenConversationHistory() {
     if (props.mobilePageNav && props.historyContext) {
       if (!props.historyContext.messages.length) {
-        showMessage('当前会话暂无消息', 'info')
+        showMessage(tCommon('common.conversationHistory.noMessages'), 'info')
         return
       }
       setManagePane('history')
@@ -254,7 +258,7 @@ export function useConversationManageSheetPanes(
   }
 
   function onComplain() {
-    showMessage('投诉尚未接入', 'info')
+    showMessage(t('chatIm.conversationManage.complainNotReady'), 'info')
   }
 
   function openConversationNameEdit() {

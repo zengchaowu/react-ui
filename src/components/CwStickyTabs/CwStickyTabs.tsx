@@ -13,7 +13,7 @@ import type {
   CwStickyTabsProps,
 } from './types'
 import { stickyTabsBase } from './styles'
-import { defaultTexts } from './texts'
+import { useDefaultTexts } from './texts'
 
 const NAV_HEIGHT_DEFAULT = 45
 const SCROLL_SYNC_THRESHOLD_OFFSET = 10
@@ -121,9 +121,10 @@ export const CwStickyTabs = forwardRef<CwStickyTabsHandle, CwStickyTabsProps>(
     ref,
   ) {
     const styles = stickyTabsBase
+    const defaultTexts = useDefaultTexts()
     const texts = useMemo(
       () => ({ ...defaultTexts, ...(textsProp ?? {}) }),
-      [textsProp],
+      [defaultTexts, textsProp],
     )
     const displayTabs = useMemo(() => tabs ?? [], [tabs])
 

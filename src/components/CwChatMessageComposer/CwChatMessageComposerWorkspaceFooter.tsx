@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import CwIcon from '../CwIcon/CwIcon'
+import { useSharedChatText } from '../../i18n/domains/sharedChat'
 import { composerBase } from './styles'
 
 export interface CwChatMessageComposerWorkspaceFooterProps {
@@ -31,6 +32,7 @@ export function CwChatMessageComposerWorkspaceFooter({
   onStop,
 }: CwChatMessageComposerWorkspaceFooterProps) {
   const shellStyles = composerBase
+  const t = useSharedChatText()
 
   function onSendClick() {
     if (disabled) return
@@ -53,7 +55,7 @@ export function CwChatMessageComposerWorkspaceFooter({
             type="button"
             className={shellStyles.workspaceIconBtn}
             disabled={disabled}
-            aria-label="添加附件"
+            aria-label={t('sharedChat.messageInput.addAttachmentAriaLabel')}
             onClick={() => onAttach?.()}
           >
             <CwIcon
@@ -73,7 +75,9 @@ export function CwChatMessageComposerWorkspaceFooter({
             .filter(Boolean)
             .join(' ')}
           aria-disabled={disabled || (!showStop && !canSend) ? 'true' : undefined}
-          aria-label={showStop ? '停止回复' : '发送'}
+          aria-label={
+            showStop ? t('sharedChat.composer.stopReply') : t('sharedChat.composer.sendLabel')
+          }
           onClick={onSendClick}
           onKeyDown={(event) => {
             if (event.key !== 'Enter' && event.key !== ' ') return

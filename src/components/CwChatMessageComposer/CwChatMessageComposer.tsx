@@ -18,6 +18,7 @@ import {
 } from '@zengchaowu/ui-shared/components/CwChatMessageCell/chatMessageBubbleLayout'
 import { defaultCwChatToolbarTexts } from '@zengchaowu/ui-shared/components/CwChatToolbar/texts'
 import { defaultCwMessageInputTexts } from '@zengchaowu/ui-shared/components/CwMessageInput/texts'
+import { useCommonChatShellText } from '../../i18n/domains/commonChatShell'
 import {
   CW_TREE_NODE_DRAG_MIME,
   CW_TREE_NODE_REF_MIME,
@@ -146,6 +147,8 @@ export const CwChatMessageComposer = forwardRef<
 
   const shellStyles = composerBase
 
+  const t = useCommonChatShellText()
+
   const texts = useMemo(
     () => ({
       ...defaultCwChatMessageComposerTexts,
@@ -270,9 +273,10 @@ export const CwChatMessageComposer = forwardRef<
   const messageInputTexts = useMemo(
     () => ({
       ...defaultCwMessageInputTexts,
+      addAttachmentAriaLabel: t('commonChatShell.composer.addAttachment'),
       ...(messageInputTextsProp ?? {}),
     }),
-    [messageInputTextsProp],
+    [messageInputTextsProp, t],
   )
 
   const injectPendingAttachmentToolbar =
@@ -287,7 +291,8 @@ export const CwChatMessageComposer = forwardRef<
       ]
       if (injectPendingAttachmentToolbar) {
         const label =
-          messageInputTexts.addAttachmentAriaLabel?.trim() || '附件'
+          messageInputTexts.addAttachmentAriaLabel?.trim() ||
+          t('commonChatShell.composer.attachment')
         items.push({
           key: CW_CHAT_COMPOSER_PENDING_ATTACHMENT_TOOLBAR_KEY,
           label,
@@ -418,7 +423,8 @@ export const CwChatMessageComposer = forwardRef<
       return list
     }
     const label =
-      messageInputTexts.addAttachmentAriaLabel?.trim() || '添加附件'
+      messageInputTexts.addAttachmentAriaLabel?.trim() ||
+      t('commonChatShell.composer.addAttachment')
     const item: CwChatToolbarItemConfig = {
       key: CW_CHAT_COMPOSER_PENDING_ATTACHMENT_TOOLBAR_KEY,
       label,

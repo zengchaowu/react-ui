@@ -17,6 +17,7 @@ import { selectTagsBase } from '@zengchaowu/ui-shared/components/CwSelectTags/st
 import { defaultTexts } from '@zengchaowu/ui-shared/components/CwSelectTags/texts'
 import type { CwSelectTagsProps, CwSelectTagsTag } from './types'
 import type { CwSelectTagsTexts } from '@zengchaowu/ui-shared/components/CwSelectTags/types'
+import { useCommonFormText } from '../../i18n/domains/commonForm'
 
 export interface CwSelectTagsComponentProps
   extends CwSelectTagsProps,
@@ -70,6 +71,7 @@ export function CwSelectTags({
   className,
   ...rest
 }: CwSelectTagsComponentProps) {
+  const t = useCommonFormText()
   const texts = useMemo<CwSelectTagsTexts>(
     () => ({ ...defaultTexts, ...(textsProp ?? {}) }),
     [textsProp],
@@ -307,7 +309,10 @@ export function CwSelectTags({
   const handleSelectAllClick = useCallback(
     (event: MouseEvent) => {
       if (disabled || readonly) return
-      const label = displaySelectAllText ?? defaultTexts.selectAll ?? '全选'
+      const label =
+        displaySelectAllText ??
+        texts.selectAll ??
+        t('commonForm.select.selectAll')
       onTagClick?.({ label, value: 'select-all' }, event)
     },
     [disabled, readonly, displaySelectAllText, onTagClick],

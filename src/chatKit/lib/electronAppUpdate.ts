@@ -23,8 +23,9 @@ import {
   resolveElectronUpdateMode,
 } from '@zengchaowu/shared/functions/release/resolveElectronUpdateMode'
 import { translateCwText } from '../../i18n'
-// 副作用：注册 commonChatShell 域文案（本模块不在组件内，只能走 translateCwText）
+// 副作用：注册 commonChatShell / electronAppUpdate 域文案（本模块不在组件内，只能走 translateCwText）
 import '../../i18n/domains/commonChatShell'
+import '../../i18n/domains/electronAppUpdate'
 
 export type ElectronUpdateUiPhase = 'idle' | 'checking' | 'downloading' | 'ready' | 'applying'
 
@@ -246,7 +247,14 @@ export function createElectronAppUpdate(
       try {
         const reloaded = await shell.reloadRendererShell()
         if (reloaded?.ok === false) {
-          showMessage(`界面刷新失败：${reloaded.error || '未知原因'}，请重启应用生效`, 'error')
+          showMessage(
+            translateCwText('electronAppUpdate.refreshFailed', {
+              reason:
+                reloaded.error ||
+                translateCwText('electronAppUpdate.unknownReason'),
+            }),
+            'error',
+          )
           patchState({ phase: 'ready' })
         }
       } catch (e) {
@@ -272,13 +280,15 @@ export function createElectronAppUpdate(
         return
       }
       if (!ins.installing && ins.mode === 'renderer') {
-        showMessage('正在更新…', 'success')
+        showMessage(translateCwText('electronAppUpdate.updating'), 'success')
         reloadShellAfterRendererUpdate()
         return
       }
       if (ins.installing && (ins.mode === 'main' || ins.mode === 'full')) {
         showMessage(
-          ins.mode === 'main' ? '主程序已更新，即将重启…' : '正在打开安装程序…',
+          ins.mode === 'main'
+            ? translateCwText('electronAppUpdate.mainUpdated')
+            : translateCwText('electronAppUpdate.installerOpening'),
           'success',
         )
         patchState({ phase: 'idle' })
@@ -303,7 +313,10 @@ export function createElectronAppUpdate(
       if (!api?.downloadUpdate || !api?.installUpdate) return
 
       if (status === 'blocked') {
-        showMessage('当前版本已不可用，请安装官网提供的最新版本。', 'error')
+        showMessage(
+          translateCwText('electronAppUpdate.versionUnavailable'),
+          'error',
+        )
         return
       }
 
@@ -312,12 +325,16 @@ export function createElectronAppUpdate(
         effectiveUpdateMode(updateMode) === 'main' ||
         effectiveUpdateMode(updateMode) === 'combined'
       let intro = restartOnly
-        ? `发现新版本 ${version}，将下载增量更新并重启应用以生效。`
-        : `发现新版本 ${version}，需通过安装程序更新。确认后将下载安装包并退出本应用以运行安装向导。`
+        ? translateCwText('electronAppUpdate.newVersionIncremental', { version })
+        : translateCwText('electronAppUpdate.newVersionInstaller', { version })
       if (status === 'required') {
         intro = restartOnly
-          ? `发现新版本 ${version}（建议尽快更新），将下载增量更新并重启应用以生效。`
-          : `发现新版本 ${version}（建议尽快更新），需通过安装程序更新。确认后将下载安装包并退出以运行安装向导。`
+          ? translateCwText('electronAppUpdate.newVersionUrgentIncremental', {
+              version,
+            })
+          : translateCwText('electronAppUpdate.newVersionUrgentInstaller', {
+              version,
+            })
       }
 
       const resolvedIntro =
@@ -333,8 +350,10 @@ export function createElectronAppUpdate(
           productName:
             productName || translateCwText('commonChatShell.shell.productName'),
         }),
-        messages?.fullPackageConfirmText ?? '下载安装包',
-        messages?.fullPackageCancelText ?? '稍后',
+        messages?.fullPackageConfirmText ??
+          translateCwText('electronAppUpdate.downloadPackage'),
+        messages?.fullPackageCancelText ??
+          translateCwText('electronAppUpdate.later'),
       )
       if (!ok) {
         writeDismissedVersion(version)
@@ -344,7 +363,11 @@ export function createElectronAppUpdate(
 
       patchState({ nextVersion: version, forceStatus: status, phase: 'downloading', downloadPercent: null })
 
-      showMessage(messages?.downloadingPackage ?? '正在下载安装包…', 'info')
+      showMessage(
+        messages?.downloadingPackage ??
+          translateCwText('electronAppUpdate.downloadingPackage'),
+        'info',
+      )
       try {
         const dl = await api.downloadUpdate()
         if (!dl?.ok) {
@@ -362,7 +385,9 @@ export function createElectronAppUpdate(
         }
         if (ins.installing && (ins.mode === 'main' || ins.mode === 'full')) {
           showMessage(
-            ins.mode === 'main' ? '主程序已更新，即将重启…' : '正在打开安装程序…',
+            ins.mode === 'main'
+              ? translateCwText('electronAppUpdate.mainUpdated')
+              : translateCwText('electronAppUpdate.installerOpening'),
             'success',
           )
         }
@@ -431,7 +456,10 @@ export function createElectronAppUpdate(
   ) {
     if (!options?.force && !tryClaimUpdateUi(version)) return
     if (status === 'blocked') {
-      showMessage('当前版本已不可用，请安装官网提供的最新版本。', 'error')
+      showMessage(
+        translateCwText('electronAppUpdate.versionUnavailable'),
+        'error',
+      )
       return
     }
     if (isRendererStyleUpdate(updateMode)) {
@@ -518,7 +546,10 @@ export function createElectronAppUpdate(
     }
     if (state.phase === 'downloading') {
       if (options?.feedbackWhenLatest) {
-        showMessage('正在后台获取更新，请稍候…', 'info')
+        showMessage(
+          translateCwText('electronAppUpdate.fetchingInBackground'),
+          'info',
+        )
       }
       return
     }
@@ -533,7 +564,7 @@ export function createElectronAppUpdate(
       }
       if (r?.ok === true) {
         if (options?.feedbackWhenLatest) {
-          showMessage('当前已是最新版本', 'success')
+          showMessage(translateCwText('electronAppUpdate.alreadyLatest'), 'success')
         }
         return
       }

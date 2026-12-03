@@ -30,7 +30,7 @@ import {
   CW_CASCADER_POPUP_SHELL_CLASS,
   CW_CASCADER_POPUP_TRIGGER_CLASS,
 } from './styles'
-import { defaultTexts } from './texts'
+import { useDefaultTexts } from './texts'
 import { useCascaderKeyboard } from './hooks/useCascaderKeyboard'
 import { cwClearIconSize } from '@zengchaowu/ui-shared/functions/ui/cwClearIconSize'
 import { scrollElementIntoCwDivViewport } from '@zengchaowu/ui-shared/components/CwDiv/scrollElementIntoCwDivViewport'
@@ -94,9 +94,10 @@ export function CwCascader({
   const cascaderPopupTriggerClass =
     popupTriggerClass ?? CW_CASCADER_POPUP_TRIGGER_CLASS
 
+  const defaultTexts = useDefaultTexts()
   const texts = useMemo(
     () => ({ ...defaultTexts, ...(textsProp ?? {}) }),
-    [textsProp],
+    [defaultTexts, textsProp],
   )
 
   const clearIconStylesResolved = useMemo(

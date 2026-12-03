@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { copyTextToClipboard } from '@zengchaowu/shared/functions/dom/copyTextToClipboard'
 import type { TpCodePreviewProps } from './types'
+import { useCommonDevtoolText } from '../../i18n/domains/commonDevtool'
 
 export function TpCodePreview({
   code,
@@ -9,6 +10,7 @@ export function TpCodePreview({
   copyable,
   className,
 }: TpCodePreviewProps) {
+  const t = useCommonDevtoolText()
   const [copied, setCopied] = useState(false)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -50,10 +52,10 @@ export function TpCodePreview({
               >
                 {copied ? (
                   <span className="text-xs text-[var(--success-color-6)]">
-                    已复制
+                    {t('tpCodePreview.copied')}
                   </span>
                 ) : (
-                  <span className="text-xs">复制</span>
+                  <span className="text-xs">{t('tpCodePreview.copy')}</span>
                 )}
               </div>
             ) : null}

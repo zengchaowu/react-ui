@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CwIconPickerProps } from './types'
 import type { IconCategory, IconItem, IconPickerType } from '@zengchaowu/ui-shared/components/CwIconPicker/types'
 import { iconPickerBase } from '@zengchaowu/ui-shared/components/CwIconPicker/styles'
-import { defaultTexts } from '@zengchaowu/ui-shared/components/CwIconPicker/texts'
+import { useCommonFormText } from '../../i18n/domains/commonForm'
 import { resolveCwChatToolbarEmojiCategoryLabel } from '@zengchaowu/ui-shared/components/CwChatToolbar/texts'
 import {
   COMMON_CHAT_EMOJI_CHARS,
@@ -91,9 +91,16 @@ export function CwIconPicker({
   onSelect,
   onReset,
 }: CwIconPickerProps) {
+  const t = useCommonFormText()
   const texts = useMemo(
-    () => ({ ...defaultTexts, ...(textsProp ?? {}) }),
-    [textsProp],
+    () => ({
+      iconTab: t('commonForm.iconPicker.iconTab'),
+      emojiTab: t('commonForm.iconPicker.emojiTab'),
+      searchPlaceholder: t('commonForm.iconPicker.searchPlaceholder'),
+      resetButtonText: t('commonForm.iconPicker.resetButtonText'),
+      ...(textsProp ?? {}),
+    }),
+    [textsProp, t],
   )
 
   const publicAssetBaseUrl = usePublicAssetBaseUrl()
@@ -113,7 +120,7 @@ export function CwIconPicker({
   const commonEmojis = useMemo<IconCategory[]>(
     () => [
       {
-        name: texts.emojiTab || '表情',
+        name: texts.emojiTab || t('commonForm.iconPicker.emojiTab'),
         icons: resolveEmojiPickerItems(COMMON_CHAT_EMOJI_CHARS, publicAssetBaseUrl).map(
           (item) => ({
             value: item.emoji,
@@ -125,7 +132,7 @@ export function CwIconPicker({
         ),
       },
     ],
-    [publicAssetBaseUrl, texts.emojiTab],
+    [publicAssetBaseUrl, texts.emojiTab, t],
   )
 
   /** 当未传入 categories 时，根据当前类型自动展示全部图标 */
@@ -156,10 +163,10 @@ export function CwIconPicker({
   // 标签页配置
   const tabItems = useMemo(
     () => [
-      { value: 'icon' as const, label: texts.iconTab || '图标' },
-      { value: 'emoji' as const, label: texts.emojiTab || 'Emojis' },
+      { value: 'icon' as const, label: texts.iconTab || t('commonForm.iconPicker.iconTab') },
+      { value: 'emoji' as const, label: texts.emojiTab || t('commonForm.iconPicker.emojiTab') },
     ],
-    [texts],
+    [texts, t],
   )
 
   /** 预处理：一次算好 emoji 图片地址与搜索串，避免渲染 / 每次输入时重复计算 */
@@ -336,7 +343,9 @@ export function CwIconPicker({
       {/* 内容区域：虚拟滚动，只渲染可见行（emoji 全量时 DOM 从数千降到几十） */}
       <div className="min-h-0 flex-1 overflow-hidden" ref={setGridHost}>
         {allEmojiLoading && currentType === 'emoji' && filteredCategories.length === 0 ? (
-          <div className="px-3 py-3 text-sm text-[var(--text-color-secondary)]">加载全量 Emoji…</div>
+          <div className="px-3 py-3 text-sm text-[var(--text-color-secondary)]">
+            {t('commonForm.iconPicker.loading')}
+          </div>
         ) : (
           <CwVirtualScroll
             ref={scrollRef}

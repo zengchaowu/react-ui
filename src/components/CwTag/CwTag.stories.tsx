@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { CwTag } from './CwTag'
-import { defaultTexts } from './texts'
 import { SlotStorySection } from '../../storybook/SlotStorySection'
 import { withSlotsStoryParameters } from '../../storybook/slotStory'
 
@@ -52,7 +51,6 @@ type Story = StoryObj<typeof CwTag>
 export const Default: Story = {
   args: {
     content: '标签',
-    texts: defaultTexts,
   },
 }
 
@@ -60,7 +58,6 @@ export const WithClose: Story = {
   args: {
     content: '可删除标签',
     closable: true,
-    texts: defaultTexts,
   },
   render: (args) => (
     <CwTag

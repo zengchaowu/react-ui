@@ -10,6 +10,7 @@ import { useChatVoiceIconFrame } from './useChatVoiceIconFrame'
 import { useChatVoiceMessagePlayback } from './useChatVoiceMessagePlayback'
 import { chatMessageOwnLeadingActionClass } from '@zengchaowu/ui-shared/components/CwChatMessageCell/chatMessageOwnLeadingAction'
 import type { CwChatMessageVoiceProps } from './messageParts.types'
+import { useCommonChatCellText } from '../../i18n/domains/commonChatCell'
 
 const chatOwnVoiceBubbleClasses = [
   chatOwnBubbleBodyClasses,
@@ -36,6 +37,7 @@ export function CwChatMessageVoice({
   leadingSlot,
   onClick,
 }: CwChatMessageVoiceProps) {
+  const t = useCommonChatCellText()
   /** 只挂在语音条上，转写块不参与定位，图标与语音条垂直居中。 */
   const showOwnLeadingAction = showOnRight && leadingSlot !== undefined
 
@@ -95,10 +97,12 @@ export function CwChatMessageVoice({
       audioUrl,
     )
     if (result === 'blocked') {
-      showCwToast({ message: '无法播放语音，请检查媒体音量', type: 'text' })
+      showCwToast({ message: t('commonChatCell.voice.playBlocked'), type: 'text' })
     } else if (result === 'media-error') {
       showCwToast({
-        message: `语音文件播放失败${detail ? `：${detail}` : ''}`,
+        message: detail
+          ? t('commonChatCell.voice.playFailedDetail', { detail })
+          : t('commonChatCell.voice.playFailed'),
         type: 'text',
       })
     }
@@ -170,7 +174,11 @@ export function CwChatMessageVoice({
               .filter(Boolean)
               .join(' ')}
             disabled={isUploading || uploadFailed || !audioUrl}
-            aria-label={isPlaying ? '暂停语音' : '播放语音'}
+            aria-label={
+              isPlaying
+                ? t('commonChatCell.voice.pause')
+                : t('commonChatCell.voice.play')
+            }
             onClick={() => {
               void onTogglePlay()
             }}
@@ -195,9 +203,9 @@ export function CwChatMessageVoice({
               />
             ) : null}
             {isUploading ? (
-              <span className="sr-only">上传中</span>
+              <span className="sr-only">{t('commonChatCell.voice.uploading')}</span>
             ) : uploadFailed ? (
-              <span className="sr-only">上传失败</span>
+              <span className="sr-only">{t('commonChatCell.voice.uploadFailed')}</span>
             ) : null}
           </button>
         </div>

@@ -3,6 +3,9 @@ import { ReactNodeViewRenderer } from '@zengchaowu/ui-shared-rich-text-react'
 import { IM_RICH_INLINE_IMAGE_ATTR } from '@zengchaowu/shared/functions/im/imRichContentHtml'
 import { INLINE_IMAGE_CHIP_REACT_RENDERER_CLASS } from '../chips/chipStyles'
 import { ImageClipNodeView } from './ImageClipNodeView'
+import { translateCwText } from '../../../i18n'
+// 副作用：注册 sharedChat 域文案（序列化 / 节点配置不在组件内，只能走 translateCwText）
+import '../../../i18n/domains/sharedChat'
 
 export interface ImageClipNodeOptions {
   onRemove?: (payload: { previewSrc?: string }) => void
@@ -26,7 +29,7 @@ export const ImageClipNode = Node.create<ImageClipNodeOptions>({
     return {
       onRemove: undefined,
       onPreview: undefined,
-      removeAriaLabel: '移除图片',
+      removeAriaLabel: undefined,
     }
   },
 
@@ -80,7 +83,9 @@ export const ImageClipNode = Node.create<ImageClipNodeOptions>({
 
   renderHTML({ node }) {
     const src = String(node.attrs.previewSrc ?? '').trim()
-    const name = String(node.attrs.name ?? '').trim() || '图片'
+    const name =
+      String(node.attrs.name ?? '').trim() ||
+      translateCwText('sharedChat.messageInput.imageFallbackName')
     const w = Number(node.attrs.naturalWidth) || 0
     const h = Number(node.attrs.naturalHeight) || 0
     return [
@@ -97,7 +102,7 @@ export const ImageClipNode = Node.create<ImageClipNodeOptions>({
   },
 
   renderText() {
-    return '[图片]'
+    return translateCwText('sharedChat.messageInput.imagePlainText')
   },
 
   addNodeView() {

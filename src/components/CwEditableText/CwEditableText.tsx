@@ -8,7 +8,7 @@ import CwInput from '../CwInput/CwInput'
 import CwLoading from '../CwLoading/CwLoading'
 import type { CwEditableTextProps } from './types'
 import { resolveEditableTextStyles } from '@zengchaowu/ui-shared/components/CwEditableText/editableTextAppearance'
-import { defaultTexts } from './texts'
+import { useDefaultTexts } from './texts'
 import { useBrowserFocusVisible } from '../../hooks/useBrowserFocusVisible'
 
 export function CwEditableText({
@@ -38,9 +38,10 @@ export function CwEditableText({
   const inputAppearance = resolvedAppearance.inputAppearance
   const isPlainAppearance = inputAppearance === 'plain'
 
+  const defaultTexts = useDefaultTexts()
   const texts = useMemo(
     () => ({ ...defaultTexts, ...(textsProp ?? {}) }),
-    [textsProp],
+    [defaultTexts, textsProp],
   )
 
   const canEdit = !disabled && !readonly

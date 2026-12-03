@@ -18,7 +18,7 @@ import './cw-ai-chat-composer-inline.css'
 import './cw-ai-chat-composer-actions.css'
 import { CwIcon } from '../CwIcon/CwIcon'
 import { aiChatComposerBase } from './styles'
-import { defaultCwAiChatComposerTexts } from './texts'
+import { useDefaultTexts } from './texts'
 import type {
   CwAiChatComposerComponentProps,
   CwAiChatComposerHandle,
@@ -88,12 +88,13 @@ export const CwAiChatComposer = forwardRef<
   },
   ref,
 ) {
+  const defaultCwAiChatComposerTexts = useDefaultTexts()
   const texts = useMemo<CwAiChatComposerTexts>(
     () => ({
       ...defaultCwAiChatComposerTexts,
       ...(textsProp ?? {}),
     }),
-    [textsProp],
+    [defaultCwAiChatComposerTexts, textsProp],
   )
 
   const [isEditorFocused, setIsEditorFocused] = useState(false)

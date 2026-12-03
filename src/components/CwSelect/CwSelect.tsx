@@ -42,7 +42,8 @@ import {
   CW_SELECT_PLAIN_SUFFIX_CLASS,
   CW_SELECT_PLAIN_ARROW_ICON_SIZE,
 } from './styles'
-import { defaultTexts } from './texts'
+import { useDefaultTexts } from './texts'
+import { useCommonFormText } from '../../i18n/domains/commonForm'
 import { useSelectKeyboard } from './hooks/useSelectKeyboard'
 
 export interface CwSelectComponentProps
@@ -91,13 +92,6 @@ const TRUNCATE_TEXT_CLASS =
 interface CwSelectTagItem {
   label: string
   value: CwSelectValue
-}
-
-const defaultTagsTexts = {
-  placeholder: '请选择标签',
-  label: '标签选择',
-  selectAll: '全选',
-  more: '+{count}',
 }
 
 export function CwSelect({
@@ -177,14 +171,22 @@ export function CwSelect({
       ? CW_SELECT_PLAIN_TRIGGER_CLASS
       : CW_SELECT_POPUP_TRIGGER_CLASS
 
+  const defaultTexts = useDefaultTexts()
+  const t = useCommonFormText()
   const texts = useMemo(
     () => ({ ...defaultTexts, ...(textsProp ?? {}) }),
-    [textsProp],
+    [defaultTexts, textsProp],
   )
 
   const tagsTexts = useMemo(
-    () => ({ ...defaultTagsTexts, ...(texts.tagsTexts ?? {}) }),
-    [texts],
+    () => ({
+      placeholder: t('commonForm.selectTags.placeholder'),
+      label: t('commonForm.selectTags.label'),
+      selectAll: t('commonForm.select.selectAll'),
+      more: t('commonForm.selectTags.more'),
+      ...(texts.tagsTexts ?? {}),
+    }),
+    [texts, t],
   )
 
   const clearIconStylesResolved = useMemo(

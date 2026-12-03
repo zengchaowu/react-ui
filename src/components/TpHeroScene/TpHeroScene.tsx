@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { CwSlider } from '../CwSlider'
 import { CwGrid } from '../CwGrid'
 import type { SceneQuality, TpHeroSceneProps, TpHeroSceneResolvedProps } from './types'
@@ -7,12 +7,9 @@ import { updateSkyAndSun } from '@zengchaowu/ui-shared/components/TpHeroScene/li
 import { updateAllAnimations } from '@zengchaowu/ui-shared/components/TpHeroScene/lib/animation'
 import { formatTime, getTimeOfDay, getTimeEmoji } from '@zengchaowu/ui-shared/components/TpHeroScene/lib/utils'
 import { updateTrisolarisSystem, getTrisolarisStatus, getTrisolarisEra } from '@zengchaowu/ui-shared/components/TpHeroScene/lib/trisolaris'
+import { useCommonDevtoolText } from '../../i18n/domains/commonDevtool'
 
-interface TrisolarisEraState {
-  type: '恒纪元' | '乱纪元'
-  emoji: string
-  description: string
-}
+type TrisolarisEraState = ReturnType<typeof getTrisolarisEra>
 
 export function TpHeroScene({
   width = 1920,
@@ -38,10 +35,13 @@ export function TpHeroScene({
   onTimeChange,
   onAnimate,
 }: TpHeroSceneProps) {
+  const t = useCommonDevtoolText()
   const containerRef = useRef<HTMLDivElement>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [loadingStatus, setLoadingStatus] = useState('初始化...')
+  const [loadingStatus, setLoadingStatus] = useState(() =>
+    t('tpHeroScene.initStatus'),
+  )
   const [currentTime, setCurrentTime] = useState(initialTime)
   const [isAutoPlaying, setIsAutoPlaying] = useState(autoPlay)
   const [timeSpeedState, setTimeSpeed] = useState(timeSpeed)
@@ -50,12 +50,15 @@ export function TpHeroScene({
   const [drawCalls, setDrawCalls] = useState(0)
 
   // 三体系统状态
-  const [trisolarisStatus, setTrisolarisStatus] = useState('初始化中...')
-  const [trisolarisEra, setTrisolarisEra] = useState<TrisolarisEraState>({
-    type: '恒纪元',
-    emoji: '☀️',
-    description: '气候稳定，适宜生存'
-  })
+  const [trisolarisStatus, setTrisolarisStatus] = useState(() =>
+    t('tpHeroScene.initStatusRunning'),
+  )
+  // 三体纪元由 ui-shared 的三体系统按运行态计算，初始占位留空，首次统计后填充
+  const [trisolarisEra, setTrisolarisEra] = useState<TrisolarisEraState>(() => ({
+    type: '' as TrisolarisEraState['type'],
+    emoji: '',
+    description: '',
+  }))
 
   // 场景状态（非响应式，对应 Vue setup 内的普通变量）
   const sceneStateRef = useRef<Partial<SceneState>>({})
@@ -275,7 +278,9 @@ export function TpHeroScene({
     } catch (err) {
       if (cancelledRef.current) return
       console.error('场景初始化失败:', err)
-      setError(err instanceof Error ? err.message : '未知错误')
+      setError(
+        err instanceof Error ? err.message : t('tpHeroScene.unknownError'),
+      )
       callbacksRef.current.onError?.(err)
       setIsLoading(false)
     }
@@ -368,8 +373,8 @@ export function TpHeroScene({
               <div className="absolute inset-0 border-4 border-[var(--brand-color-6)] border-t-transparent rounded-full animate-spin"></div>
               <div className="absolute inset-2 border-4 border-[var(--purple-color-6)] border-t-transparent rounded-full animate-[spin_3s_linear_infinite_reverse]"></div>
             </div>
-            <p className="text-lg font-semibold mb-2">正在构建世界...</p>
-            <p className="text-sm text-[var(--text-color-disabled)]">加载 Three.js 和场景资源</p>
+            <p className="text-lg font-semibold mb-2">{t('tpHeroScene.loadingTitle')}</p>
+            <p className="text-sm text-[var(--text-color-disabled)]">{t('tpHeroScene.loadingSub')}</p>
             <div className="mt-4 text-xs text-[var(--text-color-placeholder)]">
               <p>{loadingStatus}</p>
             </div>
@@ -388,13 +393,13 @@ export function TpHeroScene({
                 <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
               </svg>
             </div>
-            <p className="text-lg mb-3">场景加载失败</p>
+            <p className="text-lg mb-3">{t('tpHeroScene.loadFailed')}</p>
             <p className="text-sm text-[var(--text-color-disabled)] mb-4">{error}</p>
             <div
               onClick={retry}
               className="px-6 py-2 bg-[var(--error-color-6)] hover:bg-[var(--error-color-hover)] rounded-lg text-sm transition-colors cursor-pointer inline-block"
             >
-              重新加载
+              {t('tpHeroScene.reload')}
             </div>
           </div>
         </div>
@@ -407,13 +412,13 @@ export function TpHeroScene({
         >
           <div className="space-y-3">
             <div className="text-sm font-semibold text-[var(--text-color-anti)] mb-3 pb-3 hairline-border-b border-[var(--bg-color-component)]">
-              🌍 场景控制
+              {t('tpHeroScene.controlsTitle')}
             </div>
 
             {/* 时间控制 */}
             <div className="space-y-2">
               <div className="text-xs text-[var(--text-color-disabled)] flex justify-between">
-                <span>时间: {formatTime(currentTime)}</span>
+                <span>{t('tpHeroScene.time', { time: formatTime(currentTime) })}</span>
                 <span className="text-[var(--brand-color-special)]">{getTimeOfDay(currentTime)}</span>
               </div>
               <CwSlider
@@ -434,13 +439,15 @@ export function TpHeroScene({
                 isAutoPlaying ? 'bg-[var(--brand-color-6)] text-[var(--text-color-anti)] hover:bg-[var(--brand-color-hover)]' : 'bg-[var(--bg-color-component)] text-[var(--text-color-placeholder)] hover:bg-[var(--bg-color-secondarycomponent-hover)]'
               ].filter(Boolean).join(' ')}
             >
-              {isAutoPlaying ? '⏸ 暂停时间' : '▶ 播放时间'}
+              {isAutoPlaying
+                ? t('tpHeroScene.pauseTime')
+                : t('tpHeroScene.playTime')}
             </div>
 
             {/* 时间速度 */}
             <div className="space-y-2">
               <div className="text-xs text-[var(--text-color-disabled)]">
-                速度: {timeSpeedState.toFixed(1)}x
+                {t('tpHeroScene.speed', { speed: timeSpeedState.toFixed(1) })}
               </div>
               <CwSlider
                 value={timeSpeedState}
@@ -454,7 +461,7 @@ export function TpHeroScene({
 
             {/* 质量设置 */}
             <div className="pt-3 hairline-border-t border-[var(--bg-color-component)]">
-              <div className="text-xs text-[var(--text-color-disabled)] block mb-2">画质</div>
+              <div className="text-xs text-[var(--text-color-disabled)] block mb-2">{t('tpHeroScene.quality')}</div>
               <CwGrid columns={3} gutter={8} rowGap={0} align="stretch">
                 {(['low', 'medium', 'high'] as const).map(q => (
                   <div
@@ -465,7 +472,11 @@ export function TpHeroScene({
                       qualityState === q ? 'bg-[var(--success-color-6)] text-[var(--text-color-anti)]' : 'bg-[var(--bg-color-component)] text-[var(--text-color-placeholder)] hover:bg-[var(--bg-color-secondarycomponent-hover)]'
                     ].filter(Boolean).join(' ')}
                   >
-                    {q === 'low' ? '低' : q === 'medium' ? '中' : '高'}
+                    {q === 'low'
+                      ? t('tpHeroScene.qualityLow')
+                      : q === 'medium'
+                        ? t('tpHeroScene.qualityMedium')
+                        : t('tpHeroScene.qualityHigh')}
                   </div>
                 ))}
               </CwGrid>
@@ -485,9 +496,9 @@ export function TpHeroScene({
 
             {/* 相机提示 */}
             <div className="text-xs text-[var(--text-color-placeholder)] pt-3 hairline-border-t border-[var(--bg-color-component)]">
-              <p>🖱 左键拖动：旋转视角</p>
-              <p>🖱 右键拖动：平移</p>
-              <p>🖱 滚轮：缩放</p>
+              <p>{t('tpHeroScene.cameraRotate')}</p>
+              <p>{t('tpHeroScene.cameraPan')}</p>
+              <p>{t('tpHeroScene.cameraZoom')}</p>
             </div>
           </div>
         </div>

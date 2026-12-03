@@ -9,6 +9,7 @@ import type {
 } from './types'
 import { cascaderPanelByAppearance } from './styles'
 import { buildCascaderColumns } from '@zengchaowu/ui-shared/components/CwCascaderPanel/functions/buildCascaderColumns'
+import { useCommonFormText } from '../../i18n/domains/commonForm'
 
 export const CwCascaderPanel = forwardRef<
   CwCascaderPanelHandle,
@@ -21,7 +22,7 @@ export const CwCascaderPanel = forwardRef<
     readonly = false,
     appearance = 'popup',
     size = 'medium',
-    emptyText = '暂无数据',
+    emptyText,
     idPrefix = 'cw-cascader-panel',
     columnMaxHeight = null,
     activePathIndex = -1,
@@ -36,6 +37,7 @@ export const CwCascaderPanel = forwardRef<
   },
   ref,
 ) {
+  const t = useCommonFormText()
   const styles = cascaderPanelByAppearance[appearance]
 
   const columns = useMemo(
@@ -234,7 +236,7 @@ export const CwCascaderPanel = forwardRef<
               .filter(Boolean)
               .join(' ')}
           >
-            {emptyText}
+            {emptyText ?? t('commonForm.shared.empty')}
           </div>
         ) : null}
       </div>

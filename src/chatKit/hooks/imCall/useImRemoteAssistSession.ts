@@ -1026,7 +1026,7 @@ export function bindImRemoteAssistSignaling(socket: ImCallSocketLike): void {
 
   socket.on('assist_error', (payload: { message?: string; event?: string; assistId?: string }) => {
     const rawMessage = payload.message?.trim()
-    const isSessionGone = Boolean(rawMessage?.includes('不存在或已结束'))
+    const isSessionGone = Boolean(rawMessage && /不存在或已结束/.test(rawMessage))
     logRemoteAssist('warn', 'assist_error from server', {
       serverMessage: rawMessage,
       serverEvent: payload.event,

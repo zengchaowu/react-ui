@@ -9,7 +9,7 @@ import type {
   CwSecondaryTabsProps,
 } from './types'
 import { resolveSecondaryTabsStyles } from './styles'
-import { defaultTexts } from './texts'
+import { useDefaultTexts } from './texts'
 import CwDiv from '../CwDiv/CwDiv'
 import type { CwDivHandle } from '../CwDiv/CwDiv'
 
@@ -27,9 +27,10 @@ export function CwSecondaryTabs({
   ...rest
 }: CwSecondaryTabsProps) {
   const styles = resolveSecondaryTabsStyles(appearance)
+  const defaultTexts = useDefaultTexts()
   const texts = useMemo(
     () => ({ ...defaultTexts, ...(textsProp ?? {}) }),
-    [textsProp],
+    [defaultTexts, textsProp],
   )
 
   const scrollRef = useRef<CwDivHandle | null>(null)

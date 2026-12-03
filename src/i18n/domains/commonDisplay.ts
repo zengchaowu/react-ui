@@ -32,6 +32,7 @@ export const zhCN: I18nTranslation = {
   dataTable: {
     emptyText: "暂无数据",
     loadingText: "加载中...",
+    sortAriaLabel: "排序 {title}",
     treeExpandAriaLabel: "展开子行",
     treeCollapseAriaLabel: "收起子行",
   },
@@ -64,8 +65,15 @@ export const zhCN: I18nTranslation = {
   loading: {
     text: "加载中...",
   },
+  infiniteScroll: {
+    loading: "加载中...",
+    error: "加载失败",
+    retry: "重试",
+    noMore: "没有更多数据了",
+  },
   markdown: {
     videoAriaLabel: "视频：{title}",
+    diagramRenderFailed: "图表渲染失败",
   },
   media: {
     play: "播放",
@@ -104,6 +112,9 @@ export const zhCN: I18nTranslation = {
     error: "视频加载失败",
     retry: "重试",
   },
+  virtualScroll: {
+    empty: "暂无数据",
+  },
 };
 
 export const en: I18nTranslation = {
@@ -136,6 +147,7 @@ export const en: I18nTranslation = {
   dataTable: {
     emptyText: "No data",
     loadingText: "Loading...",
+    sortAriaLabel: "Sort by {title}",
     treeExpandAriaLabel: "Expand child rows",
     treeCollapseAriaLabel: "Collapse child rows",
   },
@@ -168,8 +180,15 @@ export const en: I18nTranslation = {
   loading: {
     text: "Loading...",
   },
+  infiniteScroll: {
+    loading: "Loading...",
+    error: "Failed to load",
+    retry: "Retry",
+    noMore: "No more data",
+  },
   markdown: {
     videoAriaLabel: "Video: {title}",
+    diagramRenderFailed: "Failed to render the diagram",
   },
   media: {
     play: "Play",
@@ -207,6 +226,9 @@ export const en: I18nTranslation = {
     exitFullscreen: "Exit fullscreen",
     error: "Failed to load video",
     retry: "Retry",
+  },
+  virtualScroll: {
+    empty: "No data",
   },
 };
 

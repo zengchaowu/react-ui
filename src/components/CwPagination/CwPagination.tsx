@@ -8,6 +8,7 @@ import { CwNumberInput } from '../CwNumberInput'
 import { CwSelect } from '../CwSelect'
 import { CwIcon } from '../CwIcon'
 import type { CwSelectValue } from '../CwSelect/types'
+import { useCommonFormText } from '../../i18n/domains/commonForm'
 
 export interface CwPaginationComponentProps
   extends CwPaginationProps,
@@ -34,6 +35,7 @@ export function CwPagination({
   className,
   ...rest
 }: CwPaginationComponentProps) {
+  const t = useCommonFormText()
   const styles = paginationBase
   const texts = useMemo(() => ({ ...defaultTexts, ...(textsProp ?? {}) }), [textsProp])
 
@@ -95,7 +97,7 @@ export function CwPagination({
 
   // 总数文本
   const totalText = useMemo(() => {
-    const template = texts.total || '共 {total} 条'
+    const template = texts.total || t('commonForm.pagination.total')
     const pageTotal = total || 0
     const start = (currentPage - 1) * currentPageSize + 1
     const end = Math.min(currentPage * currentPageSize, pageTotal)

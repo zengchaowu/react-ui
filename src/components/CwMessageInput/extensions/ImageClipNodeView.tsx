@@ -10,6 +10,7 @@ import {
   IMAGE_CLIP_BOUNDS_MIN_HEIGHT,
 } from '../chips/chipStyles'
 import type { ImageClipNodeOptions } from './ImageClipNode'
+import { useSharedChatText } from '../../../i18n/domains/sharedChat'
 
 /** 内联图片 chip 节点视图（等价 Vue `ImageClipNodeView`） */
 export function ImageClipNodeView({
@@ -18,9 +19,11 @@ export function ImageClipNodeView({
   deleteNode,
   selected,
 }: NodeViewProps) {
+  const t = useSharedChatText()
   const opts = extension.options as ImageClipNodeOptions
   const previewSrc = String(node.attrs.previewSrc ?? '').trim()
-  const name = String(node.attrs.name ?? '')
+  const name =
+    String(node.attrs.name ?? '') || t('sharedChat.messageInput.imageFallbackName')
   const naturalWidth = Number(node.attrs.naturalWidth) || 0
   const naturalHeight = Number(node.attrs.naturalHeight) || 0
 
@@ -49,7 +52,10 @@ export function ImageClipNodeView({
       data-image-name={name || undefined}
     >
       <CwCornerClosableWrap
-        texts={{ closeLabel: opts.removeAriaLabel ?? '移除图片' }}
+        texts={{
+          closeLabel:
+            opts.removeAriaLabel ?? t('sharedChat.messageInput.imageClipDeleteTitle'),
+        }}
         onClose={onClose}
       >
         <span
@@ -57,7 +63,7 @@ export function ImageClipNodeView({
           contentEditable={false}
           role="img"
           tabIndex={0}
-          aria-label={`预览 ${name || '图片'}`}
+          aria-label={t('sharedChat.messageInput.imagePreviewAria', { name })}
           onClick={onPreviewClick}
           onKeyDown={(event) => {
             if (event.key !== 'Enter' && event.key !== ' ') return
@@ -68,7 +74,7 @@ export function ImageClipNodeView({
           {previewSrc ? (
             <CwImageFit
               src={previewSrc}
-              alt={name || '图片'}
+              alt={name}
               readonly
               intrinsicWidth={naturalWidth}
               intrinsicHeight={naturalHeight}

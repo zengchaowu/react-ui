@@ -6,6 +6,7 @@ import { createChatViewMediaQueueRun } from './chatViewMediaOutboundQueueRun'
 import { createChatViewMediaOutboundSelection } from '@zengchaowu/shared/functions/chat/lib/createChatViewMediaOutboundSelection'
 import { getAuthSub } from '@zengchaowu/shared/functions/auth/jwtSub'
 import { showMessage } from '../../../utils/appMessage'
+import { translateCwText } from '../../../i18n'
 
 export type ChatViewMediaOutboundPipelineImApi = Pick<
   ReturnType<typeof useImApi>,
@@ -111,7 +112,8 @@ export function createChatViewMediaOutboundPipeline(
       patchActiveConversationMessageByClientId,
       refreshConversationsFromDexie,
       getUserId: getAuthSub,
-      notifyMissingConversation: () => showMessage('请先选择会话', 'warning'),
+      notifyMissingConversation: () =>
+        showMessage(translateCwText('commonChatKit.chatView.selectConversationFirst'), 'warning'),
       onRequireLogin,
     })
 

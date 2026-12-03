@@ -14,6 +14,7 @@ import {
 } from '@zengchaowu/ui-shared/components/CwLoginPhoneDialog/styles'
 import { defaultTexts } from '@zengchaowu/ui-shared/components/CwLoginPhoneDialog/texts'
 import { useWechatQrcodeLogin } from '../../hooks/useWechatQrcodeLogin'
+import { useCommonOverlayText } from '../../i18n/domains/commonOverlay'
 
 const qrcodeContainerId = 'cw-login-phone-wechat-wx-login'
 
@@ -51,6 +52,7 @@ export function CwLoginPhoneDialogContent({
     () => ({ ...defaultTexts, ...(customTexts ?? {}) }),
     [customTexts],
   )
+  const t = useCommonOverlayText()
 
   const [loginMethod, setLoginMethod] = useState<LoginMethodType>('phone')
   const [phone, setPhone] = useState('')
@@ -126,7 +128,7 @@ export function CwLoginPhoneDialogContent({
   }, [loginMethod, enableWechat, startWechatQrcode, stopWechatQrcode])
 
   const qrcodePlaceholder = qrcodeLoading
-    ? '正在加载二维码…'
+    ? t('commonOverlay.login.qrcodeLoadingNow')
     : qrcodeHint
       ? qrcodeHint
       : texts.qrcodePlaceholder

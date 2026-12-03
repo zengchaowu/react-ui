@@ -27,6 +27,7 @@ import {
 } from '@zengchaowu/shared/functions/im/imAiStreamSideBuffer'
 import { readImCallSocket } from '../../imCall/imCallRuntimeConfig'
 import { showMessage } from '../../../../utils/appMessage'
+import { useCommonChatKitText } from '../../../../i18n/domains/commonChatKit'
 import type { AiReplyStreamSocket } from '../chatViewAiReplyStreamTypes'
 
 /**
@@ -48,6 +49,7 @@ export interface UseChatViewAiReplyStreamRenderingOptions {
 export function useChatViewAiReplyStreamRendering(
   options: UseChatViewAiReplyStreamRenderingOptions,
 ) {
+  const t = useCommonChatKitText()
   const optionsRef = useRef(options)
   optionsRef.current = options
 
@@ -216,7 +218,7 @@ export function useChatViewAiReplyStreamRendering(
       if (!m.agentProxyRetryable || !optionsRef.current.getActiveId()) return
       const s = getSocket()
       if (!s?.connected) {
-        showMessage('长连接未连接，无法重试', 'error')
+        showMessage(t('commonChatKit.chatView.socketDisconnected'), 'error')
         return
       }
       const cid = optionsRef.current.getActiveId()!

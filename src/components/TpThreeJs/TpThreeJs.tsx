@@ -8,6 +8,8 @@ import { threeJsBase } from '@zengchaowu/ui-shared/components/TpThreeJs/styles'
 import { defaultTexts } from '@zengchaowu/ui-shared/components/TpThreeJs/texts'
 import { CwIcon } from '../CwIcon'
 import { designPxToRem } from '@zengchaowu/ui-shared/functions/ui/cwRemSize'
+import { translateCwText } from '../../i18n'
+import { useCommonDevtoolText } from '../../i18n/domains/commonDevtool'
 
 type ThreeModule = typeof THREE
 
@@ -38,6 +40,7 @@ export function TpThreeJs({
   onModelLoaded,
   onModelError,
 }: TpThreeJsProps & { className?: string }) {
+  const t = useCommonDevtoolText()
   const texts = textsProp || defaultTexts
 
   const containerStyle = useMemo<CSSProperties>(
@@ -343,14 +346,14 @@ export function TpThreeJs({
       console.error('Three.js 初始化失败:', err)
 
       // 提供更详细的错误信息
-      let errorMessage = '未知错误'
+      let errorMessage = translateCwText('tpThreeJs.unknownError')
       if (err instanceof Error) {
         if (err.message.includes('Failed to load Three.js library')) {
-          errorMessage = 'Three.js 库加载失败，请检查网络连接或稍后重试'
+          errorMessage = translateCwText('tpThreeJs.loadLibraryFailed')
         } else if (err.message.includes('GLTFLoader')) {
-          errorMessage = 'GLTF模型加载器初始化失败'
+          errorMessage = translateCwText('tpThreeJs.gltfFailed')
         } else if (err.message.includes('OrbitControls')) {
-          errorMessage = '轨道控制器初始化失败'
+          errorMessage = translateCwText('tpThreeJs.orbitFailed')
         } else {
           errorMessage = err.message
         }
@@ -623,7 +626,9 @@ export function TpThreeJs({
         <div className={threeJsBase.controlsOverlay}>
           <div className="space-y-2">
             <div className="text-xs font-semibold text-[var(--text-color-secondary)] mb-2">
-              {modelUrl ? '3D模型控制' : '立方体控制'}
+              {modelUrl
+                ? t('tpThreeJs.modelControls')
+                : t('tpThreeJs.cubeControls')}
             </div>
             <div
               onClick={toggleAnimation}
@@ -636,27 +641,29 @@ export function TpThreeJs({
                 .filter(Boolean)
                 .join(' ')}
             >
-              {isPlaying ? '暂停旋转' : '开始旋转'}
+              {isPlaying
+                ? t('tpThreeJs.pauseRotation')
+                : t('tpThreeJs.startRotation')}
             </div>
             <div
               onClick={resetCamera}
               className="w-full px-3 py-1 text-xs bg-[var(--brand-color-6)] text-[var(--text-color-anti)] rounded hover:bg-[var(--brand-color-hover)] transition-colors cursor-pointer text-center"
             >
-              重置视角
+              {t('tpThreeJs.resetCamera')}
             </div>
             {modelUrl && (
               <div
                 onClick={resetModel}
                 className="w-full px-3 py-1 text-xs bg-[var(--brand-color-6)] text-[var(--text-color-anti)] rounded hover:bg-[var(--brand-color-hover)] transition-colors cursor-pointer text-center"
               >
-                重置模型
+                {t('tpThreeJs.resetModel')}
               </div>
             )}
             {enableOrbitControls && (
               <div className="text-xs text-[var(--text-color-secondary)] mt-2 pt-2 hairline-border-t border-[var(--border-color)]">
-                <div>鼠标左键：旋转</div>
-                <div>鼠标右键：平移</div>
-                <div>滚轮：缩放</div>
+                <div>{t('tpThreeJs.orbitRotate')}</div>
+                <div>{t('tpThreeJs.orbitPan')}</div>
+                <div>{t('tpThreeJs.orbitZoom')}</div>
               </div>
             )}
           </div>

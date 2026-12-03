@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import CwGrid from '../CwGrid/CwGrid'
 import CwIcon from '../CwIcon/CwIcon'
 import type { CwWalletPayPasswordPanelProps } from './types'
+import { useChatImText } from '../../i18n/domains/chatIm'
 import './CwWalletPayPasswordPanel.css'
 
 type SetupStep = 'enter' | 'confirm'
@@ -24,27 +25,31 @@ export function CwWalletPayPasswordPanel({
   onComplete,
   className,
 }: CwWalletPayPasswordPanelProps) {
+  const t = useChatImText()
   const [setupStep, setSetupStep] = useState<SetupStep>('enter')
   const [digits, setDigits] = useState('')
   const [firstPassword, setFirstPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [errorText, setErrorText] = useState('')
 
-  const navTitle = mode === 'setup' ? '设置支付密码' : '请输入支付密码'
+  const navTitle =
+    mode === 'setup'
+      ? t('chatIm.payPassword.setupTitle')
+      : t('chatIm.payPassword.verifyTitle')
 
   const promptText =
     mode === 'verify'
-      ? '请输入支付密码'
+      ? t('chatIm.payPassword.verifyTitle')
       : setupStep === 'confirm'
-        ? '请再次填写以确认'
-        : '请设置支付密码'
+        ? t('chatIm.payPassword.promptConfirm')
+        : t('chatIm.payPassword.promptSetup')
 
   const descText =
     mode === 'verify'
       ? ''
       : setupStep === 'confirm'
-        ? '请再次输入，以确认你的支付密码'
-        : '请设置支付密码，用于转账和发红包验证'
+        ? t('chatIm.payPassword.descConfirm')
+        : t('chatIm.payPassword.descSetup')
 
   useEffect(() => {
     setSetupStep('enter')
@@ -84,7 +89,7 @@ export function CwWalletPayPasswordPanel({
       }
 
       if (password !== firstPassword) {
-        setErrorText('两次密码输入不一致')
+        setErrorText(t('chatIm.payPassword.mismatch'))
         setSetupStep('enter')
         setFirstPassword('')
         resetInput()
@@ -98,7 +103,9 @@ export function CwWalletPayPasswordPanel({
       onComplete?.(password)
     } catch (e) {
       setErrorText(
-        e instanceof Error && e.message.trim() ? e.message.trim() : '操作失败，请重试',
+        e instanceof Error && e.message.trim()
+          ? e.message.trim()
+          : t('chatIm.payPassword.submitFailed'),
       )
       if (mode === 'setup') {
         setSetupStep('enter')
@@ -126,7 +133,7 @@ export function CwWalletPayPasswordPanel({
           <button
             type="button"
             className="cw-wallet-pay-password__nav-btn"
-            aria-label="返回"
+            aria-label={t('chatIm.payPassword.back')}
             onClick={() => onCancel?.()}
           >
             <CwIcon name="common--dir--arrow-left-line" prefix="icon" size={1.375} />
@@ -192,7 +199,7 @@ export function CwWalletPayPasswordPanel({
                   if (key) onKeyTap(key)
                 }}
               >
-                {key === 'delete' ? '删除' : key ? key : null}
+                {key === 'delete' ? t('chatIm.payPassword.delete') : key ? key : null}
               </button>
             ))}
           </CwGrid>

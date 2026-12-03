@@ -8,6 +8,7 @@ import {
 } from 'react'
 import type { Map as LeafletMap, Marker, MarkerOptions } from '@zengchaowu/ui-shared-map/leaflet'
 import type { TpLeafletHandle, TpLeafletLatLng, TpLeafletProps } from './types'
+import { useCommonDevtoolText } from '../../i18n/domains/commonDevtool'
 
 export const TpLeaflet = forwardRef<TpLeafletHandle, TpLeafletProps>(function TpLeaflet(
   {
@@ -32,6 +33,7 @@ export const TpLeaflet = forwardRef<TpLeafletHandle, TpLeafletProps>(function Tp
   },
   ref,
 ) {
+  const t = useCommonDevtoolText()
   const mapContainerRef = useRef<HTMLDivElement>(null)
   const mapInstanceRef = useRef<LeafletMap | null>(null)
   const [currentCenter, setCurrentCenter] = useState<TpLeafletLatLng | null>(null)
@@ -218,7 +220,7 @@ export const TpLeaflet = forwardRef<TpLeafletHandle, TpLeafletProps>(function Tp
         <div className="absolute inset-0 flex items-center justify-center bg-[var(--bg-color-secondarycontainer)] z-[var(--z-index-sticky)]">
           <div className="flex flex-col items-center space-y-2">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--brand-color-6)]"></div>
-            <span className="text-sm text-[var(--text-color-secondary)]">地图加载中...</span>
+            <span className="text-sm text-[var(--text-color-secondary)]">{t('tpLeaflet.loading')}</span>
           </div>
         </div>
       )}
@@ -231,7 +233,7 @@ export const TpLeaflet = forwardRef<TpLeafletHandle, TpLeafletProps>(function Tp
               role="button"
               tabIndex={0}
               className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-md bg-[var(--bg-color-container)] transition-colors hover:bg-[var(--bg-color-component-hover)]"
-              title="放大"
+              title={t('tpLeaflet.zoomIn')}
               onClick={zoomIn}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
@@ -250,7 +252,7 @@ export const TpLeaflet = forwardRef<TpLeafletHandle, TpLeafletProps>(function Tp
               role="button"
               tabIndex={0}
               className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-md bg-[var(--bg-color-container)] transition-colors hover:bg-[var(--bg-color-component-hover)]"
-              title="缩小"
+              title={t('tpLeaflet.zoomOut')}
               onClick={zoomOut}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
@@ -269,7 +271,11 @@ export const TpLeaflet = forwardRef<TpLeafletHandle, TpLeafletProps>(function Tp
               role="button"
               tabIndex={0}
               className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-md bg-[var(--bg-color-container)] transition-colors hover:bg-[var(--bg-color-component-hover)]"
-              title={isFullscreen ? '退出全屏' : '全屏'}
+              title={
+                isFullscreen
+                  ? t('tpLeaflet.exitFullscreen')
+                  : t('tpLeaflet.fullscreen')
+              }
               onClick={toggleFullscreen}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
@@ -296,10 +302,15 @@ export const TpLeaflet = forwardRef<TpLeafletHandle, TpLeafletProps>(function Tp
           <div className="text-sm text-[var(--text-color-secondary)]">
             {currentCenter && (
               <div>
-                中心点: {currentCenter.lat.toFixed(4)}, {currentCenter.lng.toFixed(4)}
+                {t('tpLeaflet.center', {
+                  lat: currentCenter.lat.toFixed(4),
+                  lng: currentCenter.lng.toFixed(4),
+                })}
               </div>
             )}
-            {currentZoom ? <div>缩放级别: {currentZoom}</div> : null}
+            {currentZoom ? (
+              <div>{t('tpLeaflet.zoomLevel', { zoom: currentZoom })}</div>
+            ) : null}
           </div>
         </div>
       )}

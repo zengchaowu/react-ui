@@ -8,6 +8,7 @@ import type {
 } from '@zengchaowu/shared/functions/chat/api/im'
 import { getAuthSub } from '@zengchaowu/shared/functions/auth/jwtSub'
 import { showApiError, showMessage } from '../../../utils/appMessage'
+import { useCommonChatKitText } from '../../../i18n/domains/commonChatKit'
 import {
   captureMessagesViewportScrollAnchor,
   restoreMessagesViewportScrollAfterPrepend,
@@ -111,6 +112,7 @@ function waitForNextPaint(): Promise<void> {
 export function useChatViewMessageHistoryLoad(
   options: UseChatViewMessageHistoryLoadOptions,
 ) {
+  const t = useCommonChatKitText()
   const optionsRef = useRef(options)
   optionsRef.current = options
 
@@ -178,7 +180,7 @@ export function useChatViewMessageHistoryLoad(
         return true
       } catch (e) {
         console.warn('[ChatView] markConversationMessagesRead', e)
-        showMessage('标记已读失败，未读数以服务器为准', 'warning')
+        showMessage(t('commonChatKit.chatView.markReadFailed'), 'warning')
         return false
       }
     },
@@ -302,7 +304,7 @@ export function useChatViewMessageHistoryLoad(
         }
       } catch (e) {
         console.warn('[ChatView] loadOlderMessages', e)
-        showMessage('加载更早消息失败', 'warning')
+        showMessage(t('commonChatKit.chatView.loadEarlierFailed'), 'warning')
       } finally {
         patchMessagesLoadingOlder(false)
       }
@@ -433,7 +435,7 @@ export function useChatViewMessageHistoryLoad(
           showApiError(e, 'error')
           setMessages(() => [])
         } else {
-          showMessage('网络异常，已显示本地消息', 'warning')
+          showMessage(t('commonChatKit.chatView.messagesOffline'), 'warning')
         }
       } finally {
         patchMsgLoading(false)

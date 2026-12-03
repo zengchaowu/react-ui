@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import type { CwCardProps } from './types'
 import { resolveCardStyles } from '@zengchaowu/ui-shared/components/CwCard/cardAppearance'
-import { defaultTexts } from './texts'
+import { useDefaultTexts } from './texts'
 
 export function CwCard({
   collapsible = false,
@@ -23,9 +23,10 @@ export function CwCard({
     () => resolveCardStyles(appearance ?? 'default'),
     [appearance],
   )
+  const defaultTexts = useDefaultTexts()
   const texts = useMemo(
     () => ({ ...defaultTexts, ...(textsProp ?? {}) }),
-    [textsProp],
+    [defaultTexts, textsProp],
   )
 
   const hasHeaderSlot = Boolean(headerLeftSlot || headerRightSlot)

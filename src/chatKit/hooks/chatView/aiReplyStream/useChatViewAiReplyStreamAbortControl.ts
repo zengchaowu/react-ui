@@ -6,6 +6,7 @@ import {
 } from '@zengchaowu/shared/functions/im/imAiStreamStoppedRun'
 import { readImCallSocket } from '../../imCall/imCallRuntimeConfig'
 import { showMessage } from '../../../../utils/appMessage'
+import { useCommonChatKitText } from '../../../../i18n/domains/commonChatKit'
 import type { AiReplyStreamSocket } from '../chatViewAiReplyStreamTypes'
 
 /**
@@ -22,6 +23,7 @@ export interface UseChatViewAiReplyStreamAbortControlOptions {
 export function useChatViewAiReplyStreamAbortControl(
   options: UseChatViewAiReplyStreamAbortControlOptions,
 ) {
+  const t = useCommonChatKitText()
   const optionsRef = useRef(options)
   optionsRef.current = options
 
@@ -57,7 +59,7 @@ export function useChatViewAiReplyStreamAbortControl(
         },
       )
     }
-    showMessage('已停止本轮回复', 'info')
+    showMessage(t('commonChatKit.chatView.aiReplyStopped'), 'info')
     void current.flushPendingOutboundQueue()
   }, [markAiRunStoppedLocal])
 

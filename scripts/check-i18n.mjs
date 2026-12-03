@@ -225,6 +225,15 @@ for (const file of files) {
   for (const hit of collectChineseLiterals(lines.join('\n'))) {
     const lineText = lines[hit.line - 1] ?? ''
     if (NOT_VISIBLE.some((re) => re.test(lineText))) continue
+    // 协议值 / 哨兵值等确实不能翻译的字面量：在同一行或上一行写
+    // `i18n-ignore: <原因>` 显式豁免，review 时逐条可见。
+    const prevLine = lines[hit.line - 2] ?? ''
+    if (/i18n-ignore/.test(lineText) || /i18n-ignore/.test(prevLine)) continue
+    // 多行调用的日志 / 内部错误：字面量与 `console.xxx(` / `new Error(` 不在同一行时，
+    // 回看前 8 行判断是否仍在同一个调用里（跟 uniapp-ui 的门禁实现保持一致）。
+    const context = lines.slice(Math.max(0, hit.line - 9), hit.line).join('\n')
+    if (/\bconsole\.(log|warn|error|info|debug|trace)\s*\(/.test(context)) continue
+    if (/\bnew Error\s*\(/.test(context)) continue
     foundLiterals.add(`${rel}::${hit.text}`)
   }
 }

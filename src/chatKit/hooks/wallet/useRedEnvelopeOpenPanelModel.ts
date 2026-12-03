@@ -5,6 +5,7 @@ import type {
   ImRedEnvelopeStatus,
 } from '@zengchaowu/shared/types/im-wallet-message'
 import { CHAT_DEFAULT_AVATAR_SRC } from '../../constants/chatDefaultAvatar'
+import { useChatImText } from '../../../i18n/domains/chatIm'
 
 export interface RedEnvelopeOpenPanelModelProps {
   senderAvatar?: string
@@ -34,6 +35,7 @@ export function useRedEnvelopeOpenPanelModel(
   props: RedEnvelopeOpenPanelModelProps,
   emits: RedEnvelopeOpenPanelModelEmits,
 ) {
+  const t = useChatImText()
   const {
     senderAvatar,
     greeting,
@@ -109,7 +111,7 @@ export function useRedEnvelopeOpenPanelModel(
 
   const avatarSrc = senderAvatar?.trim() || CHAT_DEFAULT_AVATAR_SRC
 
-  const greetingText = greeting?.trim() || '恭喜发财，大吉大利'
+  const greetingText = greeting?.trim() || t('chatIm.redEnvelope.greetingPlaceholder')
 
   const amountLabel = (() => {
     const cur = currency?.trim() || 'CNY'
@@ -131,7 +133,9 @@ export function useRedEnvelopeOpenPanelModel(
 
   const showDetailLink = viewerHasClaimed
 
-  const detailLinkText = isLucky ? '看看大家的手气 >' : '查看详情 >'
+  const detailLinkText = isLucky
+    ? t('chatIm.redEnvelope.viewLuckDetail')
+    : t('chatIm.redEnvelope.viewDetail')
 
   const isFullyClaimed = (() => {
     if (isLucky) {
@@ -144,14 +148,16 @@ export function useRedEnvelopeOpenPanelModel(
 
   const footerHint = (() => {
     if (status === 'expired') {
-      return viewerHasClaimed ? '已存入钱包' : '该红包已过期'
+      return viewerHasClaimed
+        ? t('chatIm.redEnvelope.deposited')
+        : t('chatIm.redEnvelope.expiredHint')
     }
-    if (showResultAmount) return '已存入钱包'
+    if (showResultAmount) return t('chatIm.redEnvelope.deposited')
     if (isFullyClaimed && !viewerHasClaimed) {
-      return '红包已被领完'
+      return t('chatIm.redEnvelope.claimedOut')
     }
     if (!isLucky && status === 'claimed' && !viewerHasClaimed) {
-      return '红包已被领取'
+      return t('chatIm.redEnvelope.alreadyClaimed')
     }
     return ''
   })()

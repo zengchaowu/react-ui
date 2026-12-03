@@ -6,6 +6,7 @@ import { defaultCwSidebarNavTexts } from '@zengchaowu/ui-shared/components/CwSid
 import CwButton from '../CwButton/CwButton'
 import CwDiv from '../CwDiv/CwDiv'
 import CwIcon from '../CwIcon/CwIcon'
+import { useCommonLayoutText } from '../../i18n/domains/commonLayout'
 
 function sectionStateKey(section: CwSidebarNavSection, index: number): string {
   return section.key?.trim() || `idx-${index}`
@@ -31,13 +32,15 @@ export function CwSidebarNav({
   onSelect,
   ...rest
 }: CwSidebarNavProps) {
+  const t = useCommonLayoutText()
   const styles = useMemo(() => resolveSidebarNavStyles(appearance), [appearance])
   const texts = useMemo(
     () => ({ ...defaultCwSidebarNavTexts, ...(textsProp ?? {}) }),
     [textsProp],
   )
 
-  const resolvedAriaLabel = ariaLabel?.trim() || '侧边栏导航'
+  const resolvedAriaLabel =
+    ariaLabel?.trim() || t('commonLayout.sidebarNav.ariaLabel')
   /** explorer 侧栏用 Windows 多色图标，略大于线标即可，过大易抢文案 */
   const resolvedIconSize = iconSize != null ? iconSize : appearance === 'explorer' ? 1.125 : 1
   const iconWrapStyle = { width: `${resolvedIconSize}rem`, height: `${resolvedIconSize}rem` }

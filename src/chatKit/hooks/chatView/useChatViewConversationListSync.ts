@@ -5,6 +5,7 @@ import type { ImConversation } from '@zengchaowu/shared/functions/chat/api/im'
 import { getAuthSub } from '@zengchaowu/shared/functions/auth/jwtSub'
 import { getAuthToken } from '@zengchaowu/shared/functions/auth/browserAuthSingleton'
 import { showApiError, showMessage } from '../../../utils/appMessage'
+import { useCommonChatKitText } from '../../../i18n/domains/commonChatKit'
 import {
   getAdminImDb,
   imDbClearConversationDismiss,
@@ -79,6 +80,7 @@ export interface UseChatViewConversationListSyncOptions {
 export function useChatViewConversationListSync(
   options: UseChatViewConversationListSyncOptions,
 ) {
+  const t = useCommonChatKitText()
   const optionsRef = useRef(options)
   optionsRef.current = options
 
@@ -264,7 +266,7 @@ export function useChatViewConversationListSync(
         setActiveId(null)
         clearMessages()
       } else {
-        showMessage('网络异常，已保留本地会话列表', 'warning')
+        showMessage(t('commonChatKit.chatView.conversationListOffline'), 'warning')
       }
     } finally {
       setListLoading(false)

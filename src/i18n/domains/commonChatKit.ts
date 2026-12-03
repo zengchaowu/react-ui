@@ -39,6 +39,17 @@ export const zhCN: I18nTranslation = {
     me: '我',
     conversationFallbackName: '聊天',
   },
+  forward: {
+    unavailable: '该消息暂无法转发',
+    sent: '已转发',
+    noneForwardable: '所选消息均无法转发',
+    skipped: '已跳过 {count} 条无法转发的消息',
+    mergeUnavailable: '无法合并转发',
+    merged: '已合并转发',
+    mergedCount: '已合并转发 {count} 条消息',
+    forwarded: '已逐条转发',
+    forwardedCount: '已逐条转发 {count} 条消息',
+  },
   voice: {
     unsupportedDevice: '当前设备不支持麦克风录音',
     insecureContext: '语音输入需要在 HTTPS 或 localhost 下使用',
@@ -81,6 +92,33 @@ export const zhCN: I18nTranslation = {
   },
   inlineAttachments: {
     title: '消息附件',
+  },
+  download: {
+    complete: '下载完成',
+    open: '打开',
+  },
+  chatView: {
+    selectConversationFirst: '请先选择会话',
+    noConversationSelected: '未选择会话',
+    localCopyTooLarge: '文件超过 10MB，未保存本地副本，请重新选择文件发送',
+    localCopyMissing: '本地文件副本已不存在，请重新选择文件发送',
+    uploadStillFailing: '上传仍然失败，请检查网络后重试',
+    conversationListOffline: '网络异常，已保留本地会话列表',
+    attachmentCaptionRequired: '发送附件时请填写消息正文',
+    loginRequired: '请先登录',
+    captureNotReady: '截图尚未接入',
+    noDownloadLink: '暂无可下载链接',
+    deleteOthersForbidden: '只能删除自己的消息；会话管理员可删除他人消息',
+    deleteMessageTitle: '删除消息',
+    deleteAction: '删除',
+    cancelAction: '取消',
+    removedLocally: '已从本地移除',
+    deletedCount: '已删除 {count} 条',
+    markReadFailed: '标记已读失败，未读数以服务器为准',
+    loadEarlierFailed: '加载更早消息失败',
+    messagesOffline: '网络异常，已显示本地消息',
+    aiReplyStopped: '已停止本轮回复',
+    socketDisconnected: '长连接未连接，无法重试',
   },
   carrierOneTap: {
     unsupported: '当前环境不支持本机号登录',
@@ -157,6 +195,17 @@ export const en: I18nTranslation = {
     me: 'Me',
     conversationFallbackName: 'Chat',
   },
+  forward: {
+    unavailable: 'This message cannot be forwarded right now',
+    sent: 'Forwarded',
+    noneForwardable: 'None of the selected messages can be forwarded',
+    skipped: 'Skipped {count} message(s) that cannot be forwarded',
+    mergeUnavailable: 'Unable to forward as a merged chat',
+    merged: 'Forwarded as a merged chat',
+    mergedCount: 'Forwarded {count} messages as a merged chat',
+    forwarded: 'Forwarded separately',
+    forwardedCount: 'Forwarded {count} messages separately',
+  },
   voice: {
     unsupportedDevice: "This device doesn't support microphone recording",
     insecureContext: 'Voice input requires HTTPS or localhost',
@@ -201,6 +250,38 @@ export const en: I18nTranslation = {
   },
   inlineAttachments: {
     title: 'Message attachments',
+  },
+  download: {
+    complete: 'Download complete',
+    open: 'Open',
+  },
+  chatView: {
+    selectConversationFirst: 'Please select a conversation first',
+    noConversationSelected: 'No conversation selected',
+    localCopyTooLarge:
+      'The file exceeds 10MB, so no local copy was kept. Please select it again.',
+    localCopyMissing:
+      'The local copy of this file no longer exists. Please select it again.',
+    uploadStillFailing: 'Upload still failed. Please check your network and retry.',
+    conversationListOffline:
+      'Network error. The locally cached conversation list is shown.',
+    attachmentCaptionRequired: 'Please enter a message when sending attachments',
+    loginRequired: 'Please sign in first',
+    captureNotReady: 'Screenshot capture is not available yet',
+    noDownloadLink: 'No download link available',
+    deleteOthersForbidden:
+      'You can only delete your own messages; conversation admins can delete messages from others',
+    deleteMessageTitle: 'Delete message',
+    deleteAction: 'Delete',
+    cancelAction: 'Cancel',
+    removedLocally: 'Removed locally',
+    deletedCount: '{count} message(s) deleted',
+    markReadFailed:
+      'Failed to mark as read. Unread counts follow the server.',
+    loadEarlierFailed: 'Failed to load earlier messages',
+    messagesOffline: 'Network error. Cached messages are shown.',
+    aiReplyStopped: 'Stopped this reply',
+    socketDisconnected: 'Realtime connection is offline, cannot retry',
   },
   carrierOneTap: {
     unsupported: 'Local phone number login is not supported in this environment',

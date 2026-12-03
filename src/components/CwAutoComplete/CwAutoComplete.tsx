@@ -31,7 +31,7 @@ import {
   CW_AUTOCOMPLETE_PLAIN_TRIGGER_CLASS,
   CW_AUTOCOMPLETE_PLAIN_SUFFIX_CLASS,
 } from '@zengchaowu/ui-shared/components/CwAutoComplete/styles'
-import { defaultTexts } from './texts'
+import { useDefaultTexts } from './texts'
 import { useAutoCompleteKeyboard } from './hooks/useAutoCompleteKeyboard'
 
 export interface CwAutoCompleteComponentProps
@@ -173,9 +173,10 @@ export const CwAutoComplete = forwardRef<
     return sizeMap[size || 'medium']
   }, [styles, size])
 
+  const defaultTexts = useDefaultTexts()
   const texts = useMemo(
     () => ({ ...defaultTexts, ...(textsProp ?? {}) }),
-    [textsProp],
+    [defaultTexts, textsProp],
   )
 
   const [popupVisible, setPopupVisible] = useState(false)

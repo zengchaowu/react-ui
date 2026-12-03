@@ -19,6 +19,7 @@ import {
 } from '@zengchaowu/ui-shared/components/CwDesignLayersPanel/styles'
 import { defaultCwDesignLayersPanelTexts } from '@zengchaowu/ui-shared/components/CwDesignLayersPanel/texts'
 import { filterDesignLayerTree } from '@zengchaowu/ui-shared/components/CwDesignLayersPanel/filterDesignLayerTree'
+import { useCommonDevtoolText } from '../../i18n/domains/commonDevtool'
 
 function collectExpandableKeys(nodes: CwTreeNode[]): (string | number)[] {
   const keys: (string | number)[] = []
@@ -69,6 +70,7 @@ export function CwDesignLayersPanel({
   onReorder,
   onNodeContextmenu,
 }: CwDesignLayersPanelProps) {
+  const t = useCommonDevtoolText()
   const panelBase = useMemo(
     () =>
       layout === 'embedded'
@@ -305,7 +307,7 @@ export function CwDesignLayersPanel({
     ) : node.sizeLabel ? (
       <span
         className="tabular-nums [font-size:var(--font-size-xs)] text-[var(--text-color-secondary)]"
-        title="包围盒宽高（画布坐标，含缩放与旋转）"
+        title={t('designEditor.bboxTitle')}
       >
         {String(node.sizeLabel)}
       </span>
@@ -314,7 +316,7 @@ export function CwDesignLayersPanel({
   return (
     <aside
       className={[panelBase.root, className].filter(Boolean).join(' ')}
-      aria-label="图层"
+      aria-label={t('designEditor.layersAriaLabel')}
     >
       <div className={panelBase.header}>
         <span className={panelBase.headerTitle}>{texts.title}</span>
@@ -406,7 +408,9 @@ export function CwDesignLayersPanel({
                     .filter(Boolean)
                     .join(' ')}
                   title={
-                    renameable ? `${node.label}（双击重命名）` : node.label
+                    renameable
+                      ? t('designEditor.renameHint', { label: node.label })
+                      : node.label
                   }
                   onDoubleClick={(event) => {
                     event.stopPropagation()

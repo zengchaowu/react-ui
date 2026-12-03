@@ -26,6 +26,9 @@ import {
 type BsMachineRankBoardComponentProps = BsMachineRankBoardProps &
   BsMachineRankBoardHandlers
 
+/** 连赢标签：标签文本由后端下发（协议值，不翻译），命中则高亮 */
+const STREAK_TAG_HINT = '连赢' // i18n-ignore: 后端下发的标签文本
+
 /**
  * 万人机台通用投注排行榜：右侧浮动，默认只露一条头像签，
  * 点一下横向展开成侧栏（无遮罩、不挡机台），机器人下注时从头像抛筹码到对应下注区。
@@ -292,7 +295,7 @@ export default function BsMachineRankBoard({
                     key={tag}
                     className={[
                       machineRankBoardBase.tag,
-                      tag.includes('连赢') ? machineRankBoardBase.tagHot : '',
+                      tag.includes(STREAK_TAG_HINT) ? machineRankBoardBase.tagHot : '',
                     ]
                       .filter(Boolean)
                       .join(' ')}

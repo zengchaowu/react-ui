@@ -23,6 +23,7 @@ import {
   FILE_CHIP_CW_FILE_ICON_SIZE,
   FILE_CHIP_PATH_TOOLTIP_SHOW_DELAY,
 } from './chatInlineContentClip'
+import { useCommonChatCellText } from '../../i18n/domains/commonChatCell'
 
 const FILE_CHIP_LABEL_MAX_WIDTH = '11.25rem'
 
@@ -51,6 +52,7 @@ export function CwChatInlineContentClip({
   intrinsicHeight,
   onPreview,
 }: CwChatInlineContentClipProps) {
+  const t = useCommonChatCellText()
   const fileFullPath = value.trim()
   const fileName = basenameFromFilePath(fileFullPath)
 
@@ -96,7 +98,7 @@ export function CwChatInlineContentClip({
         data-attach-key={imageAttachKey}
         tabIndex={0}
         role="img"
-        aria-label={`预览 ${fileName}`}
+        aria-label={t('commonChatCell.inlineClip.previewImage', { name: fileName })}
         onClick={onImagePreviewClick}
         onKeyDown={(event) => {
           if (event.key !== 'Enter' && event.key !== ' ') return

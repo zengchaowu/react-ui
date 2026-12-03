@@ -12,7 +12,7 @@ import { CwLoading } from '../CwLoading/CwLoading'
 import type { CwAutoCompleteEmailHandle } from '../CwAutoCompleteEmail/types'
 import type { CwEditableEmailProps } from './types'
 import { resolveEditableEmailStyles } from '@zengchaowu/ui-shared/components/CwEditableEmail/editableEmailAppearance'
-import { defaultTexts } from './texts'
+import { useDefaultTexts } from './texts'
 import { useBrowserFocusVisible } from '../../hooks/useBrowserFocusVisible'
 
 const DEFAULT_EMAIL_SUFFIXES: string[] = [
@@ -49,9 +49,10 @@ export function CwEditableEmail({
     () => resolveEditableEmailStyles(appearance ?? 'default', align),
     [appearance, align],
   )
+  const defaultTexts = useDefaultTexts()
   const texts = useMemo(
     () => ({ ...defaultTexts, ...(textsProp ?? {}) }),
-    [textsProp],
+    [defaultTexts, textsProp],
   )
 
   // 状态管理

@@ -15,6 +15,7 @@ import {
   imDbUpsertMessages,
 } from '@zengchaowu/shared/functions/im/adminImDexie/facade'
 import { showMessage } from '../../../utils/appMessage'
+import { useCommonChatKitText } from '../../../i18n/domains/commonChatKit'
 import { upsertImMessageInList } from '@zengchaowu/shared/functions/im/imMessageList'
 import { imConversationIdsEqual } from '@zengchaowu/shared/functions/im/imConversationId'
 import { useChatInlineAttachmentsSubmit } from '../useChatInlineAttachmentsSubmit'
@@ -79,6 +80,7 @@ export interface UseChatViewMessageComposerSubmitResult {
 export function useChatViewMessageComposerSubmit(
   options: UseChatViewMessageComposerSubmitOptions,
 ): UseChatViewMessageComposerSubmitResult {
+  const t = useCommonChatKitText()
   const optionsRef = useRef(options)
   optionsRef.current = options
 
@@ -111,13 +113,14 @@ export function useChatViewMessageComposerSubmit(
     })
     if (!validation.ok) {
       if (validation.reason === 'inline_requires_text') {
-        showMessage('发送附件时请填写消息正文', 'warning')
+        showMessage(t('commonChatKit.chatView.attachmentCaptionRequired'), 'warning')
       }
       return null
     }
     const uid = getAuthSub()
     if (!uid) {
-      void (current.requireLogin ?? (() => showMessage('请先登录', 'error')))()
+      void (current.requireLogin ??
+        (() => showMessage(t('commonChatKit.chatView.loginRequired'), 'error')))()
       return null
     }
     const clientQueuedAt = new Date().toISOString()
@@ -337,7 +340,7 @@ export function useChatViewMessageComposerSubmit(
         return
       }
       const hint: Record<string, string> = {
-        capture: '截图尚未接入',
+        capture: t('commonChatKit.chatView.captureNotReady'),
       }
       const text = hint[payload.key]
       if (text) showMessage(text, 'info')

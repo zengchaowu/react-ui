@@ -1,6 +1,9 @@
 import { showDynamicDialog } from '../CwDynamicDialog'
 import { CwButton } from '../CwButton'
 import type { AppUpdateDialogOptions } from './types'
+// 副作用：注册 common 域文案（本模块是命令式弹窗工具，只能走 translateCwText）
+import { translateCwText } from '../../i18n'
+import '../../i18n/domains/common'
 
 /**
  * 常见 App 样式的版本更新弹窗：
@@ -12,8 +15,8 @@ export function showAppUpdateDialog(
   const {
     version,
     notes,
-    confirmText = '立即更新',
-    cancelText = '暂不更新',
+    confirmText = translateCwText('common.appUpdateDialog.confirm'),
+    cancelText = translateCwText('common.appUpdateDialog.cancel'),
   } = options
 
   return new Promise((resolve) => {
@@ -28,7 +31,7 @@ export function showAppUpdateDialog(
       component: (
         <div className="flex w-full min-w-0 flex-col items-center pt-2">
           <div className="text-lg font-semibold text-[var(--text-color-primary)]">
-            发现新版本
+            {translateCwText('common.appUpdateDialog.title')}
           </div>
           <div className="mt-1 text-sm font-medium text-[var(--brand-color)]">
             {`v${version}`}

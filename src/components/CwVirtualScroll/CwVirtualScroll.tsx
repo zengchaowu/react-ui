@@ -21,7 +21,7 @@ import type {
   CwVirtualScrollItemRenderArgs,
 } from './types'
 import { virtualScrollBase } from '@zengchaowu/ui-shared/components/CwVirtualScroll/styles'
-import { defaultTexts } from './texts'
+import { useDefaultTexts } from './texts'
 import { useContainerSize, useItemPositions, useScrollPosition, usePadding, useTotalSize, useVisibleRange, useVirtualScrollWatchers } from './hooks'
 import { calculateItemStyle, normalizePadding } from './functions'
 import { EMPTY_VIRTUAL_WINDOW, getVirtualContentSize, getVirtualWindow, scrollOffsetForIndex } from '@zengchaowu/ui-shared/virtual-scroll/getVirtualWindow'
@@ -64,9 +64,10 @@ function CwVirtualScrollInner<TData = unknown>(
     ...rest
   } = props
 
+  const defaultTexts = useDefaultTexts()
   const resolvedTexts = useMemo(
     () => ({ ...defaultTexts, ...(textsProp ?? {}) }),
-    [textsProp],
+    [defaultTexts, textsProp],
   )
 
   const cwDivRef = useRef<CwDivHandle>(null)

@@ -12,6 +12,7 @@ import {
   chatMessageFileMetaTextClass,
   chatMessageFileNameTextClass,
 } from '@zengchaowu/ui-shared/components/CwChatMessageCell/chatMessageTypography'
+import { useCommonChatCellText } from '../../i18n/domains/commonChatCell'
 
 function numericPercent(value: number | undefined): number | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null
@@ -40,6 +41,7 @@ export function CwChatMessageFile({
   revealLocalFile,
   onClick,
 }: CwChatMessageFileProps) {
+  const t = useCommonChatCellText()
   const rasterFileIconUrl = (() => {
     const u = fileIcon?.trim()
     if (!u) return ''
@@ -71,25 +73,31 @@ export function CwChatMessageFile({
   })()
 
   const secondLineText = (() => {
-    if (uploadFailed) return '发送失败'
+    if (uploadFailed) return t('commonChatCell.upload.failed')
     if (showDownloadProgressBg) {
       const p = numericDownloadPercent
-      if (p != null) return `下载中 ${Math.round(p)}%`
-      return '下载中…'
+      if (p != null) {
+        return t('commonChatCell.upload.downloadingPercent', { percent: Math.round(p) })
+      }
+      return t('commonChatCell.upload.downloading')
     }
-    if (showQueuedSending) return '发送中'
+    if (showQueuedSending) return t('commonChatCell.upload.sending')
     if (isUploading) {
-      if (uploadPhase === 'registering') return '正在准备上传…'
+      if (uploadPhase === 'registering') return t('commonChatCell.upload.preparing')
       if (uploadPhase === 'server_storage') {
         if (typeof uploadProgress === 'number' && Number.isFinite(uploadProgress)) {
-          return `本机已传 ${Math.round(uploadProgress)}% · 正在写入对象存储…`
+          return t('commonChatCell.upload.storageProgress', {
+            percent: Math.round(uploadProgress),
+          })
         }
-        return '正在写入对象存储…'
+        return t('commonChatCell.upload.storage')
       }
       if (typeof uploadProgress === 'number' && Number.isFinite(uploadProgress)) {
-        return `上传中 ${Math.round(uploadProgress)}%`
+        return t('commonChatCell.upload.uploadingPercent', {
+          percent: Math.round(uploadProgress),
+        })
       }
-      return '上传中…'
+      return t('commonChatCell.upload.uploading')
     }
     return fileSizeLabel
   })()
@@ -114,8 +122,8 @@ export function CwChatMessageFile({
     : 'common--action--download-line'
 
   const primaryFileActionAriaLabel = localFilePathResolved
-    ? '在文件夹中显示'
-    : '下载'
+    ? t('commonChatCell.file.showInFolder')
+    : t('commonChatCell.file.download')
 
   const bubbleSizeStyle = (() => {
     const style: { width?: string; minHeight?: string } = {}

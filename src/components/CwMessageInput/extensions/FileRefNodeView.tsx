@@ -14,6 +14,7 @@ import {
   FILE_CHIP_PATH_TOOLTIP_SHOW_DELAY,
 } from '../../CwChatMessageCell/chatInlineContentClip'
 import type { FileRefNodeOptions } from './FileRefNode'
+import { useSharedChatText } from '../../../i18n/domains/sharedChat'
 
 /** 文件引用 chip 节点视图（等价 Vue `FileRefChipNodeView`） */
 export function FileRefNodeView({
@@ -22,6 +23,7 @@ export function FileRefNodeView({
   deleteNode,
   selected,
 }: NodeViewProps) {
+  const t = useSharedChatText()
   const opts = extension.options as FileRefNodeOptions
   const id = String(node.attrs.id ?? '')
   const path = String(node.attrs.path ?? '')
@@ -52,7 +54,9 @@ export function FileRefNodeView({
       labelFilenameTruncate
       /** 整颗 chip 已有路径 tooltip，避免文件名截断 tooltip 叠成两层 */
       labelTooltip={false}
-      closeAriaLabel={opts.removeAriaLabel ?? '移除引用'}
+      closeAriaLabel={
+        opts.removeAriaLabel ?? t('sharedChat.messageInput.fileRefDeleteTitle')
+      }
       innerAttrs={{
         'data-file-ref': id,
         'data-file-path': path,

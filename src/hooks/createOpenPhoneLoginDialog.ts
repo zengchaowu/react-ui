@@ -3,6 +3,9 @@ import {
   type CreateOpenPhoneLoginDialogDepsCore,
 } from '@zengchaowu/ui-shared/components/CwLoginDialog/createOpenPhoneLoginDialogCore'
 import { showCwToast } from '../components/CwToast/showCwToast'
+import { translateCwText } from '../i18n'
+// 副作用：注册 common 域文案（本模块不在组件内，只能走 translateCwText）
+import '../i18n/domains/common'
 import { showLoginDialog } from '../components/CwLoginDialog/showLoginDialog'
 import type {
   CwLoginDialogCarrierOneTap,
@@ -75,7 +78,7 @@ export function createOpenPhoneLoginDialog(
     present: showLoginDialog,
     onSuccessToast: () =>
       showCwToast({
-        message: deps.successToastMessage ?? '登录成功',
+        message: deps.successToastMessage ?? translateCwText('common.login.success'),
         type: 'success',
       }),
   })

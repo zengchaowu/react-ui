@@ -7,6 +7,7 @@ import { designPxToRemNum } from '@zengchaowu/ui-shared/functions/ui/cwRemSize'
 import { CwFileIcon } from '../CwFileIcon'
 import { CwIcon } from '../CwIcon'
 import type { CwChatFileChangeBlockProps } from './types'
+import { useCommonChatCellText } from '../../i18n/domains/commonChatCell'
 
 const FILE_ICON_SIZE = designPxToRemNum(12)
 
@@ -58,6 +59,7 @@ export function CwChatFileChangeBlock({
   className,
   ...rest
 }: CwChatFileChangeBlockProps) {
+  const t = useCommonChatCellText()
   const running = step.status === 'running'
 
   const pathLabel = (() => {
@@ -167,10 +169,10 @@ export function CwChatFileChangeBlock({
             ]
               .filter(Boolean)
               .join(' ')}
-            title="在编辑器中打开"
+            title={t('commonChatCell.fileChange.openInEditorTitle')}
             onClick={onOpen}
           >
-            Open
+            {t('commonChatCell.fileChange.open')}
           </button>
         ) : null}
       </div>
@@ -189,7 +191,9 @@ export function CwChatFileChangeBlock({
             >
               {row.type === 'skip' ? (
                 <span className="text-[var(--text-color-placeholder)]">
-                  … {row.skipped ?? 0} unchanged lines …
+                  {t('commonChatCell.fileChange.unchangedLines', {
+                    count: row.skipped ?? 0,
+                  })}
                 </span>
               ) : (
                 <>

@@ -11,6 +11,7 @@ import {
   chatMessageMetaTextClass,
   chatMessageSecondaryTextClass,
 } from '@zengchaowu/ui-shared/components/CwChatMessageCell/chatMessageTypography'
+import { useCommonChatCellText } from '../../i18n/domains/commonChatCell'
 
 function numericPercent(value: number | undefined): number | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null
@@ -33,6 +34,7 @@ export function CwChatMessageImage({
   downloadProgress,
   onClick,
 }: CwChatMessageImageProps) {
+  const t = useCommonChatCellText()
   const numericUploadPercent = numericPercent(uploadProgress)
   const numericDownloadPercent = numericPercent(downloadProgress)
   const showDownloadProgress =
@@ -42,20 +44,26 @@ export function CwChatMessageImage({
   const displaySrc = thumbnailUrl?.trim() ?? ''
 
   const uploadOverlayText = (() => {
-    if (uploadPhase === 'registering') return '正在准备上传…'
+    if (uploadPhase === 'registering') return t('commonChatCell.upload.preparing')
     if (uploadPhase === 'server_storage') {
       if (typeof uploadProgress === 'number' && Number.isFinite(uploadProgress)) {
-        return `本机已传 ${Math.round(uploadProgress)}% · 正在写入对象存储…`
+        return t('commonChatCell.upload.storageProgress', {
+          percent: Math.round(uploadProgress),
+        })
       }
-      return '正在写入对象存储…'
+      return t('commonChatCell.upload.storage')
     }
     if (typeof uploadProgress === 'number' && Number.isFinite(uploadProgress)) {
-      return `上传中 ${Math.round(uploadProgress)}%`
+      return t('commonChatCell.upload.uploadingPercent', {
+        percent: Math.round(uploadProgress),
+      })
     }
-    return '上传中…'
+    return t('commonChatCell.upload.uploading')
   })()
 
-  const idlePlaceholderText = isUploading ? uploadOverlayText : '暂无预览'
+  const idlePlaceholderText = isUploading
+    ? uploadOverlayText
+    : t('commonChatCell.media.noPreview')
 
   function onShellClick() {
     if (!displaySrc) return

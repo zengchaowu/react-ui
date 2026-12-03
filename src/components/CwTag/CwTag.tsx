@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react'
 import type { CwTagProps } from './types'
 import { tagBase } from './styles'
-import { defaultTexts } from './texts'
+import { useDefaultTexts } from './texts'
 import CwIcon from '../CwIcon/CwIcon'
 
 let isKeyboardUser = false
@@ -71,7 +71,11 @@ export function CwTag({
   ...rest
 }: CwTagProps) {
   const styles = tagBase
-  const resolvedTexts = useMemo(() => ({ ...defaultTexts, ...(texts ?? {}) }), [texts])
+  const defaultTexts = useDefaultTexts()
+  const resolvedTexts = useMemo(
+    () => ({ ...defaultTexts, ...(texts ?? {}) }),
+    [defaultTexts, texts],
+  )
   const tabIndex = disabled ? undefined : 0
 
   const { isFocusVisible, handleFocus: handleFocusVisibleFocus, handleBlur: handleFocusVisibleBlur } =

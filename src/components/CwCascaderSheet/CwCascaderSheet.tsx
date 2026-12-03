@@ -17,7 +17,7 @@ import type {
   CwCascaderSheetProps,
 } from './types'
 import { cascaderSheetBase, CASCADER_SHEET_BODY_CLASS } from '@zengchaowu/ui-shared/components/CwCascaderSheet/styles'
-import { defaultTexts } from './texts'
+import { useDefaultTexts } from './texts'
 import { CW_OVERLAY_SHEET_BOTTOM_ROUNDED_CONTENT_CLASS } from '@zengchaowu/ui-shared/constants/cwOverlayHeaderTitle'
 
 export interface CwCascaderSheetComponentProps extends CwCascaderSheetProps {}
@@ -38,9 +38,10 @@ export const CwCascaderSheet = forwardRef<
   },
   ref,
 ) {
+  const defaultTexts = useDefaultTexts()
   const texts = useMemo(
     () => ({ ...defaultTexts, ...(textsProp ?? {}) }),
-    [textsProp],
+    [defaultTexts, textsProp],
   )
 
   const componentIdRef = useRef('')

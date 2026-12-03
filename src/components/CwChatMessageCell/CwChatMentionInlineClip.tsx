@@ -12,6 +12,7 @@ import {
   USER_MENTION_CHIP_HOVER_WRAP_CLASS,
 } from './chipStyles'
 import type { CwImMentionProfileClickPayload } from './mentionProfile.types'
+import { useCommonChatCellText } from '../../i18n/domains/commonChatCell'
 
 export interface CwChatMentionInlineClipProps {
   userId: string
@@ -33,6 +34,7 @@ export function CwChatMentionInlineClip({
   profileClickable = true,
   onProfileClick,
 }: CwChatMentionInlineClipProps) {
+  const t = useCommonChatCellText()
   const displayText = (() => {
     const body = label.trim() || userId.trim()
     return body ? `@${body}` : '@'
@@ -79,7 +81,11 @@ export function CwChatMentionInlineClip({
           <span
             className={USER_MENTION_CHIP_HOVER_WRAP_CLASS}
             tabIndex={profileClickable ? 0 : undefined}
-            aria-label={profileClickable ? `查看 ${label} 的资料` : undefined}
+            aria-label={
+              profileClickable
+                ? t('commonChatCell.cell.peerProfileAria', { name: label })
+                : undefined
+            }
             onClick={(event) => {
               event.stopPropagation()
               onChipClick(event)

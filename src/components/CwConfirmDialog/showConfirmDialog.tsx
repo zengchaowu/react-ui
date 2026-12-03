@@ -6,6 +6,9 @@ import type { CwConfirmDialogOptions } from './types'
 import type { CwConfirmDialogResult } from '@zengchaowu/ui-shared/components/CwConfirmDialog/types'
 import { confirmDialogBase } from '@zengchaowu/ui-shared/components/CwConfirmDialog/styles'
 import { defaultTexts } from '@zengchaowu/ui-shared/components/CwConfirmDialog/texts'
+// 副作用：注册 commonOverlay 域文案（本模块是命令式工具函数，只能走 translateCwText）
+import { translateCwText } from '../../i18n'
+import '../../i18n/domains/commonOverlay'
 
 /**
  * 显示确认对话框
@@ -17,10 +20,10 @@ export function showConfirmDialog(
 ): Promise<CwConfirmDialogResult> {
   return new Promise((resolve) => {
     const {
-      title = '确认',
-      message = '确定要执行此操作吗？',
-      confirmText = '确认',
-      cancelText = '取消',
+      title = translateCwText('commonOverlay.confirmDialog.title'),
+      message = translateCwText('commonOverlay.confirmDialog.message'),
+      confirmText = translateCwText('commonOverlay.shared.confirmAction'),
+      cancelText = translateCwText('commonOverlay.shared.cancel'),
       confirmType = 'primary',
       cancelType = 'default',
       showCancel = true,
