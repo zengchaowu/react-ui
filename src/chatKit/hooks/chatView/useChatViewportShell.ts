@@ -174,3 +174,6 @@ export function useChatViewportShell(options: UseChatViewportShellOptions) {
 
 /** 消息列 ref 的类型别名（宿主给 `ref` 时使用） */
 export type ChatViewMessageColumnRef = RefObject<ChatViewColumnExposed | null>
+
+/** `useChatViewportShell` 的返回类型（对齐 vue-ui 的同名导出） */
+export type ChatViewportShell = ReturnType<typeof useChatViewportShell>

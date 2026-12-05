@@ -1,4 +1,8 @@
 {
   "$comment": "vue-ui /chat 入口中尚未在 react-ui /chat 落地的导出。每条都写明 Vue 专属原因；react-ui 补齐实现后必须删除对应条目（scripts/check-chat-export-parity.mjs 会因多余条目报错）。",
-  "allow": {}
+  "allow": {
+    "ChatMessageComposerInstance": "vue-ui 的 `InstanceType<typeof CwChatMessageComposer>`（Vue 组件实例）；react-ui 以 `CwChatMessageComposerHandle` 暴露 imperative handle，语义等价但类型不可移植",
+    "ChatMessageListInstance": "vue-ui 的 `InstanceType<typeof CwChatMessageList>`（Vue 组件实例）；react-ui 以 `CwChatMessageListHandle` 暴露 imperative handle，语义等价但类型不可移植",
+    "ChatViewMobileMessagesShellInstance": "vue-ui 的 `InstanceType<typeof CwChatViewMobileMessagesShell>`（Vue 组件实例）；react-ui 该壳为函数组件，无实例类型"
+  }
 }

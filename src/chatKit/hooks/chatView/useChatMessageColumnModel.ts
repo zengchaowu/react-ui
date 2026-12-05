@@ -323,3 +323,6 @@ export function useChatMessageColumnModel(props: ChatMessageColumnProps) {
     onDragEnterMessageSelection,
   }
 }
+
+/** `useChatMessageColumnModel` 的返回类型（对齐 vue-ui 的同名导出） */
+export type ChatMessageColumnModel = ReturnType<typeof useChatMessageColumnModel>

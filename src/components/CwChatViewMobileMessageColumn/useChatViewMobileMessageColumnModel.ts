@@ -299,3 +299,8 @@ export function useChatViewMobileMessageColumnModel(
     voiceWaveformLevels,
   }
 }
+
+/** `useChatViewMobileMessageColumnModel` 的返回类型（对齐 vue-ui 的同名导出） */
+export type ChatViewMobileMessageColumnModel = ReturnType<
+  typeof useChatViewMobileMessageColumnModel
+>

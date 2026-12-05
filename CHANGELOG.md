@@ -2,6 +2,17 @@
 
 ## 0.7.3 (未发布)
 
+### `/chat` 与根出口对齐 vue-ui，并接入门禁
+
+- 新增类型别名以对齐 vue-ui 的同名导出：`ChatViewportShell`、`ChatMessageColumnModel`、
+  `ChatViewMobileMessageColumnModel`（均为对应 hook 的 `ReturnType`，语义等价、可直接标注）。
+- `scripts/chat-export-parity-allowlist.json` 登记 3 个 Vue 专属条目
+  （`ChatMessageComposerInstance` / `ChatMessageListInstance` /
+  `ChatViewMobileMessagesShellInstance`，即 `InstanceType<typeof 组件>`；React 侧对应
+  `CwChatMessageComposerHandle` / `CwChatMessageListHandle`）。
+- `check:export-parity` 与 `check:chat-export-parity` 正式接入 `check` 与 `build` 链，
+  避免「脚本存在但从不执行」的再次发生。
+
 ### CwInput 新增 `borderless` 外观
 
 - 与 `@zengchaowu/ui-shared` 的 `CwInputAppearance` 同步：无边框、透明底、无左右内边距，
