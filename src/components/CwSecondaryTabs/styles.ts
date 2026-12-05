@@ -6,7 +6,7 @@ export const secondaryTabsBase: CwSecondaryTabsStyles = {
   strip: 'flex w-max min-w-full items-center gap-2',
   stripEqualWidth: 'flex w-full flex-wrap items-center gap-2',
   tab:
-    'border-none rounded-lg py-1.5 px-4 flex items-center justify-center cursor-pointer box-border bg-[var(--bg-color-secondarycontainer)] outline-none transition-colors select-none',
+    'border-none rounded-lg py-1.5 px-4 flex items-center justify-center cursor-pointer box-border bg-[var(--bg-color-secondarycontainer)] outline-none select-none',
   tabEqualWidth: 'flex-1 min-w-0 flex-[1_0_0]',
   tabStats: 'p-2 gap-0.5 items-end bg-[var(--bg-color-container)]',
   tabActive:
@@ -24,7 +24,7 @@ export const secondaryTabsOutline: Pick<
   'tab' | 'tabActive' | 'tabTextActive'
 > = {
   tab:
-    'rounded-lg py-1.5 px-4 flex items-center justify-center cursor-pointer box-border border border-solid border-[var(--border-color)] bg-transparent outline-none transition-colors select-none',
+    'rounded-lg py-1.5 px-4 flex items-center justify-center cursor-pointer box-border border border-solid border-[var(--border-color)] bg-transparent outline-none select-none',
   tabActive:
     '!border-[var(--brand-color-6)] !bg-[var(--brand-color-6)] font-semibold',
   tabTextActive: '!text-[var(--button-primary-onbrand-fg)]',

@@ -88,6 +88,7 @@ const meta: Meta<typeof CwInput> = {
         'surface-light',
         'surface-dark',
         'embedded',
+        'borderless',
         'plain',
         'compact',
       ],
@@ -341,5 +342,6 @@ export const AppearancePillCompact: Story = appearanceInputStory('pill-compact')
 export const AppearanceSurfaceLight: Story = appearanceInputStory('surface-light')
 export const AppearanceSurfaceDark: Story = appearanceInputStory('surface-dark')
 export const AppearanceEmbedded: Story = appearanceInputStory('embedded')
+export const AppearanceBorderless: Story = appearanceInputStory('borderless')
 export const AppearancePlain: Story = appearanceInputStory('plain')
 export const AppearanceCompact: Story = appearanceInputStory('compact')

@@ -2,6 +2,11 @@
 
 ## 0.7.3 (未发布)
 
+### CwInput 新增 `borderless` 外观
+
+- 与 `@zengchaowu/ui-shared` 的 `CwInputAppearance` 同步：无边框、透明底、无左右内边距，
+  `size` 仍生效，用于弹窗 / 面板顶部的内联搜索行。
+
 ### 存量文案清零（`i18n-baseline.json` → `[]`）
 
 - 333 条存量中文文案全部迁入 `src/i18n/domains/*`（`check:i18n` 现在全量强制：
