@@ -20,18 +20,11 @@
       "unicode_decimal": 61135
     },
     {
-      "icon_id": "56a97744-23c8-4195-80b3-310c09bbff08",
-      "name": "draw--canvas--tag",
-      "font_class": "draw--canvas--tag",
-      "unicode": "eed0",
-      "unicode_decimal": 61136
-    },
-    {
-      "icon_id": "7e4c18e3-b187-45dc-b449-ce45967ab3ec",
-      "name": "common--file--page-line",
-      "font_class": "common--file--page-line",
-      "unicode": "eecd",
-      "unicode_decimal": 61133
+      "icon_id": "af8320cd-bc01-4a05-8286-891b820a62f5",
+      "name": "draw--canvas--tag-more",
+      "font_class": "draw--canvas--tag-more",
+      "unicode": "eed1",
+      "unicode_decimal": 61137
     },
     {
       "icon_id": "7f116cb9-26a4-4d09-a712-1a53720fa975",
@@ -41,25 +34,25 @@
       "unicode_decimal": 61134
     },
     {
-      "icon_id": "a8e6c8e0-fd20-4ae8-895f-224ea684f672",
-      "name": "common--design--component-fill",
-      "font_class": "common--design--component-fill",
-      "unicode": "eecb",
-      "unicode_decimal": 61131
-    },
-    {
-      "icon_id": "af8320cd-bc01-4a05-8286-891b820a62f5",
-      "name": "draw--canvas--tag-more",
-      "font_class": "draw--canvas--tag-more",
-      "unicode": "eed1",
-      "unicode_decimal": 61137
-    },
-    {
       "icon_id": "cb1b22b3-5d6b-41c8-b0fc-fc14ef44479e",
       "name": "common--design--video-line",
       "font_class": "common--design--video-line",
       "unicode": "eec4",
       "unicode_decimal": 61124
+    },
+    {
+      "icon_id": "f28f0a96-c074-401f-990e-591307907858",
+      "name": "common--user--invite-line",
+      "font_class": "common--user--invite-line",
+      "unicode": "eed3",
+      "unicode_decimal": 61139
+    },
+    {
+      "icon_id": "7e4c18e3-b187-45dc-b449-ce45967ab3ec",
+      "name": "common--file--page-line",
+      "font_class": "common--file--page-line",
+      "unicode": "eecd",
+      "unicode_decimal": 61133
     },
     {
       "icon_id": "e7e0be6c-f16e-49ea-b782-5c8e789d3dcd",
@@ -69,11 +62,18 @@
       "unicode_decimal": 61138
     },
     {
-      "icon_id": "f28f0a96-c074-401f-990e-591307907858",
-      "name": "common--user--invite-line",
-      "font_class": "common--user--invite-line",
-      "unicode": "eed3",
-      "unicode_decimal": 61139
+      "icon_id": "a8e6c8e0-fd20-4ae8-895f-224ea684f672",
+      "name": "common--design--component-fill",
+      "font_class": "common--design--component-fill",
+      "unicode": "eecb",
+      "unicode_decimal": 61131
+    },
+    {
+      "icon_id": "56a97744-23c8-4195-80b3-310c09bbff08",
+      "name": "draw--canvas--tag",
+      "font_class": "draw--canvas--tag",
+      "unicode": "eed0",
+      "unicode_decimal": 61136
     },
     {
       "icon_id": "ebdfa8d1-98c8-44e8-ae88-28fcb270b944",

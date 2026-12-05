@@ -5,31 +5,19 @@ import {
   useRef,
   useState,
 } from 'react'
-import type {
-  FocusEvent,
-  HTMLAttributes,
-} from 'react'
+import type { FocusEvent as ReactFocusEvent, HTMLAttributes, Ref } from 'react'
 import { CwPopup } from '../CwPopup'
-import { CwInput } from '../CwInput/CwInput'
-import { CwCheckbox } from '../CwCheckbox/CwCheckbox'
-import { CwTag } from '../CwTag/CwTag'
 import { CwIcon } from '../CwIcon/CwIcon'
-import { CwDiv } from '../CwDiv/CwDiv'
 import { createDimensions } from '@zengchaowu/ui-shared/components/CwPopup/plugins/dimensions'
 import { createPosition } from '@zengchaowu/ui-shared/components/CwPopup/plugins/position'
 import { createOffset } from '@zengchaowu/ui-shared/components/CwPopup/plugins/offset'
 import { createFlip } from '@zengchaowu/ui-shared/components/CwPopup/plugins/flip'
 import { createAdaptiveHeight } from '@zengchaowu/ui-shared/components/CwPopup/plugins/adaptive-height'
 import { cwClearIconSize } from '@zengchaowu/ui-shared/functions/ui/cwClearIconSize'
-import { CW_TEXT_OPTICAL_CENTER_INPUT_CLASS } from '@zengchaowu/ui-shared/functions/ui/textOpticalCenterStyles'
-import { FORM_CONTROL_FOCUS_CLASS } from '@zengchaowu/ui-shared/functions/ui/focusStyles'
 import { scrollElementIntoCwDivViewport } from '@zengchaowu/ui-shared/components/CwDiv/scrollElementIntoCwDivViewport'
+import { toggleMultiSelectValue } from '@zengchaowu/shared/functions/ui/selectMultipleTags'
 import { useBrowserFocusVisible } from '../../hooks/useBrowserFocusVisible'
-import type {
-  CwSelectOption,
-  CwSelectProps,
-  CwSelectValue,
-} from './types'
+import type { CwSelectOption, CwSelectProps, CwSelectValue } from './types'
 import {
   selectBase,
   CW_SELECT_POPUP_SHELL_CLASS,
@@ -45,6 +33,11 @@ import {
 import { useDefaultTexts } from './texts'
 import { useCommonFormText } from '../../i18n/domains/commonForm'
 import { useSelectKeyboard } from './hooks/useSelectKeyboard'
+import { useSelectDerivedState } from './useSelectDerivedState'
+import { useSelectTagsCollapse } from './useSelectTagsCollapse'
+import CwSelectTrigger from './CwSelectTrigger'
+import CwSelectDropdown from './CwSelectDropdown'
+import { selectTagsBase } from './selectTagsStyles'
 
 export interface CwSelectComponentProps
   extends CwSelectProps,
@@ -63,37 +56,18 @@ const popupPlugins = [
 
 const PLAIN_DROPDOWN_MIN_PX = 120
 
-/** 多选标签结构（对齐 vue-ui CwSelectTags 样式） */
-const selectTagsBase = {
-  tagsWrapper: 'flex items-center rounded-md overflow-hidden outline-none border',
-  tagsWrapperNormal:
-    'border-[var(--border-color)] cursor-text bg-[var(--bg-color-container)]',
-  tagsWrapperReadonly:
-    'border-[var(--border-color)] cursor-default bg-[var(--bg-color-container)]',
-  tagsWrapperFocus: FORM_CONTROL_FOCUS_CLASS,
-  tagsWrapperDisabled:
-    'border-[var(--border-color)] bg-[var(--bg-color-component-disabled)] cursor-not-allowed',
-  tagsContainer: 'flex min-w-0 flex-1 flex-wrap items-center gap-1 px-2 py-1.5',
-  tagItem: '',
-  moreTag: 'inline-flex items-center gap-1 cursor-pointer',
-  placeholder: 'flex items-center text-[var(--text-color-placeholder)]',
-  placeholderDisabled: 'text-[var(--text-color-disabled)]',
-  sizeSmall: 'min-h-7',
-  sizeMedium: 'min-h-9',
-  sizeLarge: 'min-h-11',
-  placeholderSizeSmall: 'text-xs',
-  placeholderSizeMedium: 'text-sm',
-  placeholderSizeLarge: 'text-base',
-}
-
-const TRUNCATE_TEXT_CLASS =
-  'cw-truncate-text block w-full min-w-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap'
-
 interface CwSelectTagItem {
   label: string
   value: CwSelectValue
 }
 
+/**
+ * 下拉选择（React 版）。
+ *
+ * 父级只保留编排：popup 开关、键盘交互、值变更与折叠测量；
+ * 派生态在 `useSelectDerivedState`，标签折叠在 `useSelectTagsCollapse`，
+ * 触发器与下拉层分别是 `CwSelectTrigger` / `CwSelectDropdown`。
+ */
 export function CwSelect({
   options = [],
   value,
@@ -257,90 +231,21 @@ export function CwSelect({
     [isPlainAppearance],
   )
 
-  const displayValue = useMemo(() => {
-    if (multiple) return '' // 多选模式下不使用 displayValue
-    // null / undefined 才是未选择。空字符串可以是合法选项（例如「所有类型」）。
-    if (modelValue === null || modelValue === undefined) return ''
-    if (Array.isArray(modelValue)) return ''
-    const option = options.find((opt) => opt.value === modelValue)
-    return option?.label || ''
-  }, [multiple, modelValue, options])
-
-  /** 单选模式下当前选中的选项（供 renderValue 使用） */
-  const selectedOption = useMemo(() => {
-    if (multiple) return undefined
-    if (modelValue === null || modelValue === undefined) return undefined
-    if (Array.isArray(modelValue)) return undefined
-    return options.find((opt) => opt.value === modelValue)
-  }, [multiple, modelValue, options])
-
-  // 多选模式下的选中值数组
-  const selectedValues = useMemo<CwSelectValue[]>(() => {
-    if (!multiple) return []
-    return Array.isArray(modelValue) ? modelValue : []
-  }, [multiple, modelValue])
-
-  // 全选状态（始终根据实际选中情况判断）
-  const isSelectAll = useMemo(() => {
-    if (!multiple) return false
-    const enabledOptions = options.filter((opt) => !opt.disabled)
-    if (enabledOptions.length === 0) return false
-    if (selectedValues.length === 0) return false
-    return (
-      enabledOptions.length === selectedValues.length &&
-      enabledOptions.every((opt) => selectedValues.includes(opt.value))
-    )
-  }, [multiple, options, selectedValues])
-
-  // 全选 Checkbox 的值（支持 indeterminate 状态）
-  const selectAllCheckboxValue = useMemo<boolean | 'indeterminate'>(() => {
-    if (!multiple) return false
-    const enabledOptions = options.filter((opt) => !opt.disabled)
-    if (enabledOptions.length === 0) return false
-    if (selectedValues.length === 0) return false
-
-    const selectedCount = enabledOptions.filter((opt) =>
-      selectedValues.includes(opt.value),
-    ).length
-
-    if (selectedCount === 0) return false
-    if (selectedCount === enabledOptions.length) return true
-    return 'indeterminate'
-  }, [multiple, options, selectedValues])
-
-  // 为多选标签准备的数据
-  const tagsForSelectTags = useMemo<CwSelectTagItem[]>(
-    () => options.map((opt) => ({ label: opt.label, value: opt.value })),
-    [options],
-  )
-
-  const isOptionSelected = useCallback(
-    (option: CwSelectOption) => {
-      if (multiple) return selectedValues.includes(option.value)
-      return option.value === modelValue
-    },
-    [multiple, selectedValues, modelValue],
-  )
-
-  // 判断是否显示清除按钮（触发器聚焦 / 悬停 / 下拉展开时显示）
-  const showClearButton = useMemo(() => {
-    if (!clearable || disabled || readonly) return false
-    const hasValue = multiple
-      ? selectedValues.length > 0
-      : modelValue !== null && modelValue !== undefined && modelValue !== ''
-    if (!hasValue) return false
-    return triggerFocused || triggerHovered || popupVisible
-  }, [
+  const derived = useSelectDerivedState({
+    options,
+    modelValue,
+    multiple,
     clearable,
     disabled,
     readonly,
-    multiple,
-    selectedValues.length,
-    modelValue,
+    styles,
+    popupVisible,
     triggerFocused,
     triggerHovered,
-    popupVisible,
-  ])
+    hasKeyboardInteracted,
+    selectedIndex,
+    optionSizeClass,
+  })
 
   const arrowIconStyle = useMemo(() => {
     const iconStyle = styles.arrowIconStyles || {}
@@ -352,57 +257,19 @@ export function CwSelect({
     return {
       ...iconStyle,
       size: iconSize,
-      class: [
-        iconStyle.class || '',
-        popupVisible ? styles.arrowOpen : '',
-      ]
+      class: [iconStyle.class || '', popupVisible ? styles.arrowOpen : '']
         .filter(Boolean)
         .join(' '),
     }
   }, [styles, isPlainAppearance, inputAppearance, popupVisible])
 
-  const optionClassList = useCallback(
-    (option: CwSelectOption, index: number) => {
-      const optionDisabled = !!option.disabled
-      const selected = !optionDisabled && isOptionSelected(option)
-      const focused =
-        hasKeyboardInteracted && index === selectedIndex && !optionDisabled
-      const focusClass = focused
-        ? selected
-          ? styles.optionFocusOnSelected
-          : styles.optionFocus
-        : ''
-      return [
-        styles.option,
-        optionSizeClass,
-        optionDisabled
-          ? styles.optionDisabled
-          : selected && !focused
-            ? styles.optionSelected
-            : styles.optionNormal,
-        // 未选中才挂 hover:6%，选中用 optionSelected 自带 hover:16%
-        !optionDisabled && !selected && !focused ? styles.optionHover : '',
-        focusClass,
-      ]
-        .filter(Boolean)
-        .join(' ')
-    },
-    [
-      hasKeyboardInteracted,
-      isOptionSelected,
-      selectedIndex,
-      styles,
-      optionSizeClass,
-    ],
-  )
-
   const resolveOpenSelectedIndex = useCallback(() => {
     if (multiple) {
-      if (selectedValues.length === 0) return -1
-      return options.findIndex((opt) => selectedValues.includes(opt.value))
+      if (derived.selectedValues.length === 0) return -1
+      return options.findIndex((opt) => derived.selectedValues.includes(opt.value))
     }
     return options.findIndex((opt) => opt.value === modelValue)
-  }, [multiple, selectedValues, options, modelValue])
+  }, [multiple, derived.selectedValues, options, modelValue])
 
   /** 打开后对准选中项；等自适应高度落地后再滚一次 */
   const scrollOpenSelectedIntoView = useCallback(
@@ -438,11 +305,8 @@ export function CwSelect({
 
   const handleTriggerClick = useCallback(() => {
     if (disabled || readonly) return
-    if (!popupVisibleRef.current) {
-      openPopup()
-    } else {
-      closePopup()
-    }
+    if (!popupVisibleRef.current) openPopup()
+    else closePopup()
   }, [disabled, readonly, openPopup, closePopup])
 
   const emitChange = useCallback(
@@ -463,6 +327,23 @@ export function CwSelect({
     [options],
   )
 
+  const enabledOptionsOf = useCallback(
+    () => options.filter((opt) => !opt.disabled),
+    [options],
+  )
+
+  const allSelectedOf = useCallback(
+    (values: CwSelectValue[]) => {
+      const enabledOptions = enabledOptionsOf()
+      return (
+        enabledOptions.length > 0 &&
+        values.length === enabledOptions.length &&
+        enabledOptions.every((opt) => values.includes(opt.value))
+      )
+    },
+    [enabledOptionsOf],
+  )
+
   const handleOptionClick = useCallback(
     (option: CwSelectOption) => {
       if (option.disabled || readonly) return
@@ -470,20 +351,9 @@ export function CwSelect({
       if (multiple) {
         // 多选模式：切换选中状态，不关闭弹出层
         const currentValues = Array.isArray(modelValue) ? [...modelValue] : []
-        const index = currentValues.indexOf(option.value)
-        if (index > -1) {
-          currentValues.splice(index, 1)
-        } else {
-          currentValues.push(option.value)
-        }
-        emitChange(currentValues, selectedOptionsOf(currentValues))
-
-        const enabledOptions = options.filter((opt) => !opt.disabled)
-        const isAllSelected =
-          enabledOptions.length > 0 &&
-          currentValues.length === enabledOptions.length &&
-          enabledOptions.every((opt) => currentValues.includes(opt.value))
-        onSelectAllChange?.(isAllSelected)
+        const nextValues = toggleMultiSelectValue(currentValues, option.value)
+        emitChange(nextValues, selectedOptionsOf(nextValues))
+        onSelectAllChange?.(allSelectedOf(nextValues))
       } else {
         // 单选模式：直接选中并关闭弹出层
         emitChange(option.value, option)
@@ -494,34 +364,26 @@ export function CwSelect({
       readonly,
       multiple,
       modelValue,
-      options,
       emitChange,
       selectedOptionsOf,
+      allSelectedOf,
       onSelectAllChange,
       closePopup,
     ],
   )
 
-  const handleClear = useCallback(() => {
-    if (disabled || readonly) return
+  const emitClear = useCallback(() => {
     const clearedValue: CwSelectValue[] | null = multiple ? [] : null
     emitChange(clearedValue, multiple ? [] : null)
-    // 清除时也要更新全选状态
-    if (multiple && selectAll !== undefined && selectAll) {
-      onSelectAllChange?.(false)
-    } else if (multiple && selectAll === undefined) {
-      onSelectAllChange?.(false)
-    }
+    // 清除时也要更新全选状态；显式传 selectAll=false 时不回调（对齐原行为）
+    if (multiple && selectAll !== false) onSelectAllChange?.(false)
+  }, [multiple, selectAll, emitChange, onSelectAllChange])
+
+  const handleClear = useCallback(() => {
+    if (disabled || readonly) return
+    emitClear()
     onClear?.()
-  }, [
-    disabled,
-    readonly,
-    multiple,
-    selectAll,
-    emitChange,
-    onSelectAllChange,
-    onClear,
-  ])
+  }, [disabled, readonly, emitClear, onClear])
 
   const handleMaxHeightChange = useCallback(
     (height: number | null) => {
@@ -540,40 +402,37 @@ export function CwSelect({
   const handleSelectAllChange = useCallback(
     (nextSelectAll: boolean) => {
       if (nextSelectAll) {
-        const enabledOptions = options.filter((opt) => !opt.disabled)
-        const allValues = enabledOptions.map((opt) => opt.value)
-        emitChange(allValues, enabledOptions)
+        const enabledOptions = enabledOptionsOf()
+        emitChange(
+          enabledOptions.map((opt) => opt.value),
+          enabledOptions,
+        )
         onSelectAllChange?.(true)
       } else {
         emitChange([], [])
         onSelectAllChange?.(false)
       }
     },
-    [options, emitChange, onSelectAllChange],
+    [enabledOptionsOf, emitChange, onSelectAllChange],
   )
 
   // 处理全选 Checkbox 切换（来自选项列表顶部）
   const handleSelectAllToggle = useCallback(() => {
     if (disabled || readonly) return
-    const enabledOptions = options.filter((opt) => !opt.disabled)
+    const enabledOptions = enabledOptionsOf()
     if (enabledOptions.length === 0) return
 
-    if (isSelectAll) {
+    if (derived.isSelectAll) {
       emitChange([], [])
       onSelectAllChange?.(false)
     } else {
-      const allValues = enabledOptions.map((opt) => opt.value)
-      emitChange(allValues, enabledOptions)
+      emitChange(
+        enabledOptions.map((opt) => opt.value),
+        enabledOptions,
+      )
       onSelectAllChange?.(true)
     }
-  }, [
-    disabled,
-    readonly,
-    options,
-    isSelectAll,
-    emitChange,
-    onSelectAllChange,
-  ])
+  }, [disabled, readonly, enabledOptionsOf, derived.isSelectAll, emitChange, onSelectAllChange])
 
   const handleTagClick = useCallback(
     (tag: CwSelectTagItem, event: MouseEvent) => {
@@ -588,30 +447,16 @@ export function CwSelect({
       const option = options.find((opt) => opt.value === tag.value)
       if (!option) return
       // 从选中值中移除
-      const nextValues = selectedValues.filter(
+      const nextValues = derived.selectedValues.filter(
         (currentValue) => currentValue !== tag.value,
       )
       emitChange(nextValues, selectedOptionsOf(nextValues))
-      // 更新全选状态（始终根据实际选中情况判断）
-      const enabledOptions = options.filter((opt) => !opt.disabled)
-      const isAllSelected =
-        enabledOptions.length > 0 &&
-        nextValues.length === enabledOptions.length &&
-        enabledOptions.every((opt) => nextValues.includes(opt.value))
-      onSelectAllChange?.(isAllSelected)
+      onSelectAllChange?.(allSelectedOf(nextValues))
       onTagClose?.(option, event)
     },
-    [
-      options,
-      selectedValues,
-      emitChange,
-      selectedOptionsOf,
-      onSelectAllChange,
-      onTagClose,
-    ],
+    [options, derived.selectedValues, emitChange, selectedOptionsOf, allSelectedOf, onSelectAllChange, onTagClose],
   )
 
-  // 多选标签的可视化折叠
   const tagsWrapperRef = useRef<HTMLDivElement | null>(null)
   const tagsContainerRef = useRef<HTMLDivElement | null>(null)
   const {
@@ -621,76 +466,27 @@ export function CwSelect({
   } = useBrowserFocusVisible()
 
   const collapseSelectAll = tagsProps.collapseSelectAll ?? true
-  const showCollapsedSelectAll = isSelectAll && collapseSelectAll
-  const maxRows = tagsProps.maxRows
+  const showCollapsedSelectAll = derived.isSelectAll && collapseSelectAll
 
   const selectedTags = useMemo(
     () =>
-      tagsForSelectTags.filter((tag) => selectedValues.includes(tag.value)),
-    [tagsForSelectTags, selectedValues],
+      options
+        .filter((opt) => derived.selectedValues.includes(opt.value))
+        .map((opt) => ({ label: opt.label, value: opt.value })),
+    [options, derived.selectedValues],
   )
 
-  const [visibleTags, setVisibleTags] = useState<CwSelectTagItem[]>(selectedTags)
-  const [showMoreTag, setShowMoreTag] = useState(false)
-  const [moreCount, setMoreCount] = useState(0)
+  const { visibleTags, showMoreTag, moreCount } = useSelectTagsCollapse({
+    selectedTags,
+    maxRows: tagsProps.maxRows,
+    showCollapsedSelectAll,
+    containerRef: tagsContainerRef,
+  })
 
-  useEffect(() => {
-    if (showCollapsedSelectAll) {
-      setVisibleTags([])
-      setShowMoreTag(false)
-      setMoreCount(0)
-      return
-    }
-    setVisibleTags(selectedTags)
-    setShowMoreTag(false)
-    setMoreCount(0)
-  }, [selectedTags, showCollapsedSelectAll])
-
-  useEffect(() => {
-    if (showCollapsedSelectAll) return
-    if (!maxRows || maxRows <= 0) return
-    if (visibleTags.length !== selectedTags.length) return
-
-    const container = tagsContainerRef.current
-    if (!container) return
-    const elements = Array.from(
-      container.querySelectorAll<HTMLElement>('[data-cw-select-tag]'),
-    )
-    const first = elements[0]
-    if (!first) return
-    const tagHeight = first.offsetHeight
-    if (!tagHeight) return
-
-    // 与 tagsContainer 的 gap-1（0.25rem）一致
-    const gap = 4
-    const lineHeight = tagHeight + gap
-    const computedStyle = getComputedStyle(container)
-    const paddingY =
-      (parseFloat(computedStyle.paddingTop) || 0) +
-      (parseFloat(computedStyle.paddingBottom) || 0)
-    const maxHeight = lineHeight * maxRows - gap + paddingY
-    if (container.offsetHeight <= maxHeight) return
-
-    const baseTop = first.offsetTop
-    let visibleCount = elements.filter(
-      (el) => el.offsetTop - baseTop < maxHeight - tagHeight / 2,
-    ).length
-    if (visibleCount === 0) visibleCount = 1
-    if (visibleCount < elements.length) {
-      visibleCount = Math.max(1, visibleCount - 1)
-    }
-    if (visibleCount >= selectedTags.length) return
-
-    setVisibleTags(selectedTags.slice(0, visibleCount))
-    setShowMoreTag(true)
-    setMoreCount(selectedTags.length - visibleCount)
-  }, [maxRows, showCollapsedSelectAll, visibleTags, selectedTags])
-
-  const displayMoreText = (
-    tagsProps.moreText ??
-    tagsTexts.more ??
-    '+{count}'
-  ).replace('{count}', moreCount.toString())
+  const displayMoreText = (tagsProps.moreText ?? tagsTexts.more ?? '+{count}').replace(
+    '{count}',
+    moreCount.toString(),
+  )
 
   const wrapperSize = tagsProps.size ?? size ?? 'medium'
   const wrapperSizeClass =
@@ -705,19 +501,17 @@ export function CwSelect({
       : wrapperSize === 'small'
         ? selectTagsBase.placeholderSizeSmall
         : selectTagsBase.placeholderSizeMedium
-  const effectiveTagSize =
-    tagsProps.tagSize ?? (wrapperSize === 'large' ? 'medium' : 'small')
-  const tagClosable =
-    (tagsProps.closable ?? true) && !disabled && !readonly
+  const effectiveTagSize = tagsProps.tagSize ?? (wrapperSize === 'large' ? 'medium' : 'small')
+  const tagClosable = (tagsProps.closable ?? true) && !disabled && !readonly
 
-  const handleTagsWrapperFocus = (event: FocusEvent<HTMLDivElement>) => {
+  const handleTagsWrapperFocus = (event: ReactFocusEvent<HTMLDivElement>) => {
     if (disabled) return
     setTriggerFocused(true)
     handleFocusVisibleFocus()
     onFocus?.(event.nativeEvent)
   }
 
-  const handleTagsWrapperBlur = (event: FocusEvent<HTMLDivElement>) => {
+  const handleTagsWrapperBlur = (event: ReactFocusEvent<HTMLDivElement>) => {
     setTriggerFocused(false)
     handleFocusVisibleBlur()
     onBlur?.(event.nativeEvent)
@@ -755,23 +549,15 @@ export function CwSelect({
     },
     onOpen: openPopup,
     onClose: closePopup,
-    onClear: () => {
-      const clearedValue: CwSelectValue[] | null = multiple ? [] : null
-      emitChange(clearedValue, multiple ? [] : null)
-      if (multiple && selectAll !== undefined && selectAll) {
-        onSelectAllChange?.(false)
-      } else if (multiple && selectAll === undefined) {
-        onSelectAllChange?.(false)
-      }
-    },
+    onClear: emitClear,
     componentId,
     onKeyboardInteract: () => setHasKeyboardInteracted(true),
   })
 
-  const renderSuffix = () => (
+  const suffixNode = (
     <div className={styles.suffix}>
       {/* 清除按钮 */}
-      {showClearButton ? (
+      {derived.showClearButton ? (
         <div
           className={styles.clearButton}
           aria-label={texts.clear}
@@ -800,164 +586,8 @@ export function CwSelect({
     </div>
   )
 
-  const triggerNode = (
-    <div
-      onClick={handleTriggerClick}
-      onMouseEnter={() => setTriggerHovered(true)}
-      onMouseLeave={() => setTriggerHovered(false)}
-      role="combobox"
-      aria-expanded={popupVisible}
-      aria-haspopup={true}
-      aria-disabled={disabled ? 'true' : 'false'}
-      aria-readonly={readonly ? 'true' : 'false'}
-      aria-controls={`${componentId}-listbox`}
-      aria-activedescendant={
-        popupVisible && selectedIndex >= 0
-          ? `${componentId}-option-${selectedIndex}`
-          : undefined
-      }
-    >
-      {multiple ? (
-        <div
-          className={[
-            'cw-select-tags w-full',
-            disabled
-              ? 'cursor-not-allowed'
-              : readonly
-                ? 'cursor-default'
-                : '',
-          ]
-            .filter(Boolean)
-            .join(' ')}
-        >
-          <div
-            ref={tagsWrapperRef}
-            className={[
-              selectTagsBase.tagsWrapper,
-              wrapperSizeClass,
-              disabled
-                ? selectTagsBase.tagsWrapperDisabled
-                : readonly
-                  ? selectTagsBase.tagsWrapperReadonly
-                  : selectTagsBase.tagsWrapperNormal,
-              isFocusVisible && !disabled ? selectTagsBase.tagsWrapperFocus : '',
-            ]
-              .filter(Boolean)
-              .join(' ')}
-            tabIndex={disabled ? undefined : 0}
-            role="button"
-            aria-disabled={disabled ? 'true' : 'false'}
-            onFocus={handleTagsWrapperFocus}
-            onBlur={handleTagsWrapperBlur}
-          >
-            <div ref={tagsContainerRef} className={selectTagsBase.tagsContainer}>
-              {showCollapsedSelectAll ? (
-                <CwTag
-                  content={tagsProps.selectAllText ?? tagsTexts.selectAll}
-                  closable={tagClosable}
-                  disabled={disabled}
-                  readonly={readonly}
-                  type={tagsProps.tagType ?? 'default'}
-                  size={effectiveTagSize}
-                  className={selectTagsBase.tagItem}
-                  onClose={() => handleSelectAllChange(false)}
-                />
-              ) : visibleTags.length > 0 ? (
-                <>
-                  {visibleTags.map((tag) => (
-                    <CwTag
-                      key={tag.value}
-                      data-cw-select-tag="true"
-                      content={tag.label}
-                      closable={tagClosable}
-                      disabled={disabled}
-                      readonly={readonly}
-                      type={tagsProps.tagType ?? 'default'}
-                      size={effectiveTagSize}
-                      className={[
-                        selectTagsBase.tagItem,
-                        'tag-item',
-                      ]
-                        .filter(Boolean)
-                        .join(' ')}
-                      onClose={(event) => handleTagClose(tag, event)}
-                      onClick={(event) => handleTagClick(tag, event)}
-                    />
-                  ))}
-                  {showMoreTag ? (
-                    <CwTag
-                      content={displayMoreText}
-                      closable={false}
-                      disabled={disabled}
-                      readonly={readonly}
-                      type={tagsProps.tagType ?? 'default'}
-                      size={effectiveTagSize}
-                      className={[
-                        selectTagsBase.tagItem,
-                        selectTagsBase.moreTag,
-                      ]
-                        .filter(Boolean)
-                        .join(' ')}
-                      onClick={(event: MouseEvent) =>
-                        onMoreClick?.(event)
-                      }
-                    />
-                  ) : null}
-                </>
-              ) : (
-                <div
-                  className={[
-                    selectTagsBase.placeholder,
-                    placeholderSizeClass,
-                    disabled ? selectTagsBase.placeholderDisabled : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                >
-                  {placeholder ?? texts.placeholder}
-                </div>
-              )}
-            </div>
-            {renderSuffix()}
-          </div>
-        </div>
-      ) : (
-        <CwInput
-          value={displayValue}
-          placeholder={placeholder ?? texts.placeholder}
-          disabled={disabled}
-          readonly={true}
-          clearable={false}
-          size={size}
-          appearance={inputAppearance}
-          align={align}
-          texts={texts.inputTexts}
-          className={CW_TEXT_OPTICAL_CENTER_INPUT_CLASS}
-          iconSlot={iconSlot}
-          suffixSlot={renderSuffix()}
-          displaySlot={
-            renderValue
-              ? selectedOption
-                ? renderValue({ option: selectedOption, label: displayValue })
-                : (
-                    <span className="text-[var(--text-color-placeholder)]">
-                      {placeholder ?? texts.placeholder}
-                    </span>
-                  )
-              : undefined
-          }
-          onFocus={(event) => {
-            setTriggerFocused(true)
-            onFocus?.(event)
-          }}
-          onBlur={(event) => {
-            setTriggerFocused(false)
-            onBlur?.(event)
-          }}
-        />
-      )}
-    </div>
-  )
+  const tagsWrapperRefTyped = tagsWrapperRef as Ref<HTMLDivElement>
+  const tagsContainerRefTyped = tagsContainerRef as Ref<HTMLDivElement>
 
   return (
     <div
@@ -985,84 +615,86 @@ export function CwSelect({
         onVisibleChange={handlePopupVisibleChange}
         onTriggerResize={handleTriggerResize}
         onMaxHeightChange={handleMaxHeightChange}
-        triggerSlot={triggerNode}
+        triggerSlot={
+          <CwSelectTrigger
+            state={{
+              multiple,
+              disabled,
+              readonly,
+              placeholder,
+              size,
+              align,
+              inputAppearance,
+              componentId,
+              popupVisible,
+              selectedIndex,
+              displayValue: derived.displayValue,
+              selectedOption: derived.selectedOption,
+              renderValue,
+              iconSlot,
+              suffix: suffixNode,
+              texts,
+              styles,
+              tagsProps,
+              tagsTexts,
+              isFocusVisible,
+              showCollapsedSelectAll,
+              visibleTags,
+              showMoreTag,
+              displayMoreText,
+              wrapperSizeClass,
+              placeholderSizeClass,
+              effectiveTagSize,
+              tagClosable,
+              tagsWrapperRef: tagsWrapperRefTyped,
+              tagsContainerRef: tagsContainerRefTyped,
+            }}
+            actions={{
+              onTriggerClick: handleTriggerClick,
+              onTriggerHoverChange: setTriggerHovered,
+              onTagsWrapperFocus: handleTagsWrapperFocus,
+              onTagsWrapperBlur: handleTagsWrapperBlur,
+              onSelectAllClose: () => handleSelectAllChange(false),
+              onTagClose: handleTagClose,
+              onTagClick: handleTagClick,
+              onMoreClick: (event) => onMoreClick?.(event),
+              onInputFocus: (event: FocusEvent) => {
+                setTriggerFocused(true)
+                onFocus?.(event)
+              },
+              onInputBlur: (event: FocusEvent) => {
+                setTriggerFocused(false)
+                onBlur?.(event)
+              },
+            }}
+          />
+        }
       >
-        <div className={styles.dropdown} style={{ width: triggerWidth }}>
-          {/* 选项列表 */}
-          <CwDiv
-            id={`${componentId}-listbox`}
-            role="listbox"
-            className={styles.list}
-            contentClass={styles.listContent}
-            style={listInlineStyle}
-          >
-            {options.length > 0 ? (
-              <>
-                {/* 多选模式：全选 Checkbox */}
-                {multiple ? (
-                  <div
-                    className={[
-                      styles.option,
-                      selectAllOptionSizeClass,
-                      styles.selectAllOption || '',
-                      styles.optionNormal,
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
-                    role="option"
-                    onClick={(event) => {
-                      event.stopPropagation()
-                      handleSelectAllToggle()
-                    }}
-                  >
-                    <CwCheckbox
-                      value={selectAllCheckboxValue}
-                      disabled={disabled}
-                      readonly={readonly}
-                      size={size}
-                      appearance="block"
-                    >
-                      全选
-                    </CwCheckbox>
-                  </div>
-                ) : null}
-                {options.map((option, index) => (
-                  <div
-                    key={option.value}
-                    id={`${componentId}-option-${index}`}
-                    role="option"
-                    className={optionClassList(option, index)}
-                    aria-selected={isOptionSelected(option) ? 'true' : 'false'}
-                    aria-disabled={option.disabled ? 'true' : 'false'}
-                    onClick={() => handleOptionClick(option)}
-                  >
-                    {/* 自定义选项内容（富文本 / 多行等），未提供时回退为纯文本 */}
-                    {renderOption ? (
-                      <div className="block w-full min-w-0">
-                        {renderOption({
-                          option,
-                          index,
-                          selected: isOptionSelected(option),
-                          disabled: !!option.disabled,
-                        })}
-                      </div>
-                    ) : (
-                      <span className={TRUNCATE_TEXT_CLASS}>{option.label}</span>
-                    )}
-                  </div>
-                ))}
-              </>
-            ) : (
-              <div
-                className={[styles.empty, emptySizeClass]
-                  .filter(Boolean)
-                  .join(' ')}
-              >
-                {texts.empty}
-              </div>
-            )}
-          </CwDiv>
-        </div>
+        <CwSelectDropdown
+          state={{
+            options,
+            multiple,
+            disabled,
+            readonly,
+            size,
+            componentId,
+            selectAllCheckboxValue: derived.selectAllCheckboxValue,
+            selectAllOptionSizeClass,
+            emptySizeClass,
+            styles,
+            width: triggerWidth,
+            listInlineStyle,
+            emptyText: texts.empty,
+            selectAllLabel: tagsTexts.selectAll,
+            renderOption,
+            isOptionSelected: derived.isOptionSelected,
+            optionClassList: derived.optionClassList,
+          }}
+          actions={{
+            onSelectAllToggle: handleSelectAllToggle,
+            onOptionClick: handleOptionClick,
+          }}
+        />
       </CwPopup>
     </div>
   )

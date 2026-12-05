@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import type {
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
@@ -7,108 +7,43 @@ import type {
 import type { ChatMessage } from '@zengchaowu/shared/types/im-chat'
 import { formatChatMessageLlmContextLabel } from '@zengchaowu/shared/functions/im/imLlmContextLabel'
 import { chatMessageHidesFooterTime } from '@zengchaowu/shared/functions/im/imChatMessageFooterMeta'
-import CwAvatar from '../CwAvatar/CwAvatar'
-import { CW_CHAT_AVATAR_PROPS } from '@zengchaowu/ui-shared/components/CwAvatar/cwAvatarPresets'
+import { resolveChatMessageOutboundFlags } from '@zengchaowu/shared/functions/im/imChatMessageOutboundFlags'
 import CwChatMessageCellBubbles from './CwChatMessageCellBubbles'
 import CwChatMessageCellAssistantActions from './CwChatMessageCellAssistantActions'
-import CwChatMessageOwnEdit from './CwChatMessageOwnEdit'
-import CwChatMessageQuote from '../CwChatMessageQuote/CwChatMessageQuote'
+import CwChatMessageCellOwn from './CwChatMessageCellOwn'
+import CwChatMessageCellPeer from './CwChatMessageCellPeer'
 import CwIcon from '../CwIcon/CwIcon'
-import CwLoading from '../CwLoading/CwLoading'
-import CwTooltip from '../CwTooltip/CwTooltip'
+import {
+  ASSISTANT_ACTIONS_BOTTOM_HOVER_PX,
+  withKeyAction,
+} from './chatMessageCellOwnChrome'
 import type { CwChatMessageCellProps, CwChatMessageMarkdownCodeBlockCopyPayload, CwChatMessageMarkdownCodeBlockPreviewPayload, CwChatMessageMarkdownImageContextMenuPayload } from './types'
 import type { CwChatAttachmentPreviewOpenPayload } from '@zengchaowu/ui-shared/components/CwChatMessageCell/types'
 import { messageCellBase } from './styles'
 import { defaultCwChatMessageCellTexts } from '@zengchaowu/ui-shared/components/CwChatMessageCell/texts'
 import {
   CHAT_BUBBLE_MAX_WIDTH_CLASS,
-  CHAT_CARD_BUBBLE_BODY_INNER_CLASS,
-  CHAT_CARD_BUBBLE_WRAPPER_CLASS,
-  chatCardBubbleWrapperMaxWidthStyle,
 } from '@zengchaowu/ui-shared/components/CwChatMessageCell/chatMessageBubbleLayout'
 import {
   chatMessageFooterMetaTextClass,
-  chatMessageMetaTextClass,
 } from '@zengchaowu/ui-shared/components/CwChatMessageCell/chatMessageTypography'
-import {
-  CW_WORKSPACE_CHAT_RADIUS,
-  CW_WORKSPACE_OWN_OUTLINED_BUBBLE,
-} from './chatWorkspaceSurface'
-import {
-  hasNonCollapsedTextSelection,
-  isWorkspaceOwnMessageEditable,
-} from '@zengchaowu/ui-shared/components/CwChatMessageCell/ownMessageEdit'
+import { hasNonCollapsedTextSelection, isWorkspaceOwnMessageEditable } from '@zengchaowu/ui-shared/components/CwChatMessageCell/ownMessageEdit'
 import { useCommonChatCellText } from '../../i18n/domains/commonChatCell'
+import { useOwnOutboundSendingIndicator } from './useOwnOutboundSendingIndicator'
 
-const peerSenderNameClass = `${chatMessageMetaTextClass} leading-none text-[var(--text-color-placeholder)]`
 const inlineAttachmentCountClass = `${chatMessageFooterMetaTextClass} leading-none`
 
-/** 与 workspace composer 发送/停止图标同尺寸 */
-const OWN_MESSAGE_STOP_ICON_SIZE = 1.5
-const OWN_MESSAGE_RETRY_ICON_SIZE = 1.125
-
-const ownQuoteBubbleWrapperMaxWidthStyle = chatCardBubbleWrapperMaxWidthStyle()
-
-const workspaceOwnChromeClass = [
-  'flex w-full min-w-0 items-stretch overflow-hidden',
-  CW_WORKSPACE_CHAT_RADIUS,
-  CW_WORKSPACE_OWN_OUTLINED_BUBBLE,
-].join(' ')
-
-const workspaceOwnChromeBodyClass =
-  'min-w-0 flex-1 overflow-hidden py-2.5 pl-2.5'
-
-const workspaceOwnActionRailClass =
-  'flex w-9 shrink-0 justify-center self-stretch pr-2.5'
-
-/** 进行中：悬停显停止（触屏无 hover 时常显）；落在右侧操作轨内，纵向居中 */
-const ownBubbleStopActionClass = [
-  'outline-none',
-  'opacity-0 transition-opacity duration-150 ease-out',
-  'group-hover/own-bubble:opacity-100 focus-visible:opacity-100',
-  '[@media(hover:none)]:opacity-100',
-  'focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]',
-  'cw-chat-message-composer-workspace__stop inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-[var(--error-color-6)] transition-[color,opacity,transform] duration-200 ease-out hover:text-[var(--error-color-6)] hover:opacity-80 active:scale-95 active:text-[var(--error-color-6)] disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-45 aria-disabled:cursor-not-allowed aria-disabled:pointer-events-none aria-disabled:opacity-45',
-].join(' ')
-
-/** 重试：贴气泡右下（与正文底边对齐）；非进行中常显 */
-const ownBubbleRetryActionClass = [
-  'inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0',
-  'text-[var(--text-color-secondary)] outline-none transition-colors',
-  'hover:text-[var(--text-color-primary)]',
-  'focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]',
-].join(' ')
-
-/** 失败 / 可重试：错误色强调 */
-const ownBubbleRetryUrgentClass =
-  'text-[var(--error-color-6)] hover:text-[var(--error-color-hover)]'
-
 /**
- * 与「从这里继续」同一颗 28px 按钮。
- * 失败图标若只有字形宽，右缘虽和继续按钮对齐，字形中心会更贴气泡。
+ * 聊天消息单元格（React 版）。
+ *
+ * 父级只做「分支判定 + 状态聚合 + 回调编排」，三个分支各自成组件：
+ * - `CwChatMessageCellPeer`：多人会话的对端消息（头像列 + 发送者名 + 气泡栈）；
+ * - `CwChatMessageCellOwn`：己方消息（气泡 + 发送态 + 编辑态 + workspace 操作轨）；
+ * - 单聊对端：直接渲染气泡 + 用量行 + 助手操作栏 + 时间行。
+ *
+ * 出站发送态（延迟菊花 / 可重试 / 只读失败）的判定下沉到 `@zengchaowu/shared` 的
+ * `resolveChatMessageOutboundFlags`，延迟菊花由 `useOwnOutboundSendingIndicator` 负责。
  */
-const ownOutboundStatusIconButtonClass = [
-  'inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0',
-  'text-[var(--error-color-6)] outline-none',
-  'hover:text-[var(--error-color-hover)]',
-  'focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-0',
-].join(' ')
-
-/** 图/视/文件出站 + 内联附件上传：排队、上传、落库阶段均算未完成（勿监听 phase 变化重置菊花） */
-function isMediaOutboundInFlight(m: ChatMessage): boolean {
-  if (m.mediaUploadPhase) return true
-  const st = m.mediaUploadStatus
-  return st === 'uploading' || st === 'uploaded'
-}
-
-/** 正文内联图 / 工具栏附件条：`extra_data.inline_uploading`，上传完成前常亮菊花（不走 delay） */
-function isInlineRichContentUploading(m: ChatMessage): boolean {
-  return m.inlineUploading === true
-}
-
-/** 距消息底边的 hover 热区：操作栏本身 + 正文最底部一小段 */
-const ASSISTANT_ACTIONS_BOTTOM_HOVER_PX = 80
-
 export function CwChatMessageCell({
   message,
   peerAvatarFallbackSrc,
@@ -321,104 +256,23 @@ export function CwChatMessageCell({
 
   const showMeta = hasTime || (message.inlineAttachmentCount ?? 0) > 0
 
-  const isOwnOutboundSending =
-    !!message.isOwn && message.status === 'sending'
+  const outboundFlags = resolveChatMessageOutboundFlags(message)
 
-  const isOwnMediaOutboundInFlight =
-    isOwnOutboundSending && isMediaOutboundInFlight(message)
-
-  const isOwnInlineRichUploading =
-    isOwnOutboundSending && isInlineRichContentUploading(message)
-
-  const [showDelayedSendingSpinner, setShowDelayedSendingSpinner] =
-    useState(false)
-  const sendingIndicatorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
+  const showSideSendingSpinner = useOwnOutboundSendingIndicator(
+    message,
+    outboundFlags.sending,
+    outboundSendingIndicatorDelayMs,
   )
-
-  function clearSendingIndicatorTimer() {
-    if (sendingIndicatorTimerRef.current != null) {
-      clearTimeout(sendingIndicatorTimerRef.current)
-      sendingIndicatorTimerRef.current = null
-    }
-  }
-
-  useEffect(() => {
-    if (!isOwnOutboundSending) {
-      clearSendingIndicatorTimer()
-      setShowDelayedSendingSpinner(false)
-      return
-    }
-    // 媒体 / 正文内联上传：发送完成前始终展示，不因 phase/进度刷新而重置
-    if (
-      isMediaOutboundInFlight(message) ||
-      isInlineRichContentUploading(message)
-    ) {
-      clearSendingIndicatorTimer()
-      setShowDelayedSendingSpinner(true)
-      return
-    }
-    if (showDelayedSendingSpinner) return
-    clearSendingIndicatorTimer()
-    const delay = Math.max(0, outboundSendingIndicatorDelayMs)
-    sendingIndicatorTimerRef.current = setTimeout(() => {
-      sendingIndicatorTimerRef.current = null
-      setShowDelayedSendingSpinner(true)
-    }, delay)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    message.id,
-    message.clientMessageId,
-    message.isOwn,
-    message.status,
-    message.inlineUploading,
-  ])
-
-  useEffect(() => {
-    return () => {
-      clearSendingIndicatorTimer()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  /** 己方出站 sending：媒体与正文内联上传常亮；纯文本走 delay */
-  const showSideSendingSpinner =
-    isOwnOutboundSending &&
-    (isOwnMediaOutboundInFlight ||
-      isOwnInlineRichUploading ||
-      showDelayedSendingSpinner)
-
-  /** 己方出站发送失败（有 clientMessageId 时可重发） */
-  const ownOutboundSendFailed =
-    !!message.isOwn &&
-    !message.agentProxyRetryable &&
-    !!String(message.clientMessageId ?? '').trim() &&
-    (message.status === 'failed' || message.mediaUploadStatus === 'failed')
-
-  /** 失败 / 可重试：重试图标常显并用错误色 */
-  const workspaceOwnRetryUrgent =
-    !!message.agentProxyRetryable || ownOutboundSendFailed
-
-  const workspaceOwnRetryAriaLabel = ownOutboundSendFailed
-    ? texts.retryOutboundLabel
-    : texts.retryAgentProxyLabel
-
-  /** 己方出站失败但无 clientMessageId，仅展示不可重发 */
-  const ownOutboundFailedReadonly =
-    !!message.isOwn &&
-    !message.agentProxyRetryable &&
-    !String(message.clientMessageId ?? '').trim() &&
-    (message.status === 'failed' || message.mediaUploadStatus === 'failed')
 
   /** 仅在有可见状态（失败图标 / 重试图标 / 延迟后的 sending 菊花）时占位，避免 delay 期间空槽 + gap 挤窄气泡 */
   const showOwnOutboundStatus = (() => {
     if (!message.isOwn) return false
     // workspace：重试进气泡右侧轨；左侧只保留发送中菊花 / 只读失败提示
     if (isWorkspaceLayout) {
-      if (ownOutboundFailedReadonly) return true
+      if (outboundFlags.failedReadonly) return true
       return showSideSendingSpinner
     }
-    if (ownOutboundSendFailed || ownOutboundFailedReadonly) return true
+    if (outboundFlags.retryableSendFailed || outboundFlags.failedReadonly) return true
     if (message.agentProxyRetryable) return true
     return showSideSendingSpinner
   })()
@@ -428,27 +282,22 @@ export function CwChatMessageCell({
    * 它绝对定位在气泡左侧，会盖住红色失败感叹号（同为 retry-line 时更像图标被换掉）。
    */
   const suppressOwnSideAction =
-    ownOutboundSendFailed ||
-    ownOutboundFailedReadonly ||
+    outboundFlags.retryableSendFailed ||
+    outboundFlags.failedReadonly ||
     !!message.agentProxyRetryable ||
     showSideSendingSpinner
 
   /** 状态区域 aria-role；可重试时为 button，其余为 status */
   const statusRole =
-    message.agentProxyRetryable || ownOutboundSendFailed ? undefined : 'status'
+    message.agentProxyRetryable || outboundFlags.retryableSendFailed ? undefined : 'status'
 
   const ownOutboundAriaLabel = (() => {
     if (!message.isOwn) return undefined
-    if (ownOutboundSendFailed) return texts.retryOutboundLabel
+    if (outboundFlags.retryableSendFailed) return texts.retryOutboundLabel
     if (message.agentProxyRetryable) return texts.retryAgentProxyLabel
     if (showSideSendingSpinner) return texts.sendingLabel
     return undefined
   })()
-
-  function onOwnQuoteNavigate() {
-    const id = message.replyToMessageId
-    if (id) onQuoteNavigate?.(String(id))
-  }
 
   function emitClick() {
     onClick?.(message)
@@ -466,7 +315,7 @@ export function CwChatMessageCell({
 
   function onWorkspaceOwnRetry() {
     if (canStopOwnMessage || interactionsDisabled) return
-    if (ownOutboundSendFailed) {
+    if (outboundFlags.retryableSendFailed) {
       onRetryOutbound?.(message)
       return
     }
@@ -524,12 +373,7 @@ export function CwChatMessageCell({
   function handleKeyAction(
     action: () => void,
   ): (event: ReactKeyboardEvent<HTMLElement>) => void {
-    return (event) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return
-      event.preventDefault()
-      event.stopPropagation()
-      action()
-    }
+    return withKeyAction<ReactKeyboardEvent<HTMLElement>>(action)
   }
 
   const bubblesHandlers = {
@@ -656,421 +500,76 @@ export function CwChatMessageCell({
       }}
     >
       {showPeerHeader ? (
-        <div className="flex w-full max-w-full flex-row items-start gap-2">
-          {!hidePeerAvatarColumn ? (
-            <div
-              role={peerAvatarOpensProfile ? 'button' : undefined}
-              tabIndex={peerAvatarOpensProfile ? 0 : undefined}
-              data-cw-peer-avatar=""
-              className={[
-                'mt-0.5 shrink-0 rounded-[var(--radius-default)] border-0 bg-transparent p-0 outline-none',
-                peerAvatarOpensProfile
-                  ? 'cursor-pointer focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-0'
-                  : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              aria-label={
-                peerAvatarOpensProfile ? peerSenderProfileAriaLabel : undefined
-              }
-              onClick={(event) => {
-                event.stopPropagation()
-                if (peerAvatarOpensProfile) onPeerSenderHeaderClick()
-              }}
-              onKeyDown={(event) => {
-                if (event.key !== 'Enter' && event.key !== ' ') return
-                event.preventDefault()
-                event.stopPropagation()
-                if (peerAvatarOpensProfile) onPeerSenderHeaderClick()
-              }}
-            >
-              <CwAvatar
-                src={message.sender.avatar}
-                {...CW_CHAT_AVATAR_PROPS}
-                fallbackSrc={peerAvatarFallbackSrc}
-                text={message.sender.name}
-                size={2.25}
-              />
-            </div>
-          ) : null}
-          <div
-            className={[
-              'flex min-w-0 max-w-full flex-col gap-1 overflow-hidden',
-              hidePeerAvatarColumn ? 'w-full min-w-0' : 'min-w-0 flex-1',
-            ].join(' ')}
-          >
-            {peerSenderNameClickable ? (
-              <button
-                type="button"
-                data-cw-peer-avatar=""
-                className={[
-                  'inline-flex max-w-full items-center gap-0.5 truncate border-0 bg-transparent p-0 text-left outline-none hover:text-[var(--text-color-primary)] focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-0',
-                  peerSenderNameClass,
-                ].join(' ')}
-                aria-expanded={
-                  peerSenderHeaderCollapseMode ? !collapsed : undefined
-                }
-                aria-label={peerSenderNameAriaLabel}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  onPeerSenderHeaderClick()
-                }}
-              >
-                <span className="truncate">{message.sender.name}</span>
-                {peerSenderHeaderCollapseMode ? (
-                  <CwIcon
-                    name={
-                      collapsed
-                        ? 'common--dir--arrow-right-line'
-                        : 'common--dir--arrow-down-line'
-                    }
-                    prefix="icon"
-                    size={0.875}
-                    className="inline-flex shrink-0 text-[var(--text-color-placeholder)]"
-                  />
-                ) : null}
-              </button>
-            ) : (
-              <span className={['max-w-full truncate text-left', peerSenderNameClass].join(' ')}>
-                {message.sender.name}
-              </span>
-            )}
-            {!collapsed ? (
-              <>
-                <CwChatMessageCellBubbles
-                  {...bubblesCommonProps}
-                  onClick={emitClick}
-                />
-                {llmContextMetaLabel ? (
-                  <div className={llmContextRowClasses}>{llmContextMetaLabel}</div>
-                ) : null}
-                {assistantActionsNode}
-                {showMeta ? metaNode(metaPeerClasses) : null}
-              </>
-            ) : null}
-          </div>
-        </div>
+        <CwChatMessageCellPeer
+          state={{
+            message,
+            peerAvatarFallbackSrc,
+            collapsed,
+            hidePeerAvatarColumn,
+            peerSenderHeaderCollapseMode,
+            peerSenderNameClickable,
+            peerAvatarOpensProfile,
+            peerSenderProfileAriaLabel,
+            peerSenderNameAriaLabel,
+            llmContextMetaLabel,
+            llmContextRowClasses,
+            metaPeerClasses,
+            bubblesCommonProps,
+            metaNode: showMeta ? metaNode(metaPeerClasses) : null,
+            assistantActionsNode,
+          }}
+          actions={{
+            onSenderHeaderClick: onPeerSenderHeaderClick,
+            onBubblesClick: emitClick,
+          }}
+        />
       ) : message.isOwn ? (
-        <div
-          className={[
-            'flex w-full max-w-full flex-col gap-1',
-            isWorkspaceLayout ? 'items-stretch' : 'items-end',
-          ].join(' ')}
-        >
-          {/* 发送态/失败态/重试态在气泡左侧（文档流），与微信一致 */}
-          <div
-            className={[
-              'flex w-full max-w-full min-w-0',
-              isWorkspaceLayout ? 'justify-start' : 'justify-end',
-            ].join(' ')}
-          >
-            <div
-              className={[
-                ownBubbleColumnClass,
-                'flex min-w-0 max-w-full flex-col gap-1',
-                isWorkspaceLayout ? 'items-stretch' : 'items-end',
-              ].join(' ')}
-            >
-              {message.contextAttachments?.length ? (
-                <div className="flex max-w-full flex-wrap items-center justify-end gap-1">
-                  {message.contextAttachments.map((ctxIcon, ctxIndex) => (
-                    <button
-                      key={`ctx-${ctxIndex}`}
-                      type="button"
-                      className="h-6 w-6 shrink-0 cursor-zoom-in overflow-hidden rounded border border-[var(--border-color)] bg-[var(--bg-color-container)] p-0.5"
-                      title={ctxIcon.name || ''}
-                      aria-label={ctxIcon.name || ''}
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        const attachments = message.contextAttachments ?? []
-                        if (!attachments.length) return
-                        onAttachmentPreviewOpen?.({
-                          items: attachments.map((item, index) => ({
-                            key: item.url || `ctx-${index}`,
-                            src: item.url,
-                            alt: item.name || '',
-                          })),
-                          initialIndex: ctxIndex,
-                          chatMessageId: String(message.id),
-                        })
-                      }}
-                    >
-                      <img
-                        src={ctxIcon.url}
-                        alt={ctxIcon.name || ''}
-                        className="h-full w-full object-contain"
-                      />
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-              {message.quotePreview ? (
-                <div
-                  className={[
-                    CHAT_CARD_BUBBLE_WRAPPER_CLASS,
-                    isWorkspaceLayout ? 'justify-start' : 'ml-auto justify-end',
-                  ].join(' ')}
-                  style={ownQuoteBubbleWrapperMaxWidthStyle}
-                >
-                  <CwChatMessageQuote
-                    preview={message.quotePreview}
-                    navigable={
-                      !!message.replyToMessageId && !message.quotePreview.missing
-                    }
-                    className={CHAT_CARD_BUBBLE_BODY_INNER_CLASS}
-                    onNavigate={onOwnQuoteNavigate}
-                  />
-                </div>
-              ) : null}
-              <div className={ownOutboundRowClass}>
-                {showOwnOutboundStatus ? (
-                  <div
-                    className={[
-                      messageCellBase.ownOutboundStatusSlot,
-                      message.status === 'failed' ||
-                      message.agentProxyRetryable ||
-                      ownOutboundSendFailed ||
-                      ownOutboundFailedReadonly
-                        ? 'pointer-events-auto'
-                        : 'pointer-events-none',
-                    ].join(' ')}
-                    role={statusRole}
-                    aria-label={ownOutboundAriaLabel}
-                  >
-                    {showSideSendingSpinner ? (
-                      <div className="inline-flex h-7 w-7 shrink-0 items-center justify-center">
-                        <CwLoading type="spinner" size="small" />
-                      </div>
-                    ) : message.agentProxyRetryable ? (
-                      <CwTooltip
-                        content={
-                          message.agentProxyError || texts.agentProxyFailedHint
-                        }
-                        placement="left"
-                        showDelay={500}
-                        appearance="inline"
-                        className="inline-flex w-auto max-w-none shrink-0 items-center justify-center"
-                        triggerSlot={
-                          <div
-                            role="button"
-                            tabIndex={0}
-                            className={ownOutboundStatusIconButtonClass}
-                            aria-label={texts.retryAgentProxyLabel}
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              onRetryAgentProxy?.(message)
-                            }}
-                            onKeyDown={handleKeyAction(() =>
-                              onRetryAgentProxy?.(message),
-                            )}
-                          >
-                            <CwIcon
-                              name="chat--msg--retry-line"
-                              prefix="icon"
-                              size={1.125}
-                              className="inline-flex items-center justify-center"
-                            />
-                          </div>
-                        }
-                      />
-                    ) : ownOutboundSendFailed ? (
-                      <CwTooltip
-                        content={
-                          message.outboundError || texts.outboundFailedHint
-                        }
-                        placement="left"
-                        showDelay={500}
-                        appearance="inline"
-                        className="inline-flex w-auto max-w-none shrink-0 items-center justify-center"
-                        triggerSlot={
-                          <div
-                            role="button"
-                            tabIndex={0}
-                            className={ownOutboundStatusIconButtonClass}
-                            aria-label={texts.retryOutboundLabel}
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              onRetryOutbound?.(message)
-                            }}
-                            onKeyDown={handleKeyAction(() =>
-                              onRetryOutbound?.(message),
-                            )}
-                          >
-                            <CwIcon
-                              name="common--status--info-filled"
-                              prefix="icon"
-                              size={1.125}
-                              className="inline-flex items-center justify-center"
-                            />
-                          </div>
-                        }
-                      />
-                    ) : ownOutboundFailedReadonly ? (
-                      <CwTooltip
-                        content={message.outboundError || texts.sendFailedLabel}
-                        placement="left"
-                        showDelay={500}
-                        appearance="inline"
-                        className="inline-flex w-auto max-w-none shrink-0 items-center justify-center"
-                        triggerSlot={
-                          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center text-[var(--error-color-6)]">
-                            <CwIcon
-                              name="common--status--info-filled"
-                              prefix="icon"
-                              size={1.125}
-                              className="inline-flex items-center justify-center"
-                              texts={{ label: texts.sendFailedLabel }}
-                            />
-                          </span>
-                        }
-                      />
-                    ) : null}
-                  </div>
-                ) : null}
-                <div
-                  className={[
-                    'relative min-w-0',
-                    !!message.isOwn &&
-                      !ownMessageEditing &&
-                      isWorkspaceLayout &&
-                      'group/own-bubble',
-                    isWorkspaceLayout ? 'flex-1' : 'w-fit max-w-full shrink-0',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                >
-                  {ownMessageEditing ? (
-                    <CwChatMessageOwnEdit
-                      initialHtml={message.content ?? ''}
-                      mentionItems={mentionItems}
-                      mentionAvatarFallbackSrc={ownEditMentionAvatarFallbackSrc}
-                      onSubmit={handleOwnMessageEditSubmit}
-                      onCancel={handleOwnMessageEditCancel}
-                    />
-                  ) : isWorkspaceLayout ? (
-                    <div className={workspaceOwnChromeClass}>
-                      <div className={workspaceOwnChromeBodyClass}>
-                        {message.contextAttachments?.length ? (
-                          <div className="mb-1.5 flex flex-wrap items-center gap-1">
-                            {message.contextAttachments.map((ctxIcon, ctxIndex) => (
-                              <img
-                                key={`ctx-${ctxIndex}`}
-                                src={ctxIcon.url}
-                                alt={ctxIcon.name || ''}
-                                title={ctxIcon.name || ''}
-                                className="h-6 w-6 shrink-0 rounded border border-[var(--border-color)] bg-[var(--bg-color-container)] object-contain p-0.5"
-                              />
-                            ))}
-                          </div>
-                        ) : null}
-                        <CwChatMessageCellBubbles
-                          {...bubblesCommonProps}
-                          hugStackWidth={ownHugStackWidth}
-                          hideQuotePreview={!!message.quotePreview}
-                          embedInOwnChrome
-                          onClick={onOwnBubblesClick}
-                        />
-                      </div>
-                      <div
-                        className={[
-                          workspaceOwnActionRailClass,
-                          canStopOwnMessage
-                            ? 'items-center'
-                            : 'items-end pb-2.5',
-                        ].join(' ')}
-                      >
-                        {canStopOwnMessage ? (
-                          <button
-                            type="button"
-                            className={ownBubbleStopActionClass}
-                            aria-label={texts.stopOwnMessageReplyLabel}
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              onOwnMessageStop()
-                            }}
-                          >
-                            <CwIcon
-                              name="common--status--stop-filled"
-                              prefix="icon"
-                              size={OWN_MESSAGE_STOP_ICON_SIZE}
-                            />
-                          </button>
-                        ) : workspaceOwnRetryUrgent ? (
-                          <div
-                            role="button"
-                            tabIndex={0}
-                            className={[
-                              ownBubbleRetryActionClass,
-                              ownBubbleRetryUrgentClass,
-                            ].join(' ')}
-                            aria-label={workspaceOwnRetryAriaLabel}
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              onWorkspaceOwnRetry()
-                            }}
-                            onKeyDown={handleKeyAction(onWorkspaceOwnRetry)}
-                          >
-                            <CwIcon
-                              name="chat--msg--retry-line"
-                              prefix="icon"
-                              size={OWN_MESSAGE_RETRY_ICON_SIZE}
-                            />
-                          </div>
-                        ) : ownSideActionSlot ? (
-                          ownSideActionSlot({ message })
-                        ) : (
-                          <div
-                            role="button"
-                            tabIndex={0}
-                            className={ownBubbleRetryActionClass}
-                            aria-label={workspaceOwnRetryAriaLabel}
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              onWorkspaceOwnRetry()
-                            }}
-                            onKeyDown={handleKeyAction(onWorkspaceOwnRetry)}
-                          >
-                            <CwIcon
-                              name="chat--msg--retry-line"
-                              prefix="icon"
-                              size={OWN_MESSAGE_RETRY_ICON_SIZE}
-                            />
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ) : (
-                    <CwChatMessageCellBubbles
-                      {...bubblesCommonProps}
-                      hugStackWidth={ownHugStackWidth}
-                      hideQuotePreview={!!message.quotePreview}
-                      ownSideActionSlot={
-                        ownSideActionSlot && !suppressOwnSideAction
-                          ? ownSideActionSlot
-                          : undefined
-                      }
-                      onClick={onOwnBubblesClick}
-                    />
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-          <div
-            className={[
-              'flex w-full min-w-0 flex-col gap-1',
-              isWorkspaceLayout ? 'items-start' : 'items-end',
-            ].join(' ')}
-          >
-            {showMeta ? metaNode(metaOwnClasses) : null}
-          </div>
-        </div>
+        <CwChatMessageCellOwn
+          state={{
+            message,
+            texts,
+            isWorkspaceLayout,
+            ownMessageEditing,
+            canStopOwnMessage,
+            showSideSendingSpinner,
+            ownOutboundSendFailed: outboundFlags.retryableSendFailed,
+            ownOutboundFailedReadonly: outboundFlags.failedReadonly,
+            workspaceOwnRetryUrgent: outboundFlags.retryUrgent,
+            workspaceOwnRetryAriaLabel: outboundFlags.retryableSendFailed
+              ? texts.retryOutboundLabel
+              : texts.retryAgentProxyLabel,
+            statusRole,
+            ownOutboundAriaLabel,
+            ownHugStackWidth,
+            ownOutboundRowClass,
+            ownBubbleColumnClass,
+            ownEditMentionAvatarFallbackSrc,
+            mentionItems,
+            bubblesCommonProps,
+            metaNode: showMeta ? metaNode(metaOwnClasses) : null,
+            ownSideActionSlot,
+            suppressOwnSideAction,
+            showOwnOutboundStatus,
+          }}
+          actions={{
+            onQuoteNavigate: () => {
+              const id = message.replyToMessageId
+              if (id) onQuoteNavigate?.(String(id))
+            },
+            onBubblesClick: onOwnBubblesClick,
+            onEditSubmit: handleOwnMessageEditSubmit,
+            onEditCancel: handleOwnMessageEditCancel,
+            onStopReply: onOwnMessageStop,
+            onWorkspaceRetry: onWorkspaceOwnRetry,
+            onRetryOutbound: () => onRetryOutbound?.(message),
+            onRetryAgentProxy: () => onRetryAgentProxy?.(message),
+            onAttachmentPreviewOpen: emitAttachmentPreviewOpen,
+            onKeyAction: handleKeyAction,
+          }}
+        />
       ) : (
         <>
-          <CwChatMessageCellBubbles
-            {...bubblesCommonProps}
-            onClick={emitClick}
-          />
+          <CwChatMessageCellBubbles {...bubblesCommonProps} onClick={emitClick} />
           {llmContextMetaLabel ? (
             <div className={llmContextRowClasses}>{llmContextMetaLabel}</div>
           ) : null}

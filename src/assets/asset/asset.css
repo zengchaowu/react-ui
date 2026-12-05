@@ -2,9 +2,9 @@
 
 @font-face {
     font-family: "asset";
-    src: url('asset.woff2?v=2026-11-26T08%3A58%3A13.078Z') format("woff2"),
-url('asset.woff?v=2026-11-26T08%3A58%3A13.078Z') format("woff"),
-url('asset.ttf?v=2026-11-26T08%3A58%3A13.078Z') format("truetype");
+    src: url('asset.woff2?v=2026-12-04T08%3A59%3A43.429Z') format("woff2"),
+url('asset.woff?v=2026-12-04T08%3A59%3A43.429Z') format("woff"),
+url('asset.ttf?v=2026-12-04T08%3A59%3A43.429Z') format("truetype");
 }
 
 .asset {
@@ -32,29 +32,29 @@ i[class^="icon-"]:before, i[class*=" icon-"]:before {
 .icon-draw--canvas--mail:before {
     content: "\eecf";
 }
-.icon-draw--canvas--tag:before {
-    content: "\eed0";
-}
-.icon-common--file--page-line:before {
-    content: "\eecd";
+.icon-draw--canvas--tag-more:before {
+    content: "\eed1";
 }
 .icon-common--notice--bell-line:before {
     content: "\eece";
 }
-.icon-common--design--component-fill:before {
-    content: "\eecb";
-}
-.icon-draw--canvas--tag-more:before {
-    content: "\eed1";
-}
 .icon-common--design--video-line:before {
     content: "\eec4";
+}
+.icon-common--user--invite-line:before {
+    content: "\eed3";
+}
+.icon-common--file--page-line:before {
+    content: "\eecd";
 }
 .icon-draw--canvas--tag-line:before {
     content: "\eed2";
 }
-.icon-common--user--invite-line:before {
-    content: "\eed3";
+.icon-common--design--component-fill:before {
+    content: "\eecb";
+}
+.icon-draw--canvas--tag:before {
+    content: "\eed0";
 }
 .icon-chat--msg--bubble-line:before {
     content: "\eec7";

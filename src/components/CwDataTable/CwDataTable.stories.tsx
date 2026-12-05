@@ -12,6 +12,8 @@ import type {
   CwDataTableRow,
 } from './types'
 import { groupRowsByFieldAsTree } from '@zengchaowu/ui-shared/components/CwDataTable/functions/treeUtils'
+import { createTableDemoColumns } from '@zengchaowu/shared/functions/table/createTableDemoColumns'
+import { createTableDemoRows } from '@zengchaowu/shared/functions/table/createTableDemoRows'
 import { SlotStorySection } from '../../storybook/SlotStorySection'
 import { withSlotsStoryParameters } from '../../storybook/slotStory'
 
@@ -39,33 +41,16 @@ const meta: Meta<typeof CwDataTable> = {
 export default meta
 type Story = StoryObj<typeof CwDataTable>
 
-// 示例数据
+// 示例数据（列定义与行数据与 uniapp-ui 共用 @zengchaowu/shared 的 fixture）
 const sampleConfig: CwDataTableConfig = {
-  columns: [
-    { key: 'name', title: '姓名', sortable: true, width: 200 },
-    { key: 'age', title: '年龄', sortable: true, align: 'center', width: 150 },
-    { key: 'email', title: '邮箱', width: 300 },
-    { key: 'status', title: '状态', align: 'center', width: 150 },
-    { key: 'score', title: '分数', align: 'right', width: 150 },
-  ],
+  columns: createTableDemoColumns(),
   sort: {
     defaultSortable: false,
   },
   rowKey: 'id',
 }
 
-function createRows(count: number): CwDataTableRow[] {
-  return Array.from({ length: count }, (_, i) => ({
-    id: i + 1,
-    name: `用户${i + 1}`,
-    age: 20 + (i % 30),
-    email: `user${i + 1}@example.com`,
-    status: i % 3 === 0 ? '禁用' : '活跃',
-    score: 60 + (i % 40),
-  }))
-}
-
-const demoRows = createRows(100)
+const demoRows: CwDataTableRow[] = createTableDemoRows(100)
 
 export const Default: Story = {
   args: {
@@ -127,7 +112,7 @@ export const WithFixedColumns: Story = {
 const VIRTUAL_SCROLL_DEMO_ROW_COUNT = 5000
 
 // 大数据勿放进 args：Controls 深拷贝会卡住进入 Story
-const virtualScrollRows = createRows(VIRTUAL_SCROLL_DEMO_ROW_COUNT)
+const virtualScrollRows = createTableDemoRows(VIRTUAL_SCROLL_DEMO_ROW_COUNT)
 
 export const WithVirtualScroll: Story = {
   args: {

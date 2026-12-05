@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
+import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { CwDataTable } from '../CwDataTable'
 import EditableMergeOverlay from './EditableMergeOverlay'
@@ -10,50 +10,37 @@ import {
 } from '@zengchaowu/ui-shared/components/CwEditableTable/styles'
 import { defaultTexts } from '@zengchaowu/ui-shared/components/CwEditableTable/texts'
 import type {
-  CwEditableGrid,
   CwEditableSelection,
   CwEditableSheet,
   CwEditableWorkbook,
 } from '@zengchaowu/ui-shared/components/CwEditableTable/types'
-import type { CwEditableTableComponentProps, CwEditableTableHandle } from './types'
+import type {
+  CwEditableTableComponentProps,
+  CwEditableTableHandle,
+  EditableCommitMove,
+} from './types'
 import { buildSheetRows, buildSheetTable } from './functions/buildEditableTable'
-import { writeCellDraft } from '@zengchaowu/ui-shared/components/CwEditableTable/functions/sheetEdits'
-import {
-  anchorCell,
-  guessColumnRenderCount,
-  planColumnWindow,
-  selectionLabel as formatSelectionLabel,
-} from '@zengchaowu/ui-shared/components/CwEditableTable/functions/sheetMetrics'
-import {
-  cloneWorkbook,
-  formatCell,
-  mergeCovering,
-  normalizeSheet,
-  stepFromMerge,
-} from '@zengchaowu/ui-shared/components/CwEditableTable/functions/workbook'
+import { toEditableGrid } from './functions/editableGridNormalization'
+import { mergeCovering } from '@zengchaowu/ui-shared/components/CwEditableTable/functions/workbook'
 import { useEditableClipboard } from './hooks/useEditableClipboard'
 import { useEditableContextMenu } from './hooks/useEditableContextMenu'
 import { useEditableFormulaBar } from './hooks/useEditableFormulaBar'
 import { useEditableGridKeyboard } from './hooks/useEditableGridKeyboard'
 import { useEditableGridMetrics } from './hooks/useEditableGridMetrics'
+import { useEditableGridSelectionActions } from './hooks/useEditableGridSelectionActions'
+import { useEditableGridState } from './hooks/useEditableGridState'
 import { useEditableMergeOverlay } from './hooks/useEditableMergeOverlay'
 import { useEditableSelectionPaint } from './hooks/useEditableSelectionPaint'
 import { useEditableSheetStructure } from './hooks/useEditableSheetStructure'
 import { useEditableTableScroll } from './hooks/useEditableTableScroll'
+import { useEditableTableSync } from './hooks/useEditableTableSync'
 import { useEditableViewExtent } from './hooks/useEditableViewExtent'
-import { useMirroredState } from './hooks/useMirroredState'
-import type { EditableCommitMove, EditableDraftStore } from './types'
+import { planColumnWindow } from '@zengchaowu/ui-shared/components/CwEditableTable/functions/sheetMetrics'
 
 /** Vue nextTick 的等价：等本轮 state 落地、DOM 画完再执行。 */
 function afterRender(callback: () => void) {
   setTimeout(callback, 0)
 }
-
-/**
- * 归一化结果按来源网格缓存：切回同一张工作表时直接复用，
- * 避免每次切换都重新 rectangularize + 克隆全表样式（大表这是切换卡顿的主因）。
- */
-const normalizedGridCache = new WeakMap<object, CwEditableGrid>()
 
 /**
  * 可编辑网格内核（文档内嵌表格 / 工作表共用）。
@@ -62,6 +49,9 @@ const normalizedGridCache = new WeakMap<object, CwEditableGrid>()
  * - 这里只有网格本身：单元格、选区、行列拖拽、合并浮层、右键菜单、剪贴板；
  * - 撤销/重做由宿主注入（文档交给编辑器 UndoManager，Excel 用自己的本地栈）；
  * - 监听绑在根节点上，不会抢占页面其他区域的键盘与剪贴板。
+ *
+ * 拆分为：编辑态（`useEditableGridState`）、选区/编辑动作（`useEditableGridSelectionActions`）、
+ * 外部同步（`useEditableTableSync`）、度量 / 绘制 / 滚动 / 剪贴板 / 结构 / 键盘 / 编辑栏各自一个 hook。
  */
 export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTableComponentProps>(
   function CwEditableTable(props, ref) {
@@ -91,71 +81,36 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
     const texts = useMemo(() => ({ ...defaultTexts, ...textsProp }), [textsProp])
     const layoutClass = contentLayout ? editableTableLayoutContent : editableTableLayoutFill
 
-    function toGrid(value: CwEditableGrid | undefined): CwEditableGrid {
-      if (value) {
-        const cached = normalizedGridCache.get(value)
-        if (cached) return cached
-      }
-      const normalized = normalizeSheet({
-        name: '',
-        cells: value?.cells ?? [[null]],
-        merges: value?.merges ?? [],
-        colWidths: value?.colWidths,
-        rowHeights: value?.rowHeights,
-        styles: value?.styles,
-      })
-      const grid = {
-        cells: normalized.cells,
-        merges: normalized.merges,
-        colWidths: normalized.colWidths,
-        rowHeights: normalized.rowHeights,
-        styles: normalized.styles,
-      }
-      if (value) normalizedGridCache.set(value, grid)
-      return grid
-    }
-
-    /** 整张网格在内部以「单工作表工作簿」表示，复用工作表的度量/结构逻辑 */
-    const [gridState, setGridState, gridStateRef] = useMirroredState<CwEditableGrid>(() =>
-      toGrid(modelValue),
-    )
-    const [selection, setSelection, selectionRef] = useMirroredState<CwEditableSelection | null>(
-      selectionProp ? { row: selectionProp.row, col: selectionProp.col } : null,
-    )
-    const [editing, setEditing, editingRef] = useMirroredState(false)
-    /**
-     * 草稿只存在订阅源里：编辑栏与正在编辑的单元格各自 useSyncExternalStore，
-     * 内核不持有 draft state，击键才不会重渲染整张表。
-     */
-    const draftRef = useRef('')
-    const draftStore = useMemo<EditableDraftStore>(() => {
-      const listeners = new Set<() => void>()
-      return {
-        get: () => draftRef.current,
-        set: (value) => {
-          if (draftRef.current === value) return
-          draftRef.current = value
-          for (const listener of listeners) listener()
-        },
-        subscribe: (listener) => {
-          listeners.add(listener)
-          return () => {
-            listeners.delete(listener)
-          }
-        },
-      }
-    }, [])
-    const [typeover, setTypeover] = useMirroredState<string | null>(null)
-    const [editFocus, setEditFocus] = useMirroredState<'cell' | 'formula'>('cell')
-    /** 只有进入或离开编辑时才让表格重画；方向键移动选中不走这里 */
-    const [gridEpoch, setGridEpoch] = useMirroredState(0)
-    const editAtRef = useRef<CwEditableSelection | null>(null)
-    const [tableLayoutKey, setTableLayoutKey, tableLayoutKeyRef] = useMirroredState(0)
-    const [windowStart, setWindowStart, windowStartRef] = useMirroredState(0)
-    const [columnRenderCount, setColumnRenderCount, columnRenderCountRef] = useMirroredState(() =>
-      guessColumnRenderCount(),
-    )
-    const rootRef = useRef<HTMLDivElement | null>(null)
+    const grid = useEditableGridState({ modelValue, selectionProp })
+    const {
+      gridState,
+      setGridState,
+      gridStateRef,
+      selection,
+      setSelection,
+      selectionRef,
+      editing,
+      setEditing,
+      editingRef,
+      draftRef,
+      draftStore,
+      typeover,
+      setTypeover,
+      editFocus,
+      setEditFocus,
+      gridEpoch,
+      setGridEpoch,
+      editAtRef,
+      tableLayoutKey,
+      setTableLayoutKey,
+      tableLayoutKeyRef,
+      windowStart,
+      setWindowStart,
+      windowStartRef,
+      columnRenderCount,
+      setColumnRenderCount,
+      columnRenderCountRef,
+    } = grid
 
     function getActiveSheet(): CwEditableSheet {
       return { name: '', ...gridStateRef.current }
@@ -174,27 +129,10 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
     function publish(next: CwEditableWorkbook) {
       const sheet = next.sheets[0]
       if (!sheet) return
-      const grid = toGrid(sheet)
-      setGridState(grid)
-      onModelValueChange?.(grid)
-      onChange?.(grid)
-    }
-
-    function focusGrid() {
-      const root = rootRef.current
-      if (!root || document.activeElement === root) return
-      root.focus({ preventScroll: true })
-    }
-
-    function updateSelection(next: CwEditableSelection | null) {
-      setSelection(next)
-      onSelectionChange?.(next ? { ...next } : null)
-    }
-
-    function refreshGrid() {
-      const current = selectionRef.current
-      editAtRef.current = editingRef.current && current ? { row: current.row, col: current.col } : null
-      setGridEpoch((epoch) => epoch + 1)
+      const normalized = toEditableGrid(sheet)
+      setGridState(normalized)
+      onModelValueChange?.(normalized)
+      onChange?.(normalized)
     }
 
     function canUndo() {
@@ -215,6 +153,7 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
 
     const mergeSyncRef = useRef<() => void>(() => {})
     const paintRef = useRef<{ schedulePaint: () => void } | null>(null)
+    const rootRef = useRef<HTMLDivElement | null>(null)
 
     const metrics = useEditableGridMetrics({
       getWorkbook,
@@ -273,13 +212,6 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
 
     function sheetColCount() {
       return viewExtent.sheetColCount(gridStateRef.current.cells, contentLayout)
-    }
-
-    function gridSize() {
-      return {
-        width: sheetColCount(),
-        height: Math.max(viewRowsRef.current, gridStateRef.current.cells.length || 1),
-      }
     }
 
     /** fill 布局：视口里的列都挂上表头，走出视口再整窗平移；content 布局一次渲染全部列 */
@@ -346,72 +278,41 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       sheetViewport,
     })
 
-    function cellTextAt(row: number, col: number) {
-      const sheet = getActiveSheet()
-      const merge = mergeCovering(sheet.merges, row, col)
-      const targetRow = merge?.row ?? row
-      const targetCol = merge?.col ?? col
-      return formatCell(sheet.cells[targetRow]?.[targetCol] ?? null)
-    }
-
-    function anchor(): CwEditableSelection {
-      return anchorCell(headerRow, getActiveSheet().cells.length)
-    }
-
-    function setDraft(value: string) {
-      draftStore.set(value)
-    }
-
-    function placeSelection(row: number, col: number, reveal = false) {
-      const { width, height } = gridSize()
-      const clamped = {
-        row: Math.min(Math.max(0, row), Math.max(0, height - 1)),
-        col: Math.min(Math.max(0, col), Math.max(0, width - 1)),
-      }
-      const covered = mergeCovering(getActiveSheet().merges, clamped.row, clamped.col)
-      const next = covered ? { row: covered.row, col: covered.col } : clamped
-      const wasEditing = editingRef.current
-      updateSelection(next)
-      setEditing(false)
-      setTypeover(null)
-      if (wasEditing) refreshGrid()
-      focusGrid()
-      if (reveal) paint.scheduleReveal(next.row, next.col)
-    }
-
-    function selectCell(row: number, col: number) {
-      placeSelection(row, col)
-    }
-
-    function editCell(row: number, col: number, initial?: string, focus: 'cell' | 'formula' = 'cell') {
-      if (previewing) return
-      ensureViewCovers(row, col, contentLayout)
-      const covered = mergeCovering(getActiveSheet().merges, row, col)
-      updateSelection(covered ? { row: covered.row, col: covered.col } : { row, col })
-      setDraft(initial ?? cellTextAt(row, col))
-      setTypeover(initial ?? null)
-      setEditFocus(focus)
-      setEditing(true)
-      refreshGrid()
-    }
-
-    function cancelEdit() {
-      setEditing(false)
-      setTypeover(null)
-      draftStore.set('')
-      refreshGrid()
-      focusGrid()
-    }
-
-    function commitAt(row: number, col: number, text: string, move: EditableCommitMove) {
-      const next = cloneWorkbook(getWorkbook())
-      const sheet = next.sheets[0]
-      if (!sheet) return
-      if (writeCellDraft(sheet, row, col, text)) publish(next)
-      const target =
-        move === 'stay' ? { row, col } : stepFromMerge(sheet.merges, row, col, move)
-      placeSelection(target.row, target.col, move !== 'stay')
-    }
+    const actions = useEditableGridSelectionActions({
+      previewing,
+      headerRow,
+      contentLayout,
+      rootRef,
+      getActiveSheet,
+      getWorkbook,
+      publish,
+      viewRowsRef,
+      sheetColCount,
+      editingRef,
+      selectionRef,
+      editAtRef,
+      draftStore,
+      setSelection,
+      setEditing,
+      setTypeover,
+      setEditFocus,
+      setGridEpoch,
+      onSelectionChange,
+      ensureViewCovers: (row, col) => ensureViewCovers(row, col, contentLayout),
+      scheduleReveal: (row, col) => paint.scheduleReveal(row, col),
+    })
+    const {
+      cellTextAt,
+      anchor,
+      setDraft,
+      placeSelection,
+      selectCell,
+      editCell,
+      cancelEdit,
+      commitAt,
+      refreshGrid,
+      focusGrid,
+    } = actions
 
     const clipboard = useEditableClipboard({
       rootRef,
@@ -525,128 +426,41 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       keyboard.onGridKeydown(event.nativeEvent)
     }
 
-    // 首帧与内容变化时对齐可视范围：content 与内容等高，fill 至少铺满一屏
-    const extentSignature = useMemo(() => {
-      const cells = gridState.cells
-      let rows = cells.length
-      let cols = cells[0]?.length ?? 0
-      for (const merge of gridState.merges) {
-        rows = Math.max(rows, merge.row + merge.rowspan)
-        cols = Math.max(cols, merge.col + merge.colspan)
-      }
-      return `${rows}:${cols}:${layout}`
-    }, [gridState, layout])
-
-    useEffect(() => {
-      syncViewExtent(gridStateRef.current.cells, gridStateRef.current.merges, contentLayout)
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [extentSignature])
-
-    useEffect(() => {
-      const timer = setTimeout(() => {
-        mergeSyncRef.current()
-        const viewport = sheetViewport()
-        if (!viewport || typeof ResizeObserver === 'undefined') return
-        const observer = new ResizeObserver(() => {
-          syncColumnWindowRef.current(viewport.scrollLeft)
-          mergeSyncRef.current()
-        })
-        observer.observe(viewport)
-        resizeObserverRef.current = observer
-      }, 0)
-      return () => {
-        clearTimeout(timer)
-        resizeObserverRef.current?.disconnect()
-        closeContextMenuRef.current?.()
-        if (frameHandleRef.current) cancelAnimationFrame(frameHandleRef.current)
-      }
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [])
-
-    const resizeObserverRef = useRef<ResizeObserver | null>(null)
-    const syncColumnWindowRef = useRef(syncColumnWindow)
-    syncColumnWindowRef.current = syncColumnWindow
-
-    // props.modelValue 外部变化：重新归一化后重画；行列数变化交给可视范围 effect
-    const firstModelValueEffect = useRef(true)
-    useEffect(() => {
-      if (firstModelValueEffect.current) {
-        firstModelValueEffect.current = false
-        return
-      }
-      if (!modelValue) return
-      const current = gridStateRef.current
-      // 自己刚 publish 出去又被宿主原样传回来：cells/merges 是同一引用，直接跳过
-      if (modelValue.cells === current.cells && modelValue.merges === current.merges) return
-      setEditing(false)
-      setTypeover(null)
-      draftStore.set('')
-      setGridState(toGrid(modelValue))
-      // 换源（切表 / 外部替换）后列宽、列窗与滚动位置回到新表
-      resetColumnWidths()
-      setWindowStart(0)
-      const viewport = sheetViewport()
-      if (viewport) {
-        viewport.scrollTop = 0
-        viewport.scrollLeft = 0
-      }
-      refreshGrid()
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [modelValue])
-
-    // 外部编辑器整体替换数据（revision 变化）
-    const firstRevisionEffect = useRef(true)
-    useEffect(() => {
-      if (firstRevisionEffect.current) {
-        firstRevisionEffect.current = false
-        return
-      }
-      syncViewExtent(gridStateRef.current.cells, gridStateRef.current.merges, contentLayout)
-      refreshGrid()
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [revision])
-
-    // 受控选区
-    useEffect(() => {
-      const current = selectionRef.current
-      if ((selectionProp?.row ?? null) === (current?.row ?? null) && (selectionProp?.col ?? null) === (current?.col ?? null)) {
-        return
-      }
-      setSelection(selectionProp ? { row: selectionProp.row, col: selectionProp.col } : null)
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [selectionProp?.row, selectionProp?.col])
-
-    // 远端选区只关心位置与配色，宿主每次重建数组不应触发重画
-    const remoteSignature = useMemo(
-      () => remoteSelections.map((item) => `${item.row}:${item.col}:${item.color}:${item.name ?? ''}`).join('|'),
-      [remoteSelections],
-    )
-    const firstRemotesEffect = useRef(true)
-    useEffect(() => {
-      if (firstRemotesEffect.current) {
-        firstRemotesEffect.current = false
-        return
-      }
-      refreshGrid()
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [remoteSignature])
-
-    // 选中框 / 合并块跟随
-    useEffect(() => {
-      paint.schedulePaint()
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [selection?.row, selection?.col, gridEpoch])
-
-    useEffect(() => {
-      mergeLayout.scheduleMergeLayoutSync()
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [
-      windowStart,
-      activeSheet?.merges.length,
+    useEditableTableSync({
+      modelValue,
+      revision,
+      selectionProp,
+      remoteSelections,
+      contentLayout,
+      layout,
+      gridState,
+      gridStateRef,
+      activeSheet,
+      selection,
+      selectionRef,
       gridEpoch,
-      committedWidths.length,
-      committedRowHeights.length,
-    ])
+      windowStart,
+      committedWidths,
+      committedRowHeights,
+      draftStore,
+      rootRef,
+      mergeSyncRef,
+      closeContextMenuRef,
+      frameHandleRef,
+      sheetViewport,
+      syncColumnWindow,
+      syncViewExtent,
+      resetColumnWidths,
+      setWindowStart,
+      setGridState,
+      setEditing,
+      setTypeover,
+      setSelection,
+      refreshGrid,
+      schedulePaint: paint.schedulePaint,
+      scheduleMergeLayoutSync: mergeLayout.scheduleMergeLayoutSync,
+      toGrid: toEditableGrid,
+    })
 
     const selectedKey = (() => {
       const current = selection
@@ -655,9 +469,7 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       return `${merge?.row ?? current.row}:${merge?.col ?? current.col}`
     })()
     const editingKey = editing ? selectedKey : ''
-    const selectionLabelText = selection
-      ? formatSelectionLabel(selection.row, selection.col, activeSheet?.merges ?? [])
-      : ''
+    const selectionLabelText = actions.selectionLabel(selection)
     const selectionText = selection ? cellTextAt(selection.row, selection.col) : ''
 
     const remoteSelectionMap = useMemo(() => {

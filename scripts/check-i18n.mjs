@@ -29,7 +29,8 @@ const domainsRoot = join(srcRoot, 'i18n', 'domains')
 const baselinePath = join(__dirname, 'i18n-baseline.json')
 const updateBaseline = process.argv.includes('--update-baseline')
 const HAN = /[\u4e00-\u9fff]/
-const SKIP_DIRS = new Set(['i18n', 'node_modules', 'storybook', 'story-helpers'])
+// `__fixtures__` / `story-helpers` 只服务 story 的 mock 数据与渲染辅助，与 vue-ui 门禁保持同一口径
+const SKIP_DIRS = new Set(['i18n', 'node_modules', 'storybook', 'story-helpers', '__fixtures__'])
 
 /** 递归收集需要检查的文件 */
 function walk(dir, acc = []) {
