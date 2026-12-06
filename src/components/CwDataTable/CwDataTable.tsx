@@ -270,6 +270,58 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
       stopSyncing,
     })
 
+    // 表头不再是横向滚动容器：把滚轮 / 触控板的横向滚动转发给表体，
+// 保持「光标停在表头上也能横向滚」的原有交互（用非 passive 监听以便 preventDefault）。
+    useEffect(() => {
+      const header = headerRef.current
+      if (!header) return
+      const handleWheel = (event: WheelEvent) => {
+        const body = bodyElRef.current
+        if (!body || body.scrollWidth <= body.clientWidth) return
+        const delta =
+          Math.abs(event.deltaX) > 0 ? event.deltaX : event.shiftKey ? event.deltaY : 0
+        if (!delta) return
+        event.preventDefault()
+        body.scrollLeft += delta
+      }
+      header.addEventListener('wheel', handleWheel, { passive: false })
+
+      // 触屏上在表头滑动同样要能横向滚：表头已不是滚动容器，这里转发给表体
+      let startX = 0
+      let startY = 0
+      let startScrollLeft = 0
+      let axis: 'x' | 'y' | null = null
+      const handleTouchStart = (event: TouchEvent) => {
+        if (event.touches.length !== 1) return
+        startX = event.touches[0].clientX
+        startY = event.touches[0].clientY
+        startScrollLeft = bodyElRef.current?.scrollLeft ?? 0
+        axis = null
+      }
+      const handleTouchMove = (event: TouchEvent) => {
+        const body = bodyElRef.current
+        if (!body || event.touches.length !== 1) return
+        if (body.scrollWidth <= body.clientWidth) return
+        const dx = event.touches[0].clientX - startX
+        const dy = event.touches[0].clientY - startY
+        if (!axis) {
+          if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return
+          axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
+        }
+        if (axis !== 'x') return
+        event.preventDefault()
+        body.scrollLeft = startScrollLeft - dx
+      }
+      header.addEventListener('touchstart', handleTouchStart, { passive: true })
+      header.addEventListener('touchmove', handleTouchMove, { passive: false })
+
+      return () => {
+        header.removeEventListener('wheel', handleWheel)
+        header.removeEventListener('touchstart', handleTouchStart)
+        header.removeEventListener('touchmove', handleTouchMove)
+      }
+    }, [showHeader])
+
     // 列宽 / 列集合变化后，按表体当前横向位置重新平移表头
     useEffect(() => {
       syncHeaderOffset()

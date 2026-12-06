@@ -251,7 +251,7 @@ export function useColumnResize(options: UseColumnResizeOptions) {
         visibleColumnsRef.current,
         colIndex,
         side,
-        getHorizontalScrollMetrics(headerRef.current ?? bodyElRef.current),
+        getHorizontalScrollMetrics(bodyElRef.current ?? headerRef.current),
       )
     },
     [bodyElRef, headerRef, resizable, visibleColumnsRef],
