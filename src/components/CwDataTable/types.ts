@@ -51,7 +51,10 @@ export interface CwDataTableConfig {
   columns: CwDataTableColumn[]
   /** 是否显示表头 */
   showHeader?: boolean
-  /** 固定表头 */
+  /**
+   * @deprecated 表头与表体同处一个滚动容器，fill 布局下始终在表格滚动区域内吸顶；
+   * content 布局下表格高度随内容，表头随页面一起滚动。该字段不再影响渲染。
+   */
   fixedHeader?: boolean
   /** 固定左侧列数 */
   fixedLeftColumns?: number

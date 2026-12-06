@@ -7,7 +7,6 @@ import type { CwDataTableConfig } from '../types'
 export function useTableConfig(config: CwDataTableConfig) {
   const columns = config.columns
   const showHeader = config.showHeader !== false
-  const fixedHeader = config.fixedHeader ?? false
   const fixedLeftColumns = config.fixedLeftColumns ?? 0
   const fixedRightColumns = config.fixedRightColumns ?? 0
   const rowHeight = config.rowHeight ?? 50
@@ -31,7 +30,6 @@ export function useTableConfig(config: CwDataTableConfig) {
   return {
     columns,
     showHeader,
-    fixedHeader,
     fixedLeftColumns,
     fixedRightColumns,
     rowHeight,

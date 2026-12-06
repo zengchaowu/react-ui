@@ -32,9 +32,8 @@ import CwDataTableBodyRows from './CwDataTableBodyRows'
 import CwDataTableBodyPanel from './CwDataTableBodyPanel'
 import { useVirtualScroll } from './hooks/useVirtualScroll'
 import { useTableTree } from './hooks/useTableTree'
-import { useScrollSync } from './hooks/useScrollSync'
+import { useTableScrollState } from './hooks/useTableScrollState'
 import { useExternalRowScrollSync } from './hooks/useExternalRowScrollSync'
-import { useScrollbarAlignment } from './hooks/useScrollbarAlignment'
 import { useTableEdgeBorders } from './hooks/useTableEdgeBorders'
 import { useExpandFillColumns } from './hooks/useExpandFillColumns'
 import { useSyncColumnWidthsFromBody } from './hooks/useSyncColumnWidthsFromBody'
@@ -103,7 +102,6 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
     const {
       columns,
       showHeader,
-      fixedHeader,
       fixedLeftColumns,
       fixedRightColumns,
       rowHeight,
@@ -143,7 +141,6 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
     const t = useCommonDisplayText()
 
     const headerRef = useRef<HTMLDivElement | null>(null)
-    const headerContentRef = useRef<HTMLDivElement | null>(null)
     const externalRowRef = useRef<HTMLDivElement | null>(null)
     const cwDivHandleRef = useRef<CwDivHandle | null>(null)
     const bodyElRef = useRef<HTMLElement | null>(null)
@@ -235,12 +232,6 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
       [styles, expandFillColumns],
     )
 
-    const headerScrollClass = useMemo(
-      // 表头只做裁剪层，横向位置由内容层 translate3d 跟随表体（避免双滚动条互追抖动）
-      () => styles.header.replace(/\boverflow-x-auto\b/g, 'overflow-x-hidden'),
-      [styles],
-    )
-
     const bodyShellClass = bodyLayoutFill
       ? `${styles.body} flex min-h-0 flex-1 flex-col`
       : `${styles.body} flex flex-col`
@@ -251,15 +242,9 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
       ? getDataTableBodyCwDivViewportClass(expandFillColumns)
       : getDataTableContentBodyViewportClass(expandFillColumns)
 
-    // 滚动同步
-    const {
-      scrollTop,
-      scrollLeft,
-      handleBodyScroll,
-      syncHeaderOffset,
-      isSyncingRef,
-      stopSyncing,
-    } = useScrollSync({ headerContentRef, externalRowRef, bodyElRef, onScroll })
+    // 滚动位置：表头与表体同处一个滚动容器，只有一套滚动状态
+    const { scrollTop, scrollLeft, handleBodyScroll, isSyncingRef, stopSyncing } =
+      useTableScrollState({ externalRowRef, onScroll })
 
     // 外部行横向滚动同步
     const { handleExternalRowScroll } = useExternalRowScrollSync({
@@ -270,79 +255,16 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
       stopSyncing,
     })
 
-    // 表头不再是横向滚动容器：把滚轮 / 触控板的横向滚动转发给表体，
-// 保持「光标停在表头上也能横向滚」的原有交互（用非 passive 监听以便 preventDefault）。
-    useEffect(() => {
+    // 表头高度：空态 / loading 遮罩从表头下方开始，既不挡表头交互也不压暗表头
+    const [headerHeight, setHeaderHeight] = useState(0)
+    useLayoutEffect(() => {
       const header = headerRef.current
-      if (!header) return
-      const handleWheel = (event: WheelEvent) => {
-        const body = bodyElRef.current
-        if (!body || body.scrollWidth <= body.clientWidth) return
-        const delta =
-          Math.abs(event.deltaX) > 0 ? event.deltaX : event.shiftKey ? event.deltaY : 0
-        if (!delta) return
-        event.preventDefault()
-        body.scrollLeft += delta
-      }
-      header.addEventListener('wheel', handleWheel, { passive: false })
-
-      // 触屏上在表头滑动同样要能横向滚：表头已不是滚动容器，这里转发给表体
-      let startX = 0
-      let startY = 0
-      let startScrollLeft = 0
-      let axis: 'x' | 'y' | null = null
-      const handleTouchStart = (event: TouchEvent) => {
-        if (event.touches.length !== 1) return
-        startX = event.touches[0].clientX
-        startY = event.touches[0].clientY
-        startScrollLeft = bodyElRef.current?.scrollLeft ?? 0
-        axis = null
-      }
-      const handleTouchMove = (event: TouchEvent) => {
-        const body = bodyElRef.current
-        if (!body || event.touches.length !== 1) return
-        if (body.scrollWidth <= body.clientWidth) return
-        const dx = event.touches[0].clientX - startX
-        const dy = event.touches[0].clientY - startY
-        if (!axis) {
-          if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return
-          axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
-        }
-        if (axis !== 'x') return
-        event.preventDefault()
-        body.scrollLeft = startScrollLeft - dx
-      }
-      header.addEventListener('touchstart', handleTouchStart, { passive: true })
-      header.addEventListener('touchmove', handleTouchMove, { passive: false })
-
-      return () => {
-        header.removeEventListener('wheel', handleWheel)
-        header.removeEventListener('touchstart', handleTouchStart)
-        header.removeEventListener('touchmove', handleTouchMove)
-      }
+      setHeaderHeight(header?.offsetHeight ?? 0)
+      if (!header || typeof ResizeObserver === 'undefined') return
+      const observer = new ResizeObserver(() => setHeaderHeight(header.offsetHeight))
+      observer.observe(header)
+      return () => observer.disconnect()
     }, [showHeader])
-
-    // 列宽 / 列集合变化后，按表体当前横向位置重新平移表头
-    useEffect(() => {
-      syncHeaderOffset()
-    }, [syncHeaderOffset, columnWidths, visibleColumns])
-
-
-
-
-
-    // 滚动条对齐
-    const { headerStyle, updateScrollbarWidth } = useScrollbarAlignment({
-      bodyEl,
-      bodyElRef,
-      containerHeight,
-      displayedRowCount: displayedRows.length,
-      columnWidths,
-      visibleColumnCount: visibleColumns.length,
-      loading,
-    })
-
-
 
     // 边缘线
     const { omitLastRowBottomBorder, omitLastColumnRightBorder } = useTableEdgeBorders({
@@ -377,7 +299,6 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
       handleResizeMouseLeave,
     } = useColumnResize({
       resizable,
-      headerRef,
       bodyElRef,
       visibleColumnsRef,
       columnWidthsRef,
@@ -405,7 +326,6 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
       stretchFitColumnsToContainer,
       onAfterSync: () => {
         scheduleExpandFillUpdate()
-        updateScrollbarWidth()
       },
     })
 
@@ -417,9 +337,8 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
       requestAnimationFrame(() => {
         cwDivHandleRef.current?.remeasure()
         runSyncColumnWidths()
-        updateScrollbarWidth()
       })
-    }, [expandFillColumns, runSyncColumnWidths, updateScrollbarWidth])
+    }, [expandFillColumns, runSyncColumnWidths])
 
 
 
@@ -497,7 +416,6 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
       visibleColumns,
       columnWidths,
       bodyElRef,
-      headerRef,
     })
 
     // external-row 插槽辅助
@@ -644,10 +562,14 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
       ? 'flex min-h-0 w-full flex-1 flex-col self-stretch'
       : 'flex w-full flex-col'
 
+    /**
+     * 表头：宽度策略与行容器一致（w-max / w-full），保证背景与分割线铺满整个滚动宽度；
+     * sticky 吸顶 + z 高于表体固定列（表体固定列是 float 层）。
+     */
     const headerClass = [
-      headerScrollClass,
-      fixedHeader ? styles.headerFixed : '',
-      'relative',
+      styles.header,
+      tableStyles.scrollContent,
+      styles.headerFixed,
       collapsibleEffective ? 'cursor-pointer' : '',
       collapsibleEffective && !bodyExpandedState
         ? styles.headerCellBodyDividerOffWhenCollapsed
@@ -702,6 +624,79 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
       />
     )
 
+    const headerElement = showHeader ? (
+      <div
+        ref={headerRef}
+        data-cw-dt-header=""
+        className={headerClass}
+        tabIndex={collapsibleEffective ? 0 : undefined}
+        aria-label={
+          collapsibleEffective
+            ? bodyExpandedState
+              ? texts.collapseBodyCollapseAriaLabel
+              : texts.collapseBodyExpandAriaLabel
+            : undefined
+        }
+        onClick={handleCollapsibleHeaderClick}
+        onKeyDown={handleCollapsibleHeaderKeydown}
+      >
+        <div className={styles.headerRow}>
+          {visibleColumns.map((column, colIndex) => (
+            <div
+              key={column.key}
+              data-cw-dt-col={column.key}
+              className={getHeaderCellClassList(column).filter(Boolean).join(' ')}
+              style={getColumnStyle(column)}
+              onClick={(event) => onHeaderCellSurfaceClick(column, event)}
+            >
+              <div
+                className={
+                  column.fitContent ? styles.headerCellContentFit : styles.headerCellContent
+                }
+              >
+                {renderHeaderContent(column)}
+              </div>
+              {canShowResizeHandle(colIndex, 'end') ? (
+                <div
+                  className={[
+                    styles.resizeHandle,
+                    styles.resizeHandleEnd,
+                    activeResizeHandleId === toResizeHandleId(column.key, 'end')
+                      ? styles.resizeHandleHover
+                      : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  onClick={(event) => event.stopPropagation()}
+                  onPointerDown={(event) => onResizeHandlePointerDown(colIndex, 'end', event)}
+                  onMouseEnter={() => handleResizeMouseEnter(toResizeHandleId(column.key, 'end'))}
+                  onMouseLeave={handleResizeMouseLeave}
+                />
+              ) : null}
+              {canShowResizeHandle(colIndex, 'start') ? (
+                <div
+                  className={[
+                    styles.resizeHandle,
+                    styles.resizeHandleStart,
+                    activeResizeHandleId === toResizeHandleId(column.key, 'start')
+                      ? styles.resizeHandleHover
+                      : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  onClick={(event) => event.stopPropagation()}
+                  onPointerDown={(event) => onResizeHandlePointerDown(colIndex, 'start', event)}
+                  onMouseEnter={() => handleResizeMouseEnter(toResizeHandleId(column.key, 'start'))}
+                  onMouseLeave={handleResizeMouseLeave}
+                />
+              ) : null}
+            </div>
+          ))}
+        </div>
+        {headerOverlaySlot}
+      </div>
+    ) : null
+
     const bodyPanelElement = (
       <CwDataTableBodyPanel
         bodyShellClass={bodyShellClass}
@@ -713,8 +708,12 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
         emptyText={texts.emptyText}
         loadingText={texts.loadingText}
         persistScrollbar={config.persistScrollbar === true}
+        collapsible={collapsibleEffective}
+        bodyExpanded={bodyExpandedState}
+        headerHeight={headerHeight}
         cwDivRef={attachCwDiv}
         onScroll={handleBodyScroll}
+        header={headerElement}
         emptySlot={emptySlot}
         loadingSlot={loadingSlot}
       >
@@ -743,116 +742,7 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
           onMouseOver={handleColumnHoverOver}
           onMouseLeave={handleColumnMouseLeave}
         >
-          {showHeader ? (
-            <div
-              ref={headerRef}
-              data-cw-dt-header=""
-              className={headerClass}
-              style={headerStyle}
-              tabIndex={collapsibleEffective ? 0 : undefined}
-              aria-label={
-                collapsibleEffective
-                  ? bodyExpandedState
-                    ? texts.collapseBodyCollapseAriaLabel
-                    : texts.collapseBodyExpandAriaLabel
-                  : undefined
-              }
-              onClick={handleCollapsibleHeaderClick}
-              onKeyDown={handleCollapsibleHeaderKeydown}
-            >
-              {/* 裁剪层宽度取表头内容盒（已扣掉纵向滚动条占位），平移层宽度与外层一致 */}
-              <div className="w-full min-w-0 overflow-hidden">
-                <div
-                  ref={headerContentRef}
-                  className={[tableStyles.scrollContent, 'will-change-transform', headerOverlaySlot ? 'relative' : '']
-                    .filter(Boolean)
-                    .join(' ')}
-                >
-                <div className={styles.headerRow}>
-                  {visibleColumns.map((column, colIndex) => (
-                    <div
-                      key={column.key}
-                      data-cw-dt-col={column.key}
-                      className={getHeaderCellClassList(column).filter(Boolean).join(' ')}
-                      style={getColumnStyle(column)}
-                      onClick={(event) => onHeaderCellSurfaceClick(column, event)}
-                    >
-                      <div
-                        className={
-                          column.fitContent
-                            ? styles.headerCellContentFit
-                            : styles.headerCellContent
-                        }
-                      >
-                        {renderHeaderContent(column)}
-                      </div>
-                      {canShowResizeHandle(colIndex, 'end') ? (
-                        <div
-                          className={[
-                            styles.resizeHandle,
-                            styles.resizeHandleEnd,
-                            activeResizeHandleId === toResizeHandleId(column.key, 'end')
-                              ? styles.resizeHandleHover
-                              : '',
-                          ]
-                            .filter(Boolean)
-                            .join(' ')}
-                          onClick={(event) => event.stopPropagation()}
-                          onPointerDown={(event) =>
-                            onResizeHandlePointerDown(colIndex, 'end', event)
-                          }
-                          onMouseEnter={() =>
-                            handleResizeMouseEnter(toResizeHandleId(column.key, 'end'))
-                          }
-                          onMouseLeave={handleResizeMouseLeave}
-                        />
-                      ) : null}
-                      {canShowResizeHandle(colIndex, 'start') ? (
-                        <div
-                          className={[
-                            styles.resizeHandle,
-                            styles.resizeHandleStart,
-                            activeResizeHandleId === toResizeHandleId(column.key, 'start')
-                              ? styles.resizeHandleHover
-                              : '',
-                          ]
-                            .filter(Boolean)
-                            .join(' ')}
-                          onClick={(event) => event.stopPropagation()}
-                          onPointerDown={(event) =>
-                            onResizeHandlePointerDown(colIndex, 'start', event)
-                          }
-                          onMouseEnter={() =>
-                            handleResizeMouseEnter(toResizeHandleId(column.key, 'start'))
-                          }
-                          onMouseLeave={handleResizeMouseLeave}
-                        />
-                      ) : null}
-                    </div>
-                  ))}
-                </div>
-                {headerOverlaySlot}
-                </div>
-              </div>
-            </div>
-          ) : null}
-
-          {collapsibleEffective ? (
-            <div
-              className={[
-                styles.bodyCollapseShell,
-                bodyExpandedState
-                  ? styles.bodyCollapseShellOpen
-                  : styles.bodyCollapseShellClosed,
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            >
-              <div className={styles.bodyCollapseInner}>{bodyPanelElement}</div>
-            </div>
-          ) : (
-            bodyPanelElement
-          )}
+          {bodyPanelElement}
         </div>
       </div>
     )

@@ -484,7 +484,7 @@ export function CwCalculateGrid({
 
   void texts
 
-  // 稳定 onScroll 引用，避免每次渲染创建新函数导致 useScrollSync 的
+  // 稳定 onScroll 引用，避免每次渲染创建新函数导致 useTableScrollState 的
   // handleBodyScroll useCallback 失效（进而失去 rAF 节流效果）。
   const handleScroll = useCallback(() => {
     engineRef.current.syncVisibleFormulas()

@@ -77,6 +77,7 @@ export function CwDataTableBodyRows({
 
   return (
     <div
+      data-cw-dt-rows=""
       className={[tableStyles.scrollContent, overlay ? 'relative' : '']
         .filter(Boolean)
         .join(' ')}

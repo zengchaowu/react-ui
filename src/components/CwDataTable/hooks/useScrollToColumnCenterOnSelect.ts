@@ -9,10 +9,12 @@ export interface UseScrollToColumnCenterOnSelectOptions {
   visibleColumns: CwDataTableColumn[]
   columnWidths: Record<string, number>
   bodyElRef: RefObject<HTMLElement | null>
-  headerRef: RefObject<HTMLDivElement | null>
 }
 
-/** 列选中变化时，将选中列滚动到可视区域水平居中 */
+/**
+ * 列选中变化时，将选中列滚动到可视区域水平居中。
+ * 表头与表体共用同一滚动容器，滚动表体即同时带动表头。
+ */
 export function useScrollToColumnCenterOnSelect(
   options: UseScrollToColumnCenterOnSelectOptions,
 ) {
@@ -26,8 +28,7 @@ export function useScrollToColumnCenterOnSelect(
     lastCenteredColumnKeyRef.current = selectedColumn.key
 
     const body = options.bodyElRef.current
-    const header = options.headerRef.current
-    if (!body || !header) return
+    if (!body) return
 
     const left = computeScrollLeftToCenterColumn(
       selectedColumn,
@@ -39,10 +40,8 @@ export function useScrollToColumnCenterOnSelect(
     if (left === null) return
 
     body.scrollTo({ left, behavior: 'smooth' })
-    header.scrollTo({ left, behavior: 'smooth' })
   }, [
     options.bodyElRef,
-    options.headerRef,
     columnSelectEnabled,
     columnWidths,
     selectedColumn,

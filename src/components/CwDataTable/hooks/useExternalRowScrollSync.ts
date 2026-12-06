@@ -12,7 +12,7 @@ export interface UseExternalRowScrollSyncOptions {
 
 /**
  * 外部行横向滚动与表体 scrollLeft 双向同步。
- * 表头不再是滚动容器，由表体的 scroll 事件统一驱动平移，无需在此同步。
+ * 表头与表体同处一个滚动容器，不需要在此同步表头。
  */
 export function useExternalRowScrollSync(options: UseExternalRowScrollSyncOptions) {
   const { externalRowRef, bodyElRef, scrollLeft, isSyncingRef, stopSyncing } = options

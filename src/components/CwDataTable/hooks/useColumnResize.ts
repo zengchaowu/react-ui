@@ -26,7 +26,7 @@ interface ResizeSession {
 
 export interface UseColumnResizeOptions {
   resizable: boolean
-  headerRef: RefObject<HTMLDivElement | null>
+  /** 唯一滚动容器（CwDiv viewport）：横向贴右保持与当前横向位置都读它 */
   bodyElRef: RefObject<HTMLElement | null>
   visibleColumnsRef: MutableRefObject<CwDataTableColumn[]>
   columnWidthsRef: MutableRefObject<Record<string, number>>
@@ -39,8 +39,7 @@ export interface UseColumnResizeOptions {
 
 /** 表头列宽拖拽：pointer 会话、手柄显隐与悬停态 */
 export function useColumnResize(options: UseColumnResizeOptions) {
-  const { resizable, headerRef, bodyElRef, visibleColumnsRef, columnWidthsRef, setColumnWidths } =
-    options
+  const { resizable, bodyElRef, visibleColumnsRef, columnWidthsRef, setColumnWidths } = options
   const isResizingRef = options.isResizingRef
   const flushExpandFillUpdate = options.flushExpandFillUpdate
 
@@ -60,9 +59,8 @@ export function useColumnResize(options: UseColumnResizeOptions) {
   }, [])
 
   const pinScrollBarsToRight = useCallback(() => {
-    pinHorizontalScrollToRight(headerRef.current)
     pinHorizontalScrollToRight(bodyElRef.current)
-  }, [bodyElRef, headerRef])
+  }, [bodyElRef])
 
   const schedulePinScrollRight = useCallback(() => {
     if (!resizeSessionRef.current?.pinScrollRight) return
@@ -196,7 +194,7 @@ export function useColumnResize(options: UseColumnResizeOptions) {
       const { column, edge, handleId, event, handleEl } = input
       if (column.resizable === false || !resizable || event.button !== 0) return
 
-      const scrollRoot = bodyElRef.current ?? headerRef.current
+      const scrollRoot = bodyElRef.current
       resizeSessionRef.current = {
         column,
         edge,
@@ -231,7 +229,7 @@ export function useColumnResize(options: UseColumnResizeOptions) {
       event.preventDefault()
       event.stopPropagation()
     },
-    [bodyElRef, headerRef, isResizingRef, resizable, resolveStartWidth, setDraggingChrome],
+    [bodyElRef, isResizingRef, resizable, resolveStartWidth, setDraggingChrome],
   )
 
   useEffect(() => {
@@ -251,10 +249,10 @@ export function useColumnResize(options: UseColumnResizeOptions) {
         visibleColumnsRef.current,
         colIndex,
         side,
-        getHorizontalScrollMetrics(bodyElRef.current ?? headerRef.current),
+        getHorizontalScrollMetrics(bodyElRef.current),
       )
     },
-    [bodyElRef, headerRef, resizable, visibleColumnsRef],
+    [bodyElRef, resizable, visibleColumnsRef],
   )
 
   const canShowResizeHandle = useCallback(

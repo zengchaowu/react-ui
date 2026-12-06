@@ -1,5 +1,21 @@
 # @zengchaowu/react-ui CHANGELOG
 
+## 0.8.0 (未发布)
+
+### CwDataTable 改为单滚动容器 + sticky 表头（破坏性，与 vue-ui 2.8.0 对齐）
+
+- 表头并入表体 `CwDiv` 的滚动内容并 `position: sticky` 吸顶：横向位置由布局天然同步，
+  删除「表头 / 表体互写 scrollLeft」「表头内容 translate3d 跟随」「表头滚轮 / 触屏横向转发」
+  三套补丁，横向拖动不再抖动、表头不再滞后。
+- 删除 `hooks/useScrollSync.ts`（改为 `hooks/useTableScrollState.ts`，保留 rAF 批处理、
+  `flushSync` 提交滚动位置与外部行插槽同步）与 `hooks/useScrollbarAlignment.ts`。
+- `CwDataTableBodyPanel` 新增 `header` 插槽与 `collapsible` / `bodyExpanded` / `headerHeight`：
+  表头渲染进滚动内容、折叠壳由面板内部渲染；空态 / loading 遮罩从表头下方开始。
+- `CwDataTableBodyRows` 根节点新增 `data-cw-dt-rows` 标记，配合 ui-shared 的
+  `getBodyTableScrollRoot` / `getAllBodyDataRows` 跳过表头。
+- `config.fixedHeader` 标记为 `@deprecated`（`fill` 布局始终吸顶；`content` 布局表头随页面滚走），
+  列宽拖拽 / 列选中居中只读表体这一个滚动容器。
+
 ## 0.7.3 (未发布)
 
 ### `/chat` 与根出口对齐 vue-ui，并接入门禁
