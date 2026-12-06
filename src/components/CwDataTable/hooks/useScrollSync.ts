@@ -3,15 +3,22 @@ import type { RefObject, UIEvent as ReactUIEvent } from 'react'
 import { flushSync } from 'react-dom'
 
 export interface UseScrollSyncOptions {
-  headerRef: RefObject<HTMLDivElement | null>
+  /** 表头内容层（平移对象）；表头本身只做裁剪，不再是滚动容器 */
+  headerContentRef: RefObject<HTMLDivElement | null>
   externalRowRef: RefObject<HTMLElement | null>
   bodyElRef: RefObject<HTMLElement | null>
   onScroll?: (scrollTop: number, scrollLeft: number) => void
 }
 
-/** 表头 / 表体 / external-row 三方横向滚动同步 + 滚动位置状态 */
+/**
+ * 表体唯一滚动，表头内容层按同一帧 translate3d 跟随。
+ *
+ * 旧实现让表头与表体两个 overflow-x 容器互相写 scrollLeft：取整差异会让两边互相追，
+ * 拖动时发抖；isSyncing 守卫还会丢事件，表头跟不跟得上全看事件顺序。
+ * 改成 transform 后位移与表体完全一致，且只走合成层不触发重排。
+ */
 export function useScrollSync(options: UseScrollSyncOptions) {
-  const { headerRef, externalRowRef, bodyElRef, onScroll } = options
+  const { headerContentRef, externalRowRef, bodyElRef, onScroll } = options
 
   const [scrollTop, setScrollTop] = useState(0)
   const [scrollLeft, setScrollLeft] = useState(0)
@@ -32,6 +39,19 @@ export function useScrollSync(options: UseScrollSyncOptions) {
       isSyncingRef.current = false
     })
   }, [])
+
+  const applyHeaderOffset = useCallback(
+    (left: number) => {
+      const el = headerContentRef.current
+      if (!el) return
+      el.style.transform = left > 0 ? `translate3d(${-left}px, 0, 0)` : ''
+    },
+    [headerContentRef],
+  )
+
+  const syncHeaderOffset = useCallback(() => {
+    applyHeaderOffset(bodyElRef.current?.scrollLeft ?? 0)
+  }, [applyHeaderOffset, bodyElRef])
 
   const flushScrollState = useCallback(() => {
     scrollRafRef.current = 0
@@ -59,49 +79,31 @@ export function useScrollSync(options: UseScrollSyncOptions) {
     scrollRafRef.current = requestAnimationFrame(flushScrollState)
   }, [flushScrollState])
 
-  const handleHeaderScroll = useCallback(
-    (event: ReactUIEvent<HTMLDivElement>) => {
-      if (isSyncingRef.current) return
-      const target = event.currentTarget
-      isSyncingRef.current = true
-      const body = bodyElRef.current
-      if (body && Math.abs(target.scrollLeft - body.scrollLeft) > 1) {
-        body.scrollLeft = target.scrollLeft
-      }
-      stopSyncing()
-    },
-    [bodyElRef, stopSyncing],
-  )
-
   const handleBodyScroll = useCallback(
     (event: Event) => {
       const target = event.target as HTMLElement | null
       if (!target) return
 
-      // 纵向/横向的位置一律记录：isSyncingRef 只用于拦截表头/外部行横向联动
-      // 回写触发的回声事件，不能把用户的滚动事件整体丢掉（丢掉后直接松手，
-      // 表体会一直停在上一个窗口，表现为整块白屏）。
+      // 纵向/横向的位置一律记录：isSyncingRef 只用于拦截外部行回写触发的回声事件，
+      // 不能把用户的滚动事件整体丢掉（丢掉后直接松手，表体会一直停在上一个窗口）。
       pendingScrollTopRef.current = target.scrollTop
       pendingScrollLeftRef.current = target.scrollLeft
       scrollLeftRef.current = target.scrollLeft
       scheduleScrollFlush()
 
+      // 表头平移必须在本帧同步完成，放到 state 驱动的 effect 里会晚一帧
+      applyHeaderOffset(target.scrollLeft)
+
       if (isSyncingRef.current) return
 
-      // 横向 DOM 同步必须在回调内同步完成（与 Vue 一致），
-      // 放到 state 驱动的 effect 里会晚一帧，导致表头/外部行跟随滞后。
       isSyncingRef.current = true
-      const header = headerRef.current
-      if (header && Math.abs(target.scrollLeft - header.scrollLeft) > 1) {
-        header.scrollLeft = target.scrollLeft
-      }
       const externalRow = externalRowRef.current
       if (externalRow && Math.abs(target.scrollLeft - externalRow.scrollLeft) > 1) {
         externalRow.scrollLeft = target.scrollLeft
       }
       stopSyncing()
     },
-    [externalRowRef, headerRef, scheduleScrollFlush, stopSyncing],
+    [applyHeaderOffset, externalRowRef, scheduleScrollFlush, stopSyncing],
   )
 
   useEffect(() => {
@@ -113,8 +115,9 @@ export function useScrollSync(options: UseScrollSyncOptions) {
   return {
     scrollTop,
     scrollLeft,
-    handleHeaderScroll,
     handleBodyScroll,
+    /** 列宽 / 列集合 / 表体重挂后按当前横向位置重新对齐表头 */
+    syncHeaderOffset,
     /** 回声拦截标记，与 useExternalRowScrollSync 共用 */
     isSyncingRef,
     stopSyncing,

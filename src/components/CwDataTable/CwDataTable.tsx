@@ -143,6 +143,7 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
     const t = useCommonDisplayText()
 
     const headerRef = useRef<HTMLDivElement | null>(null)
+    const headerContentRef = useRef<HTMLDivElement | null>(null)
     const externalRowRef = useRef<HTMLDivElement | null>(null)
     const cwDivHandleRef = useRef<CwDivHandle | null>(null)
     const bodyElRef = useRef<HTMLElement | null>(null)
@@ -235,11 +236,9 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
     )
 
     const headerScrollClass = useMemo(
-      () =>
-        expandFillColumns
-          ? styles.header.replace(/\boverflow-x-auto\b/g, 'overflow-x-hidden')
-          : styles.header,
-      [styles, expandFillColumns],
+      // 表头只做裁剪层，横向位置由内容层 translate3d 跟随表体（避免双滚动条互追抖动）
+      () => styles.header.replace(/\boverflow-x-auto\b/g, 'overflow-x-hidden'),
+      [styles],
     )
 
     const bodyShellClass = bodyLayoutFill
@@ -256,21 +255,25 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
     const {
       scrollTop,
       scrollLeft,
-      handleHeaderScroll,
       handleBodyScroll,
+      syncHeaderOffset,
       isSyncingRef,
       stopSyncing,
-    } = useScrollSync({ headerRef, externalRowRef, bodyElRef, onScroll })
+    } = useScrollSync({ headerContentRef, externalRowRef, bodyElRef, onScroll })
 
     // 外部行横向滚动同步
     const { handleExternalRowScroll } = useExternalRowScrollSync({
       externalRowRef,
-      headerRef,
       bodyElRef,
       scrollLeft,
       isSyncingRef,
       stopSyncing,
     })
+
+    // 列宽 / 列集合变化后，按表体当前横向位置重新平移表头
+    useEffect(() => {
+      syncHeaderOffset()
+    }, [syncHeaderOffset, columnWidths, visibleColumns])
 
 
 
@@ -702,15 +705,17 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
                     : texts.collapseBodyExpandAriaLabel
                   : undefined
               }
-              onScroll={handleHeaderScroll}
               onClick={handleCollapsibleHeaderClick}
               onKeyDown={handleCollapsibleHeaderKeydown}
             >
-              <div
-                className={[tableStyles.scrollContent, headerOverlaySlot ? 'relative' : '']
-                  .filter(Boolean)
-                  .join(' ')}
-              >
+              {/* 裁剪层宽度取表头内容盒（已扣掉纵向滚动条占位），平移层宽度与外层一致 */}
+              <div className="w-full min-w-0 overflow-hidden">
+                <div
+                  ref={headerContentRef}
+                  className={[tableStyles.scrollContent, 'will-change-transform', headerOverlaySlot ? 'relative' : '']
+                    .filter(Boolean)
+                    .join(' ')}
+                >
                 <div className={styles.headerRow}>
                   {visibleColumns.map((column, colIndex) => (
                     <div
@@ -775,6 +780,7 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
                   ))}
                 </div>
                 {headerOverlaySlot}
+                </div>
               </div>
             </div>
           ) : null}
