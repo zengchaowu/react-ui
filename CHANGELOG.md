@@ -24,6 +24,13 @@
   与 `useTableScrollState` 的回声拦截标记一起移除，滚动路径零 DOM 读取。
 - `useTableEdgeBorders` 缓存 `maxScroll`，滚动事件里只做数值比较。
 
+### CwDiv 滚动条滑块改为直写 DOM
+
+- `useCwDivScrollbar` 的滑块位移（`top` / `left`）不再进 state，改为在 rAF 测量回调里直接写
+  `thumb.style`：滚动时每帧 `setState` 会让整个 `CwDiv` 重渲染（children 均在其内部，`CwDataTable`
+  的表头就在其中）。state / style 只保留 `visible` / `thumbSize`，尺寸变化时才重渲染。
+- 行为不变：滚动跟随、拖拽、点击轨道跳转、`scrollbarMap` 虚拟映射、淡出逻辑均未改动。
+
 ## 0.7.3 (未发布)
 
 ### `/chat` 与根出口对齐 vue-ui，并接入门禁

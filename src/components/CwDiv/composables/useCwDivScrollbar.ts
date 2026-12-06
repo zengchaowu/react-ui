@@ -64,8 +64,12 @@ export interface UseCwDivScrollbarResult {
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max)
 
+/**
+ * 只比较尺寸与可见性：滑块位移不进 state（直写 DOM），
+ * 否则滚动时每帧 setState 都会让 CwDiv 整体重渲染。
+ */
 const axisMetricsEqual = (a: CwDivAxisMetrics, b: CwDivAxisMetrics) =>
-  a.visible === b.visible && a.thumbSize === b.thumbSize && a.thumbOffset === b.thumbOffset
+  a.visible === b.visible && a.thumbSize === b.thumbSize
 
 /**
  * React 版 `useCwDivScrollbar`：自定义滚动条测量、虚拟化映射、拖拽与淡出。
@@ -141,6 +145,20 @@ export function useCwDivScrollbar(
     return span
   }
 
+  /**
+   * 滑块位移直接写 DOM：滚动时每帧 setState 会让整个 CwDiv 重渲染，
+   * 而列表 / 表格内容都在它的 children 里，等于每帧重建子节点。
+   * 只有尺寸（thumbSize）与可见性（visible）变化才走 state / style。
+   */
+  const applyThumbOffset = (axis: CwDivAxis, offset: number) => {
+    const metrics = axis === 'vertical' ? verticalMetricsRef.current : horizontalMetricsRef.current
+    metrics.thumbOffset = offset
+    const thumb = axis === 'vertical' ? verticalThumbRef.current : horizontalThumbRef.current
+    if (!thumb) return
+    if (axis === 'vertical') thumb.style.top = `${offset}px`
+    else thumb.style.left = `${offset}px`
+  }
+
   const syncMetrics = () => {
     const nextVertical = { ...verticalMetricsRef.current }
     const nextHorizontal = { ...horizontalMetricsRef.current }
@@ -179,7 +197,7 @@ export function useCwDivScrollbar(
       const source = sources[axis]
       if (!metrics.visible) {
         metrics.thumbSize = 0
-        metrics.thumbOffset = 0
+        applyThumbOffset(axis, 0)
         return
       }
       const track = axis === 'vertical' ? verticalTrackRef.current : horizontalTrackRef.current
@@ -197,8 +215,10 @@ export function useCwDivScrollbar(
       metrics.thumbSize = thumbSize
       const movableRange = Math.max(trackLength - thumbSize, 0)
       const offset = Math.min(Math.max(source.offset, 0), Math.max(scrollRange, 0))
-      metrics.thumbOffset =
-        scrollRange <= 0 ? 0 : clamp((offset / scrollRange) * movableRange, 0, movableRange)
+      applyThumbOffset(
+        axis,
+        scrollRange <= 0 ? 0 : clamp((offset / scrollRange) * movableRange, 0, movableRange),
+      )
     }
 
     place('vertical')
@@ -342,10 +362,7 @@ export function useCwDivScrollbar(
       const targetOffset = clamp(pointer - thumbSize / 2, 0, movableRange)
       const ratio = targetOffset / movableRange
       const targetScroll = ratio * scrollRange
-      if (axisSpan(axis)) {
-        metrics.thumbOffset = targetOffset
-        syncMetrics()
-      }
+      if (axisSpan(axis)) applyThumbOffset(axis, targetOffset)
       writeAxisScroll(axis, viewport, targetScroll)
     }
 
@@ -394,21 +411,20 @@ export function useCwDivScrollbar(
     isPointerOverScrollbar,
   ])
 
+  /** 只保留尺寸：位移由 applyThumbOffset 直接写 DOM，避免滚动时触发 CwDiv 重渲染 */
   const verticalThumbStyle = useMemo<CSSProperties | undefined>(() => {
     if (!vertical.visible) return undefined
     return {
       height: `${vertical.thumbSize}px`,
-      top: `${vertical.thumbOffset}px`,
     }
-  }, [vertical])
+  }, [vertical.visible, vertical.thumbSize])
 
   const horizontalThumbStyle = useMemo<CSSProperties | undefined>(() => {
     if (!horizontal.visible) return undefined
     return {
       width: `${horizontal.thumbSize}px`,
-      left: `${horizontal.thumbOffset}px`,
     }
-  }, [horizontal])
+  }, [horizontal.visible, horizontal.thumbSize])
 
   useEffect(() => {
     scheduleUpdate()
