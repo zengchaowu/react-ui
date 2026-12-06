@@ -58,15 +58,20 @@ export function useFixedColumnOverlap(options: UseFixedColumnOverlapOptions) {
 
   const leftFixedOverlaps =
     fixedSideHasWidth(visibleColumns, columnWidths, 'left') && scrollLeft > 0
+  const maxScroll = Math.max(
+    0,
+    bodyScrollMetrics.scrollWidth - bodyScrollMetrics.clientWidth,
+  )
   const rightFixedOverlaps = (() => {
     if (!fixedSideHasWidth(visibleColumns, columnWidths, 'right')) return false
-    const overflow = bodyScrollMetrics.scrollWidth - bodyScrollMetrics.clientWidth
-    if (overflow <= OVERFLOW_EPSILON) return false
-    return scrollLeft < overflow - OVERFLOW_EPSILON
+    if (maxScroll <= OVERFLOW_EPSILON) return false
+    return scrollLeft < maxScroll - OVERFLOW_EPSILON
   })()
 
   return {
     leftFixedOverlaps,
     rightFixedOverlaps,
+    /** 横向可滚动最大距离（仅在尺寸变化时重新测量），供手柄贴右判断复用 */
+    maxScroll,
   }
 }

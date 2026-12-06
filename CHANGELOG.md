@@ -16,6 +16,14 @@
 - `config.fixedHeader` 标记为 `@deprecated`（`fill` 布局始终吸顶；`content` 布局表头随页面滚走），
   列宽拖拽 / 列选中居中只读表体这一个滚动容器。
 
+### CwDataTable 横向滚动性能
+
+- 表头手柄目标改用缓存度量（`useFixedColumnOverlap` 新增 `maxScroll`）+ 布尔化的 `atRightEnd`：
+  以前每个表头单元格每次渲染都读 `scrollWidth/clientWidth`，横向滚动时逐帧强制回流。
+- `useExternalRowScrollSync` 不再读 `el.scrollLeft`（改为记住最近一次写入位置），
+  与 `useTableScrollState` 的回声拦截标记一起移除，滚动路径零 DOM 读取。
+- `useTableEdgeBorders` 缓存 `maxScroll`，滚动事件里只做数值比较。
+
 ## 0.7.3 (未发布)
 
 ### `/chat` 与根出口对齐 vue-ui，并接入门禁

@@ -28,6 +28,8 @@ export interface UseColumnResizeOptions {
   resizable: boolean
   /** 唯一滚动容器（CwDiv viewport）：横向贴右保持与当前横向位置都读它 */
   bodyElRef: RefObject<HTMLElement | null>
+  /** 是否已滚到横向最右（由调用方用缓存度量算好的布尔值，渲染期不读 DOM） */
+  atRightEnd: boolean
   visibleColumnsRef: MutableRefObject<CwDataTableColumn[]>
   columnWidthsRef: MutableRefObject<Record<string, number>>
   setColumnWidths: (next: Record<string, number>) => void
@@ -39,7 +41,8 @@ export interface UseColumnResizeOptions {
 
 /** 表头列宽拖拽：pointer 会话、手柄显隐与悬停态 */
 export function useColumnResize(options: UseColumnResizeOptions) {
-  const { resizable, bodyElRef, visibleColumnsRef, columnWidthsRef, setColumnWidths } = options
+  const { resizable, bodyElRef, atRightEnd, visibleColumnsRef, columnWidthsRef, setColumnWidths } =
+    options
   const isResizingRef = options.isResizingRef
   const flushExpandFillUpdate = options.flushExpandFillUpdate
 
@@ -245,14 +248,16 @@ export function useColumnResize(options: UseColumnResizeOptions) {
   const resolveHandleTarget = useCallback(
     (colIndex: number, side: CwDataTableResizeEdge) => {
       if (!resizable) return null
-      return resolveResizeTargetAt(
-        visibleColumnsRef.current,
-        colIndex,
-        side,
-        getHorizontalScrollMetrics(bodyElRef.current),
-      )
+      // 渲染期只用调用方传来的布尔值：读 scrollWidth/clientWidth 会强制回流，
+      // 横向滚动时每个单元格每帧都会踩一次
+      return resolveResizeTargetAt(visibleColumnsRef.current, colIndex, side, {
+        scrollLeft: 0,
+        maxScroll: 0,
+        hasOverflow: false,
+        atRightEnd,
+      })
     },
-    [bodyElRef, resizable, visibleColumnsRef],
+    [atRightEnd, resizable, visibleColumnsRef],
   )
 
   const canShowResizeHandle = useCallback(
@@ -267,7 +272,13 @@ export function useColumnResize(options: UseColumnResizeOptions) {
       side: CwDataTableResizeEdge,
       event: ReactPointerEvent<HTMLDivElement>,
     ) => {
-      const target = resolveHandleTarget(colIndex, side)
+      // 真正开始拖拽时取一次实时度量
+      const target = resolveResizeTargetAt(
+        visibleColumnsRef.current,
+        colIndex,
+        side,
+        getHorizontalScrollMetrics(bodyElRef.current),
+      )
       if (target) {
         beginResize({
           ...target,
@@ -276,7 +287,7 @@ export function useColumnResize(options: UseColumnResizeOptions) {
         })
       }
     },
-    [beginResize, resolveHandleTarget],
+    [beginResize, bodyElRef, visibleColumnsRef],
   )
 
   const handleResizeMouseEnter = useCallback((handleIdValue: string) => {

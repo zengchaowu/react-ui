@@ -243,16 +243,13 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
       : getDataTableContentBodyViewportClass(expandFillColumns)
 
     // 滚动位置：表头与表体同处一个滚动容器，只有一套滚动状态
-    const { scrollTop, scrollLeft, handleBodyScroll, isSyncingRef, stopSyncing } =
-      useTableScrollState({ externalRowRef, onScroll })
+    const { scrollTop, scrollLeft, handleBodyScroll } = useTableScrollState({ onScroll })
 
     // 外部行横向滚动同步
     const { handleExternalRowScroll } = useExternalRowScrollSync({
       externalRowRef,
       bodyElRef,
       scrollLeft,
-      isSyncingRef,
-      stopSyncing,
     })
 
     // 表头高度：空态 / loading 遮罩从表头下方开始，既不挡表头交互也不压暗表头
@@ -290,6 +287,16 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
       rowHeightKey,
     })
 
+    // 固定列重叠（同时给出横向可滚动最大距离，供手柄贴右判断复用，避免渲染期读 DOM）
+    const { leftFixedOverlaps, rightFixedOverlaps, maxScroll } = useFixedColumnOverlap({
+      bodyEl,
+      bodyElRef,
+      visibleColumns,
+      columnWidths,
+      scrollLeft,
+    })
+    const atHorizontalEnd = maxScroll > 1 && scrollLeft >= maxScroll - 1
+
     // 列宽调整
     const {
       activeResizeHandleId,
@@ -300,6 +307,7 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
     } = useColumnResize({
       resizable,
       bodyElRef,
+      atRightEnd: atHorizontalEnd,
       visibleColumnsRef,
       columnWidthsRef,
       setColumnWidths,
@@ -341,15 +349,6 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
     }, [expandFillColumns, runSyncColumnWidths])
 
 
-
-    // 固定列重叠
-    const { leftFixedOverlaps, rightFixedOverlaps } = useFixedColumnOverlap({
-      bodyEl,
-      bodyElRef,
-      visibleColumns,
-      columnWidths,
-      scrollLeft,
-    })
 
     // 排序
     const {

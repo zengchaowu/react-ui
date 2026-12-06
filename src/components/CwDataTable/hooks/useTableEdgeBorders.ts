@@ -21,9 +21,13 @@ export function useTableEdgeBorders(options: UseTableEdgeBordersOptions) {
   const [omitLastColumnRightBorder, setOmitLastColumnRightBorder] = useState(true)
   const edgeRafRef = useRef(0)
   const lastEdgeScrollLeftRef = useRef(-1)
+  /** 缓存的横向可滚动距离：滚动事件里只做数值比较，不读 scrollWidth（否则每帧强制回流） */
+  const cachedMaxLeftRef = useRef(0)
 
   const syncTableEdgeBorders = useCallback(() => {
-    const next = resolveTableEdgeBorderOmits(bodyElRef.current)
+    const el = bodyElRef.current
+    cachedMaxLeftRef.current = el ? Math.max(0, el.scrollWidth - el.clientWidth) : 0
+    const next = resolveTableEdgeBorderOmits(el)
     setOmitLastRowBottomBorder((prev) =>
       prev === next.omitLastRowBottomBorder ? prev : next.omitLastRowBottomBorder,
     )
@@ -66,12 +70,11 @@ export function useTableEdgeBorders(options: UseTableEdgeBordersOptions) {
   ])
 
   useEffect(() => {
-    const el = bodyElRef.current
-    if (!el) return
+    if (!bodyElRef.current) return
     if (options.scrollLeft === lastEdgeScrollLeftRef.current) return
     lastEdgeScrollLeftRef.current = options.scrollLeft
 
-    const maxLeft = Math.max(0, el.scrollWidth - el.clientWidth)
+    const maxLeft = cachedMaxLeftRef.current
     let shouldMeasure = false
     if (maxLeft <= 0) {
       shouldMeasure = omitLastColumnRightBorder === false
