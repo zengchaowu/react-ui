@@ -710,7 +710,6 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
         bodyShellClass={bodyShellClass}
         cwDivRootClass={cwDivRootClass}
         bodyCwDivViewportClass={bodyCwDivViewportClass}
-        {/* 必须传 tableStyles：折叠壳 / 行容器的横向滚动相关类在这里被覆盖（min-w-max 等） */}
         styles={tableStyles}
         loading={loading}
         empty={displayedRows.length === 0}

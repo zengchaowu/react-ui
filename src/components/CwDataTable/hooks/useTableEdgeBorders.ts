@@ -80,8 +80,10 @@ export function useTableEdgeBorders(options: UseTableEdgeBordersOptions) {
       shouldMeasure = omitLastColumnRightBorder === false
     } else {
       const distToEnd = maxLeft - options.scrollLeft
+      // 只在「贴边 ↔ 离开贴边」可能翻转右线的那一刻重测：原本在整个 48px 区间逐帧
+      // 测量，每帧都要读 scrollWidth（强制回流），快速拖动时偶发卡顿。
       shouldMeasure =
-        distToEnd <= 48 || (omitLastColumnRightBorder && distToEnd > 48)
+        distToEnd <= 1 ? omitLastColumnRightBorder === false : omitLastColumnRightBorder
     }
     if (shouldMeasure) scheduleTableEdgeSync()
   }, [bodyElRef, omitLastColumnRightBorder, scheduleTableEdgeSync, options.scrollLeft])

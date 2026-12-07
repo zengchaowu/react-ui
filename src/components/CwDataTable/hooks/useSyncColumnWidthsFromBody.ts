@@ -45,6 +45,10 @@ export function useSyncColumnWidthsFromBody(options: UseSyncColumnWidthsFromBody
   const firstRowObserverRef = useRef<ResizeObserver | null>(null)
   const optionsRef = useRef(options)
   optionsRef.current = options
+  /** 上次测量时的布局签名（列结构 + 行数 + 容器宽） */
+  const lastRunSignatureRef = useRef('')
+  /** 数据 / 列 / 视口变化时置 true，强制下一帧重测 */
+  const forceMeasureRef = useRef(true)
 
   const attachFirstRowResizeObserver = useCallback(() => {
     firstRowObserverRef.current?.disconnect()
@@ -64,6 +68,14 @@ export function useSyncColumnWidthsFromBody(options: UseSyncColumnWidthsFromBody
     if (options.isResizingRef.current) return
     const body = bodyElRef.current
     if (!body) return
+
+    // 布局未变化时跳过重测：滚动停止后的复测会离屏克隆量宽（强制回流），
+    // 移动端反复拖动时表现为偶发卡顿。数据 / 列变化会置 forceMeasure 强制重测。
+    const signature = `${columnKeysSignature(visibleColumnsRef.current)}|${options.modelValue.length}|${Math.round(body.clientWidth)}`
+    if (!forceMeasureRef.current && signature === lastRunSignatureRef.current) return
+    lastRunSignatureRef.current = signature
+    forceMeasureRef.current = false
+
     const bodyRows = getAllBodyDataRows(body)
     const firstRow = bodyRows[0]
     if (!firstRow) return
@@ -148,6 +160,7 @@ export function useSyncColumnWidthsFromBody(options: UseSyncColumnWidthsFromBody
       prevColumnSignatureRef.current = signature
       setColumnWidths({})
     }
+    forceMeasureRef.current = true
     scheduleWidthSync()
   }, [options.visibleColumns, enabled, options.loading, setColumnWidths, scheduleWidthSync])
 
@@ -167,6 +180,7 @@ export function useSyncColumnWidthsFromBody(options: UseSyncColumnWidthsFromBody
     prevModelHeadRef.current = head
     prevModelTailRef.current = tail
     prevModelLengthRef.current = options.modelValue.length
+    forceMeasureRef.current = true
     scheduleWidthSync()
   }, [options.modelValue, scheduleWidthSync])
 
@@ -186,6 +200,7 @@ export function useSyncColumnWidthsFromBody(options: UseSyncColumnWidthsFromBody
         if (changed) setColumnWidths(widths)
       }
     }
+    forceMeasureRef.current = true
     scheduleWidthSync()
   }, [options.expandFillColumns, setColumnWidths, scheduleWidthSync, visibleColumnsRef, columnWidthsRef])
 
@@ -215,6 +230,8 @@ export function useSyncColumnWidthsFromBody(options: UseSyncColumnWidthsFromBody
   useEffect(() => {
     const el = bodyEl
     if (!el || typeof ResizeObserver === 'undefined') return
+    // 换了视口 DOM：尺寸来源变了，必须重测
+    forceMeasureRef.current = true
     bodySyncObserverRef.current?.disconnect()
     const observer = new ResizeObserver(() => scheduleWidthSyncRef.current())
     observer.observe(el)
