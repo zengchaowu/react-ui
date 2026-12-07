@@ -102,10 +102,11 @@ export function CwPushAside({
         <div className="cw-push-aside__main relative flex h-full min-w-0 flex-1 flex-col overflow-hidden">
           {main}
 
+          {/* 遮罩用 scene-overlay(50)：要盖住主区内的吸顶表头(30)/固定列阴影(40)/滚动条(45)，但低于 modal(100) */}
           {scrim && open ? (
             <button
               type="button"
-              className="cw-push-aside__scrim absolute inset-0 z-[1] cursor-pointer border-0 bg-[var(--mask-active)] p-0"
+              className="cw-push-aside__scrim absolute inset-0 z-[var(--z-index-scene-overlay)] cursor-pointer border-0 bg-[var(--mask-active)] p-0"
               aria-label={resolvedScrimAriaLabel}
               onClick={close}
             />
