@@ -125,7 +125,12 @@ export function useSyncColumnWidthsFromBody(options: UseSyncColumnWidthsFromBody
     attachFirstRowResizeObserver,
   ])
 
+  /** 滚动中暂停测量：测量要离屏克隆节点并强制回流，移动端横向拖动时逐帧测量会抖 */
+  const scrollingRef = useRef(false)
+  const scrollIdleTimerRef = useRef(0)
+
   const scheduleWidthSync = useCallback(() => {
+    if (scrollingRef.current) return
     if (syncRafRef.current) cancelAnimationFrame(syncRafRef.current)
     syncRafRef.current = requestAnimationFrame(() => {
       syncRafRef.current = 0
@@ -183,6 +188,29 @@ export function useSyncColumnWidthsFromBody(options: UseSyncColumnWidthsFromBody
     }
     scheduleWidthSync()
   }, [options.expandFillColumns, setColumnWidths, scheduleWidthSync, visibleColumnsRef, columnWidthsRef])
+
+  useEffect(() => {
+    const el = bodyEl
+    if (!el) return
+    const onScroll = () => {
+      scrollingRef.current = true
+      if (scrollIdleTimerRef.current) window.clearTimeout(scrollIdleTimerRef.current)
+      scrollIdleTimerRef.current = window.setTimeout(() => {
+        scrollIdleTimerRef.current = 0
+        scrollingRef.current = false
+        scheduleWidthSyncRef.current()
+      }, 160)
+    }
+    el.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      el.removeEventListener('scroll', onScroll)
+      if (scrollIdleTimerRef.current) {
+        window.clearTimeout(scrollIdleTimerRef.current)
+        scrollIdleTimerRef.current = 0
+      }
+      scrollingRef.current = false
+    }
+  }, [bodyEl])
 
   useEffect(() => {
     const el = bodyEl

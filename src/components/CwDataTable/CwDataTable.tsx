@@ -567,13 +567,17 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
       : 'flex w-full flex-col'
 
     /**
-     * 表头：宽度策略与行容器一致（w-max / w-full），保证背景与分割线铺满整个滚动宽度；
-     * sticky 吸顶 + z 高于表体固定列（表体固定列是 float 层）。
+     * 表头：宽度策略与行容器一致（w-max / w-full），保证背景与分割线铺满整个滚动宽度。
+     *
+     * sticky 只在表体自身纵向滚动时才有意义（fill 布局）；content 布局（markdown 内嵌表）
+     * 的纵向滚动交给页面，viewport 不滚，sticky 白算——而 Android WebView 里
+     * 「sticky 元素 + 同容器横向滚动」会在每帧重算吸顶位置，表现为横向拖动时剧烈抖动。
+     * 因此 content 布局不加 sticky；fill 布局保留吸顶。
      */
     const headerClass = [
       styles.header,
       tableStyles.scrollContent,
-      styles.headerFixed,
+      bodyLayoutFill ? styles.headerFixed : '',
       collapsibleEffective ? 'cursor-pointer' : '',
       collapsibleEffective && !bodyExpandedState
         ? styles.headerCellBodyDividerOffWhenCollapsed
