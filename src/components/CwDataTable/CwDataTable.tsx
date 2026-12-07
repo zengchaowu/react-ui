@@ -232,8 +232,8 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
       return {
         ...styles,
         scrollContent,
-        bodyCollapseShell: `${styles.bodyCollapseShell} min-w-max`,
-        bodyCollapseInner: `${styles.bodyCollapseInner} min-w-max`,
+        bodyCollapseShell: `${styles.bodyCollapseShell} !w-max !min-w-full`,
+        bodyCollapseInner: `${styles.bodyCollapseInner} !w-max !min-w-full`,
       }
     }, [styles, expandFillColumns])
 
@@ -710,7 +710,8 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
         bodyShellClass={bodyShellClass}
         cwDivRootClass={cwDivRootClass}
         bodyCwDivViewportClass={bodyCwDivViewportClass}
-        styles={styles}
+        {/* 必须传 tableStyles：折叠壳 / 行容器的横向滚动相关类在这里被覆盖（min-w-max 等） */}
+        styles={tableStyles}
         loading={loading}
         empty={displayedRows.length === 0}
         emptyText={texts.emptyText}
