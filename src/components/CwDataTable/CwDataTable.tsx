@@ -222,15 +222,20 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
       layoutContainerWidth,
     })
 
-    const tableStyles = useMemo<CwDataTableStyles>(
-      () => ({
+    const tableStyles = useMemo<CwDataTableStyles>(() => {
+      const scrollContent = expandFillColumns
+        ? styles.scrollContentFitContainer
+        : styles.scrollContent
+      if (expandFillColumns) return { ...styles, scrollContent }
+      // 折叠壳 / 折叠内层默认 w-full + overflow-hidden：横向滚动模式下会把超出容器宽度的
+      // 行直接裁掉（能滚表头、滚不出表体，右侧列永远空白），必须随内容撑开。
+      return {
         ...styles,
-        scrollContent: expandFillColumns
-          ? styles.scrollContentFitContainer
-          : styles.scrollContent,
-      }),
-      [styles, expandFillColumns],
-    )
+        scrollContent,
+        bodyCollapseShell: `${styles.bodyCollapseShell} min-w-max`,
+        bodyCollapseInner: `${styles.bodyCollapseInner} min-w-max`,
+      }
+    }, [styles, expandFillColumns])
 
     const bodyShellClass = bodyLayoutFill
       ? `${styles.body} flex min-h-0 flex-1 flex-col`
