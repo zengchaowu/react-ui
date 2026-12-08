@@ -1048,18 +1048,6 @@
       "import": "./dist/components/CwDatePicker/index.js",
       "default": "./dist/components/CwDatePicker/index.js"
     },
-    "./CwDesignAiPanel": {
-      "types": "./dist/components/CwDesignAiPanel/index.d.ts",
-      "node": "./dist/components/CwDesignAiPanel/index.js",
-      "import": "./dist/components/CwDesignAiPanel/index.js",
-      "default": "./dist/components/CwDesignAiPanel/index.js"
-    },
-    "./components/CwDesignAiPanel": {
-      "types": "./dist/components/CwDesignAiPanel/index.d.ts",
-      "node": "./dist/components/CwDesignAiPanel/index.js",
-      "import": "./dist/components/CwDesignAiPanel/index.js",
-      "default": "./dist/components/CwDesignAiPanel/index.js"
-    },
     "./CwDesignEditor": {
       "types": "./dist/components/CwDesignEditor/index.d.ts",
       "node": "./dist/components/CwDesignEditor/index.js",

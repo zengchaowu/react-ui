@@ -247,15 +247,6 @@ export const zhCN: I18nTranslation = {
     readFileFailed: '读取文件失败',
     parseImageFailed: '图片解析失败',
   },
-  designEditorAi: {
-    plan: '计划：{title}\n\n{todos}\n\n确认后点击下方「开始执行」。',
-    notConfigured:
-      '尚未配置设计画布助手：请管理员在后台「设计画布助手」绑定并启用 Agent',
-    requestFailed: '请求失败',
-    appliedToCanvas: '已应用到画布：{names}',
-    applied: '已应用到画布',
-    completedTodo: '已完成：{content}',
-  },
 }
 
 export const en: I18nTranslation = {
@@ -505,15 +496,6 @@ export const en: I18nTranslation = {
     clearCanvas: 'Clear canvas',
     readFileFailed: 'Failed to read file',
     parseImageFailed: 'Failed to parse image',
-  },
-  designEditorAi: {
-    plan: 'Plan: {title}\n\n{todos}\n\nClick “Start” below to confirm.',
-    notConfigured:
-      'Design canvas assistant is not configured: ask the administrator to bind and enable an Agent in “Design canvas assistant”',
-    requestFailed: 'Request failed',
-    appliedToCanvas: 'Applied to canvas: {names}',
-    applied: 'Applied to canvas',
-    completedTodo: 'Completed: {content}',
   },
 }
 

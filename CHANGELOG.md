@@ -2,6 +2,21 @@
 
 ## 0.8.0 (未发布)
 
+### CwDesignEditor 占位类型跟随 vue-ui 收缩（破坏性）
+
+- 删除 `CwDesignEditorAiOptions` / `CwDesignEditorAiStream*` 占位类型，以及 `common.designEditorAi`、
+  `designEditor.assistTitle` 文案：画布内置 AI 入口已在 vue-ui 2.8.0 移除，两端契约保持一致。
+
+### CwDesignAiPanel 删除（破坏性，与 vue-ui 2.8.0 对齐）
+
+- 删除 `CwDesignAiPanel` 组件、`CwDesignAiPanel*` 类型、根入口与 `@zengchaowu/react-ui/CwDesignAiPanel`
+  子路径导出，以及 `commonDevtool.designAi` 文案：内嵌设计助手统一由工作台 AI 助手侧栏承担。
+
+### CwSegment 滑块初始位置偏移（修复，与 vue-ui 2.8.0 对齐）
+
+- 滑块改用 `offsetLeft` / `offsetTop` / `offsetWidth` / `offsetHeight` 测量，不再用
+  `getBoundingClientRect()`：弹窗入场动画期间 rect 带祖先变换，滑块首帧会偏移，切换一次后才恢复。
+
 ### CwDataTable 改为单滚动容器 + sticky 表头（破坏性，与 vue-ui 2.8.0 对齐）
 
 - 表头并入表体 `CwDiv` 的滚动内容并 `position: sticky` 吸顶：横向位置由布局天然同步，

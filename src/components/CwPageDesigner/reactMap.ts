@@ -125,7 +125,6 @@ import { CwCountDownButton } from '../CwCountDownButton'
 import { CwDataTable } from '../CwDataTable'
 import { CwDataTree } from '../CwDataTree'
 import { CwDatePicker, CwDatePickerContent, CwDatePickerContentFooter } from '../CwDatePicker'
-import { CwDesignAiPanel } from '../CwDesignAiPanel'
 import { CwDesignEditorShell } from '../CwDesignEditorShell'
 import { CwDesignInspector } from '../CwDesignInspector'
 import { CwDesignLayersPanel } from '../CwDesignLayersPanel'
@@ -403,7 +402,6 @@ export const generatedReactMap: Record<string, ComponentType<any>> = {
   CwDatePicker,
   CwDatePickerContent,
   CwDatePickerContentFooter,
-  CwDesignAiPanel,
   CwDesignEditorShell,
   CwDesignInspector,
   CwDesignLayersPanel,

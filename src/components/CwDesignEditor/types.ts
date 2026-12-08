@@ -55,28 +55,3 @@ export interface CwDesignEditorExpose {
   getZoom: () => number
   getDocument: () => unknown
 }
-
-export type CwDesignEditorAiStreamPhase = 'plan' | 'execute' | 'oneshot'
-
-export interface CwDesignEditorAiStreamHistoryItem {
-  role: 'user' | 'assistant'
-  content: string
-}
-
-export interface CwDesignEditorAiStreamParams {
-  prompt: string
-  selectionContext: string
-  mode?: 'create' | 'edit'
-  phase?: CwDesignEditorAiStreamPhase
-  history?: CwDesignEditorAiStreamHistoryItem[]
-  onDelta: (text: string) => void
-  signal?: AbortSignal
-}
-
-export type CwDesignEditorAiStreamResult = { ok: true } | { ok: false; error: string }
-
-export interface CwDesignEditorAiOptions {
-  enabled: boolean
-  agentDisplayName?: string
-  stream: (params: CwDesignEditorAiStreamParams) => Promise<CwDesignEditorAiStreamResult>
-}

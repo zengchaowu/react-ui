@@ -63,14 +63,15 @@ export function CwSegment({
     }
     const el = itemRefs.current[idx]
     if (!el) return
-    const rootRect = root.getBoundingClientRect()
-    const elRect = el.getBoundingClientRect()
-    const left = elRect.left - rootRect.left + root.scrollLeft
-    const top = elRect.top - rootRect.top + root.scrollTop
+    /**
+     * 用 offset 系列而不是 getBoundingClientRect：
+     * 弹窗入场动画（scale/translate）期间测到的 rect 会带祖先变换，导致滑块初始位置偏移；
+     * offset 值相对 offsetParent 计算，不受祖先 transform 影响。
+     */
     setSliderStyle({
-      width: `${elRect.width}px`,
-      height: `${elRect.height}px`,
-      transform: `translate(${left}px, ${top}px)`,
+      width: `${el.offsetWidth}px`,
+      height: `${el.offsetHeight}px`,
+      transform: `translate(${el.offsetLeft}px, ${el.offsetTop}px)`,
     })
   }, [activeIndex])
 
