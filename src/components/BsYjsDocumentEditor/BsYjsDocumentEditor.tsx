@@ -1,17 +1,21 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { EditorContent } from '@zengchaowu/ui-shared-rich-text-react'
 import type { Editor } from '@zengchaowu/ui-shared-rich-text/core'
 import { isEditableTarget } from '@zengchaowu/shared/vue-hooks/dom/useModKeyShortcut'
 import { CwIcon } from '../CwIcon'
+import { CwSelect } from '../CwSelect'
 import { showMessage } from '../../utils/appMessage'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
 import { useDocumentSlash } from './useDocumentSlash'
+import { useDocumentAiFlash } from './useDocumentAiFlash'
+import BsDocumentSlashPanel from './BsDocumentSlashPanel'
+import { showBsDocumentLinkDialog } from './showBsDocumentLinkDialog'
 import { chainOf } from './commands'
 import type { BsYjsDocumentEditorProps } from './types'
 
 const toolbarBtn =
   'inline-flex h-7 min-w-7 items-center justify-center rounded border-0 bg-transparent px-1.5 text-[length:var(--font-size-body)] leading-none text-[var(--text-color-secondary)] transition-colors duration-150 hover:bg-[var(--bg-color-component-hover)] hover:text-[var(--text-color-primary)] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-[var(--text-color-secondary)]'
-const toolbarBtnOn = 'bg-[var(--button-brand-tint-hover-bg)] text-[var(--brand-color-6)]'
+const toolbarBtnOn = '!bg-[var(--button-brand-tint-active-bg)] !text-[var(--brand-color-6)] hover:!bg-[var(--button-brand-tint-active-bg)] hover:!text-[var(--brand-color-6)]'
 const tiptapClass = [
   '[&_.ProseMirror]:min-h-[18rem] [&_.ProseMirror]:text-[length:var(--font-size-body-md)] [&_.ProseMirror]:leading-[1.75] [&_.ProseMirror]:text-[var(--text-color-primary)] [&_.ProseMirror]:outline-none',
   '[&_.ProseMirror>*+*]:mt-[0.25em]',
@@ -23,8 +27,6 @@ const tiptapClass = [
   '[&_.ProseMirror_ol]:my-[0.35em] [&_.ProseMirror_ol]:list-decimal [&_.ProseMirror_ol]:pl-6',
   '[&_.ProseMirror_ul[data-type=taskList]]:list-none [&_.ProseMirror_ul[data-type=taskList]]:pl-[0.15rem]',
   '[&_.ProseMirror_ul[data-type=taskList]_li]:flex [&_.ProseMirror_ul[data-type=taskList]_li]:items-start [&_.ProseMirror_ul[data-type=taskList]_li]:gap-2',
-  '[&_.ProseMirror_ul[data-type=taskList]_li>label]:mt-[0.35rem]',
-  '[&_.ProseMirror_ul[data-type=taskList]_li>div]:flex-1',
   '[&_.ProseMirror_li]:my-[0.12em]',
   '[&_.ProseMirror_blockquote]:my-[0.65em] [&_.ProseMirror_blockquote]:border-l-[3px] [&_.ProseMirror_blockquote]:border-[var(--border-color)] [&_.ProseMirror_blockquote]:py-[0.15rem] [&_.ProseMirror_blockquote]:pl-[0.85rem] [&_.ProseMirror_blockquote]:text-[var(--text-color-secondary)]',
   '[&_.ProseMirror_code]:rounded [&_.ProseMirror_code]:bg-[var(--bg-color-secondarycontainer)] [&_.ProseMirror_code]:px-[0.35em] [&_.ProseMirror_code]:py-[0.1em] [&_.ProseMirror_code]:font-mono [&_.ProseMirror_code]:text-[0.92em]',
@@ -36,11 +38,8 @@ const tiptapClass = [
   // Tailwind 任意变体会把类名里的 `__` 当空格转义坏，规则整条失效，头像就会挤进正文。
 ].join(' ')
 
-/** 协同文档编辑器：飞书风工具栏 + 标题 + 正文 + 「/」命令菜单 */
-export default function BsYjsDocumentEditor({
-  state,
-  actions,
-}: BsYjsDocumentEditorProps) {
+/** 协同文档编辑器：飞书风工具栏 + 正文 + 「/」命令菜单 */
+export default function BsYjsDocumentEditor({ state }: BsYjsDocumentEditorProps) {
   const t = useCommonDocEditorText()
 
   const editor = state.editor
@@ -49,28 +48,30 @@ export default function BsYjsDocumentEditor({
   const {
     slashOpen,
     slashIndex,
-    slashPos,
+    slashReference,
     slashItems,
     syncSlashMenu,
     applySlashItem,
+    setSlashOpen,
+    setSlashIndex,
     onSlashKeydown,
   } = useDocumentSlash({ editor, readonly })
 
+  /** AI 改完正文后闪一下改动处，token 相同表示同一次改动，不重复播放 */
+  useDocumentAiFlash(editor, state.aiFlash, !readonly)
+
   /** 编辑器 transaction 计数：选区 / 内容变化后让工具栏与撤销可用性重算 */
   const [selectionTick, setSelectionTick] = useState(0)
-  const [titleDraft, setTitleDraft] = useState(state.title || '')
-  /** 防抖提交读最新输入值（对应 Vue 里 titleDraft ref 的同步可读） */
-  const titleDraftRef = useRef(titleDraft)
-  titleDraftRef.current = titleDraft
-  const titleSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  // 对应 Vue watch(() => state.title)：外部改了标题就同步到输入框
-  useEffect(() => {
-    setTitleDraft((prev) => (state.title !== prev ? state.title || '' : prev))
-  }, [state.title])
+  const editorRef = useRef(editor)
+  editorRef.current = editor
+  const readonlyRef = useRef(readonly)
+  readonlyRef.current = readonly
+  const closeLinkDialogRef = useRef<(() => void) | null>(null)
 
   // 对应 Vue watch(() => state.editor, { immediate: true })
   useEffect(() => {
+    closeLinkDialogRef.current?.()
+    closeLinkDialogRef.current = null
     if (!editor) return
     const handler = () => {
       setSelectionTick((value) => value + 1)
@@ -79,6 +80,8 @@ export default function BsYjsDocumentEditor({
     editor.on('transaction', handler)
     return () => {
       editor.off('transaction', handler)
+      closeLinkDialogRef.current?.()
+      closeLinkDialogRef.current = null
     }
   }, [editor, syncSlashMenu])
 
@@ -90,6 +93,12 @@ export default function BsYjsDocumentEditor({
     if (editor.isActive('heading', { level: 3 })) return 'h3'
     return 'paragraph'
   }, [editor, selectionTick])
+  const blockTypeOptions = useMemo(() => [
+    { value: 'paragraph', label: t('commonDocEditor.paragraph') },
+    { value: 'h1', label: t('commonDocEditor.heading1') },
+    { value: 'h2', label: t('commonDocEditor.heading2') },
+    { value: 'h3', label: t('commonDocEditor.heading3') },
+  ], [t])
 
   function isActive(
     nameOrAttrs: string | Record<string, unknown>,
@@ -116,8 +125,8 @@ export default function BsYjsDocumentEditor({
     return editor?.can().redo() ?? false
   }, [editor, selectionTick])
 
-  function onBlockTypeChange(event: ChangeEvent<HTMLSelectElement>) {
-    const value = event.target.value
+  function onBlockTypeChange(value: string | number | Array<string | number> | null) {
+    if (typeof value !== 'string') return
     run((target) => {
       if (value === 'h1') target.chain().focus().toggleHeading({ level: 1 }).run()
       else if (value === 'h2') target.chain().focus().toggleHeading({ level: 2 }).run()
@@ -126,38 +135,29 @@ export default function BsYjsDocumentEditor({
     })
   }
 
-  function setLink() {
-    run((target) => {
-      const prev = target.getAttributes('link').href as string | undefined
-      const url = window.prompt(t('commonDocEditor.linkPrompt'), prev || 'https://')
-      if (url === null) return
-      if (!url.trim()) {
-        chainOf(target).extendMarkRange('link').unsetLink().run()
-        return
-      }
-      chainOf(target).extendMarkRange('link').setLink({ href: url.trim() }).run()
+  async function setLink() {
+    const target = editorRef.current
+    if (!target || readonlyRef.current) return
+    closeLinkDialogRef.current?.()
+    const previous = target.getAttributes('link').href as string | undefined
+    const dialog = showBsDocumentLinkDialog({
+      initialValue: previous || 'https://',
+      showRemove: Boolean(previous),
     })
-  }
-
-  /** 标题防抖提交，避免每敲一个字都打接口 */
-  function pushTitle(immediate = false) {
-    if (readonly) return
-    if (titleSaveTimerRef.current) clearTimeout(titleSaveTimerRef.current)
-    const commit = () => {
-      titleSaveTimerRef.current = null
-      const next = titleDraftRef.current.trim() || t('commonDocEditor.untitled')
-      actions?.updateTitle?.(next)
+    closeLinkDialogRef.current = dialog.close
+    const url = await dialog.promise
+    if (closeLinkDialogRef.current !== dialog.close) return
+    closeLinkDialogRef.current = null
+    if (editorRef.current !== target || target.isDestroyed || readonlyRef.current) return
+    if (url === null) {
+      target.chain().focus().run()
+      return
     }
-    if (immediate) commit()
-    else titleSaveTimerRef.current = setTimeout(commit, 400)
-  }
-
-  function onTitleBlur() {
-    if (readonly) return
-    const next = titleDraftRef.current.trim() || t('commonDocEditor.untitled')
-    titleDraftRef.current = next
-    setTitleDraft(next)
-    pushTitle(true)
+    if (!url.trim()) {
+      chainOf(target).extendMarkRange('link').unsetLink().run()
+      return
+    }
+    chainOf(target).extendMarkRange('link').setLink({ href: url.trim() }).run()
   }
 
   /**
@@ -173,12 +173,6 @@ export default function BsYjsDocumentEditor({
     if (key === 's') {
       ev.preventDefault()
       if (readonly) return
-      // 正文实时同步，只有标题是防抖提交：这里立即落一次，避免 Ctrl+S 后标题还没保存
-      if (titleSaveTimerRef.current) {
-        clearTimeout(titleSaveTimerRef.current)
-        titleSaveTimerRef.current = null
-      }
-      pushTitle(true)
       const syncState = state.syncState
       if (state.collabError || syncState === 'offline') {
         showMessage(t('commonDocEditor.saveOffline'), 'error')
@@ -229,12 +223,23 @@ export default function BsYjsDocumentEditor({
     }
   }, [editor])
 
-  useEffect(
-    () => () => {
-      if (titleSaveTimerRef.current) clearTimeout(titleSaveTimerRef.current)
-    },
-    [],
-  )
+  useEffect(() => {
+    const dom = editor?.view.dom
+    if (!dom) return
+    if (slashOpen && slashItems.length) {
+      dom.setAttribute('aria-controls', 'cw-doc-slash-listbox')
+      const active = slashItems[slashIndex]
+      if (active) dom.setAttribute('aria-activedescendant', `cw-doc-slash-${active.id}`)
+      else dom.removeAttribute('aria-activedescendant')
+    } else {
+      dom.removeAttribute('aria-controls')
+      dom.removeAttribute('aria-activedescendant')
+    }
+    return () => {
+      dom.removeAttribute('aria-controls')
+      dom.removeAttribute('aria-activedescendant')
+    }
+  }, [editor, slashOpen, slashIndex, slashItems])
 
   function openInsertMenu() {
     run((target) => {
@@ -295,17 +300,16 @@ export default function BsYjsDocumentEditor({
 
           <span className="mx-1 h-4 w-px shrink-0 bg-[var(--border-color)]" />
 
-          <select
-            className="h-7 cursor-pointer rounded border-0 bg-transparent px-1.5 text-[length:var(--font-size-body)] text-[var(--text-color-secondary)] outline-none hover:bg-[var(--bg-color-component-hover)] hover:text-[var(--text-color-primary)]"
+          <CwSelect
+            className="w-24"
+            options={blockTypeOptions}
             value={blockType}
+            size="small"
+            inputAppearance="plain"
             title={t('commonDocEditor.textStyle')}
+            texts={{ inputTexts: { label: t('commonDocEditor.textStyle') } }}
             onChange={onBlockTypeChange}
-          >
-            <option value="paragraph">{t('commonDocEditor.paragraph')}</option>
-            <option value="h1">{t('commonDocEditor.heading1')}</option>
-            <option value="h2">{t('commonDocEditor.heading2')}</option>
-            <option value="h3">{t('commonDocEditor.heading3')}</option>
-          </select>
+          />
 
           <span className="mx-1 h-4 w-px shrink-0 bg-[var(--border-color)]" />
 
@@ -315,6 +319,8 @@ export default function BsYjsDocumentEditor({
               .filter(Boolean)
               .join(' ')}
             title={t('commonDocEditor.bold')}
+            aria-label={t('commonDocEditor.bold')}
+            aria-pressed={isActive('bold')}
             onClick={() => run((target) => target.chain().focus().toggleBold().run())}
           >
             B
@@ -325,6 +331,8 @@ export default function BsYjsDocumentEditor({
               .filter(Boolean)
               .join(' ')}
             title={t('commonDocEditor.italic')}
+            aria-label={t('commonDocEditor.italic')}
+            aria-pressed={isActive('italic')}
             onClick={() => run((target) => target.chain().focus().toggleItalic().run())}
           >
             I
@@ -335,6 +343,8 @@ export default function BsYjsDocumentEditor({
               .filter(Boolean)
               .join(' ')}
             title={t('commonDocEditor.underline')}
+            aria-label={t('commonDocEditor.underline')}
+            aria-pressed={isActive('underline')}
             onClick={() => run((target) => chainOf(target).toggleUnderline().run())}
           >
             U
@@ -345,6 +355,8 @@ export default function BsYjsDocumentEditor({
               .filter(Boolean)
               .join(' ')}
             title={t('commonDocEditor.strike')}
+            aria-label={t('commonDocEditor.strike')}
+            aria-pressed={isActive('strike')}
             onClick={() => run((target) => target.chain().focus().toggleStrike().run())}
           >
             S
@@ -358,6 +370,8 @@ export default function BsYjsDocumentEditor({
               .filter(Boolean)
               .join(' ')}
             title={t('commonDocEditor.bulletList')}
+            aria-label={t('commonDocEditor.bulletList')}
+            aria-pressed={isActive('bulletList')}
             onClick={() => run((target) => target.chain().focus().toggleBulletList().run())}
           >
             •
@@ -368,6 +382,8 @@ export default function BsYjsDocumentEditor({
               .filter(Boolean)
               .join(' ')}
             title={t('commonDocEditor.orderedList')}
+            aria-label={t('commonDocEditor.orderedList')}
+            aria-pressed={isActive('orderedList')}
             onClick={() => run((target) => target.chain().focus().toggleOrderedList().run())}
           >
             1.
@@ -378,6 +394,8 @@ export default function BsYjsDocumentEditor({
               .filter(Boolean)
               .join(' ')}
             title={t('commonDocEditor.taskList')}
+            aria-label={t('commonDocEditor.taskList')}
+            aria-pressed={isActive('taskList')}
             onClick={() => run((target) => chainOf(target).toggleTaskList().run())}
           >
             <CwIcon name="common--status--checkbox-line" prefix="icon" size={1.125} />
@@ -388,6 +406,8 @@ export default function BsYjsDocumentEditor({
               .filter(Boolean)
               .join(' ')}
             title={t('commonDocEditor.link')}
+            aria-label={t('commonDocEditor.link')}
+            aria-pressed={isActive('link')}
             onClick={setLink}
           >
             <CwIcon name="common--action--link-line" prefix="icon" size={1.125} />
@@ -401,6 +421,8 @@ export default function BsYjsDocumentEditor({
               .filter(Boolean)
               .join(' ')}
             title={t('commonDocEditor.alignLeft')}
+            aria-label={t('commonDocEditor.alignLeft')}
+            aria-pressed={isActive({ textAlign: 'left' })}
             onClick={() => run((target) => chainOf(target).setTextAlign('left').run())}
           >
             <CwIcon name="draw--align--left-line" prefix="icon" size={1.125} />
@@ -411,6 +433,8 @@ export default function BsYjsDocumentEditor({
               .filter(Boolean)
               .join(' ')}
             title={t('commonDocEditor.alignCenter')}
+            aria-label={t('commonDocEditor.alignCenter')}
+            aria-pressed={isActive({ textAlign: 'center' })}
             onClick={() => run((target) => chainOf(target).setTextAlign('center').run())}
           >
             <CwIcon
@@ -425,6 +449,8 @@ export default function BsYjsDocumentEditor({
               .filter(Boolean)
               .join(' ')}
             title={t('commonDocEditor.alignRight')}
+            aria-label={t('commonDocEditor.alignRight')}
+            aria-pressed={isActive({ textAlign: 'right' })}
             onClick={() => run((target) => chainOf(target).setTextAlign('right').run())}
           >
             <CwIcon name="draw--align--right-line" prefix="icon" size={1.125} />
@@ -438,6 +464,8 @@ export default function BsYjsDocumentEditor({
               .filter(Boolean)
               .join(' ')}
             title={t('commonDocEditor.blockquote')}
+            aria-label={t('commonDocEditor.blockquote')}
+            aria-pressed={isActive('blockquote')}
             onClick={() => run((target) => target.chain().focus().toggleBlockquote().run())}
           >
             “
@@ -448,6 +476,8 @@ export default function BsYjsDocumentEditor({
               .filter(Boolean)
               .join(' ')}
             title={t('commonDocEditor.codeBlock')}
+            aria-label={t('commonDocEditor.codeBlock')}
+            aria-pressed={isActive('codeBlock')}
             onClick={() => run((target) => target.chain().focus().toggleCodeBlock().run())}
           >
             <CwIcon name="common--nav--code-line" prefix="icon" size={1.125} />
@@ -455,70 +485,23 @@ export default function BsYjsDocumentEditor({
         </div>
       ) : null}
 
-      <div className="min-h-0 flex-1 overflow-auto">
-        <div className="mx-auto w-full max-w-[52rem] px-6 pb-16 pt-10 sm:px-12">
-          <textarea
-            className="m-0 w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-[2rem] font-bold leading-[1.35] tracking-tight text-[var(--text-color-primary)] outline-none placeholder:text-[var(--text-color-placeholder)]"
-            rows={1}
-            value={titleDraft}
-            readOnly={readonly}
-            placeholder={t('commonDocEditor.titlePlaceholder')}
-            onChange={(event) => {
-              const value = event.target.value
-              titleDraftRef.current = value
-              setTitleDraft(value)
-              pushTitle()
-            }}
-            onBlur={onTitleBlur}
-          />
-
-          {state.ownerName || state.createdAtLabel ? (
-            <div className="mt-3 mb-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-[length:var(--font-size-body)] text-[var(--text-color-secondary)]">
-              {state.ownerName ? (
-                <span className="inline-flex items-center gap-1">{state.ownerName}</span>
-              ) : null}
-              {state.createdAtLabel ? (
-                <span className="inline-flex items-center gap-1">{state.createdAtLabel}</span>
-              ) : null}
-            </div>
-          ) : null}
-
+      <div data-cw-thumb-capture className="min-h-0 flex-1 overflow-auto">
+        <div
+          className={`mx-auto w-full max-w-[52rem] pb-16 pt-10 ${state.captureMode ? 'px-3' : 'px-6 sm:px-12'}`}
+        >
           {editor ? <EditorContent editor={editor} className={tiptapClass} /> : null}
         </div>
       </div>
 
-      {slashOpen && slashItems.length ? (
-        <div
-          className="fixed z-[var(--z-index-dropdown)] max-h-[18rem] w-64 overflow-auto rounded-lg border border-[var(--border-color)] bg-[var(--bg-color-container)] p-1.5 shadow-[var(--shadow-2)]"
-          style={{ left: `${slashPos.left}px`, top: `${slashPos.top}px` }}
-        >
-          {slashItems.map((item, idx) => (
-            <button
-              key={item.id}
-              type="button"
-              className={[
-                'flex w-full cursor-pointer flex-col gap-0.5 rounded-md border-0 bg-transparent px-2 py-1.5 text-left text-[var(--text-color-primary)] hover:bg-[var(--bg-color-component-hover)]',
-                idx === slashIndex
-                  ? 'bg-[var(--bg-color-component-hover)]'
-                  : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              onMouseDown={(event) => {
-                event.preventDefault()
-                applySlashItem(item)
-              }}
-            >
-              <span className="text-[length:var(--font-size-body)] font-medium">
-                {item.label}
-              </span>
-              <span className="origin-left scale-[0.92] text-[length:var(--font-size-body)] text-[var(--text-color-secondary)]">
-                {item.description}
-              </span>
-            </button>
-          ))}
-        </div>
-      ) : null}
+      <BsDocumentSlashPanel
+        modelValue={slashOpen && slashItems.length > 0}
+        items={slashItems}
+        activeIndex={slashIndex}
+        virtualReference={slashReference}
+        onChange={setSlashOpen}
+        onSelect={applySlashItem}
+        onHighlight={setSlashIndex}
+      />
     </div>
   )
 }

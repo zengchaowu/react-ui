@@ -118,6 +118,8 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
       syncWidthsFromBody,
       defaultExpandFillColumns,
       stretchFitColumnsToContainer,
+      measureOnRowCommitOnly,
+      fitRemainderStrategy,
       bodyLayout,
     } = useTableConfig(config)
 
@@ -337,6 +339,8 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
       isResizingRef,
       expandFillColumns,
       stretchFitColumnsToContainer,
+      measureOnRowCommitOnly,
+      fitRemainderStrategy,
       onAfterSync: () => {
         scheduleExpandFillUpdate()
       },

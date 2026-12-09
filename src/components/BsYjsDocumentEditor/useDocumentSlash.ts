@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Editor } from '@zengchaowu/ui-shared-rich-text/core'
+import type { VirtualElement } from '@zengchaowu/ui-shared/components/CwPopup/types/state'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
 import { chainOf } from './commands'
 import type { BsDocumentSlashItem } from './types'
@@ -23,7 +24,7 @@ function filterSlashItems(items: BsDocumentSlashItem[], query: string): BsDocume
   return items.filter((item) => {
     if (item.label.toLowerCase().includes(q)) return true
     if (item.description.toLowerCase().includes(q)) return true
-    return item.keywords.some((k) => k.toLowerCase().includes(k))
+    return item.keywords.some((k) => k.toLowerCase().includes(q))
   })
 }
 
@@ -37,7 +38,7 @@ export function useDocumentSlash(opts: { editor: Editor | null; readonly: boolea
   const [slashOpen, setSlashOpen] = useState(false)
   const [slashQuery, setSlashQuery] = useState('')
   const [slashIndex, setSlashIndex] = useState(0)
-  const [slashPos, setSlashPos] = useState({ left: 0, top: 0 })
+  const [slashReference, setSlashReference] = useState<VirtualElement>()
 
   /** 命中 `/query` 的替换范围（对应 Vue 里的 slashFrom / slashTo） */
   const slashRangeRef = useRef({ from: 0, to: 0 })
@@ -135,10 +136,13 @@ export function useDocumentSlash(opts: { editor: Editor | null; readonly: boolea
 
   function positionMenu(editor: Editor, pos: number) {
     try {
-      const coords = editor.view.coordsAtPos(pos)
-      const left = Math.min(coords.left, window.innerWidth - 280)
-      const top = Math.min(coords.bottom + 6, window.innerHeight - 320)
-      setSlashPos({ left: Math.max(8, left), top: Math.max(8, top) })
+      editor.view.coordsAtPos(pos)
+      setSlashReference({
+        getBoundingClientRect: () => {
+          const coords = editor.view.coordsAtPos(slashRangeRef.current.from)
+          return new DOMRect(coords.left, coords.bottom, coords.right - coords.left, 0)
+        },
+      })
     } catch {
       // 编辑器尚未完成排版时拿不到坐标，保持上一次位置即可
     }
@@ -206,10 +210,12 @@ export function useDocumentSlash(opts: { editor: Editor | null; readonly: boolea
   return {
     slashOpen,
     slashIndex,
-    slashPos,
+    slashReference,
     slashItems: visibleItems,
     syncSlashMenu,
     applySlashItem,
+    setSlashOpen,
+    setSlashIndex,
     onSlashKeydown,
   }
 }

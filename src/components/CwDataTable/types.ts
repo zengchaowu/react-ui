@@ -101,9 +101,21 @@ export interface CwDataTableConfig {
   defaultExpandFillColumns?: boolean
   /**
    * fitContent 列：单列内容基线有上限（过长换行）。
-   * 基线之和不超过容器时按比例铺满，超出时横向滚动。
+   * 基线之和不超过容器时按 `fitRemainderStrategy` 分配余量，超出时横向滚动。
    */
   stretchFitColumnsToContainer?: boolean
+  /**
+   * 流式 Markdown 表：只在新行提交（行数变化）时重测列宽，
+   * 忽略行内 token 级更新，避免流式过程中反复测量导致列宽抖动。
+   * 默认 false（保持原有「行内容变化即重测」行为）。
+   */
+  measureOnRowCommitOnly?: boolean
+  /**
+   * fitContent 列宽总和小于容器时的余量分配策略：
+   * - `scale`（默认）：所有列按比例放大铺满容器
+   * - `widest`：只把余量加给当前最宽列，其余列保持测量值（流式下更稳定）
+   */
+  fitRemainderStrategy?: 'scale' | 'widest'
   /** 无行/列分割线（适合嵌入文件列表等轻量场景） */
   borderless?: boolean
   /** 表头无背景色（透明，与表体一致） */

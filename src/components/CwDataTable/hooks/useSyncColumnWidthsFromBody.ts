@@ -29,6 +29,13 @@ export interface UseSyncColumnWidthsFromBodyOptions {
   expandFillColumns: boolean
   /** Markdown 表：列基线有上限，放得下时铺满，放不下时横向滚动 */
   stretchFitColumnsToContainer: boolean
+  /**
+   * 流式 Markdown 表：只在新行提交（行数变化）时重测列宽，
+   * 忽略行内 token 级更新，避免流式过程中反复测量导致列宽抖动。
+   */
+  measureOnRowCommitOnly?: boolean
+  /** fitContent 列余量分配策略，见 layoutBoundedFitColumns */
+  fitRemainderStrategy?: 'scale' | 'widest'
   onAfterSync?: () => void
 }
 
@@ -90,6 +97,7 @@ export function useSyncColumnWidthsFromBody(options: UseSyncColumnWidthsFromBody
           visibleColumnsRef.current,
           widths,
           body.clientWidth,
+          options.fitRemainderStrategy ?? 'scale',
         )
       : syncFitContentColumnWidths(
           headerRow,
@@ -127,6 +135,7 @@ export function useSyncColumnWidthsFromBody(options: UseSyncColumnWidthsFromBody
     options.loading,
     options.modelValue.length,
     options.stretchFitColumnsToContainer,
+    options.fitRemainderStrategy,
     options.isResizingRef,
     options.headerRef,
     options.expandFillColumns,
@@ -170,7 +179,10 @@ export function useSyncColumnWidthsFromBody(options: UseSyncColumnWidthsFromBody
   useEffect(() => {
     const head = options.modelValue[0]
     const tail = options.modelValue[options.modelValue.length - 1]
-    if (
+    if (options.measureOnRowCommitOnly) {
+      // 行提交后内容不再变：只认行数变化，token 级更新不重测
+      if (options.modelValue.length === prevModelLengthRef.current) return
+    } else if (
       head === prevModelHeadRef.current &&
       tail === prevModelTailRef.current &&
       options.modelValue.length === prevModelLengthRef.current
@@ -182,7 +194,7 @@ export function useSyncColumnWidthsFromBody(options: UseSyncColumnWidthsFromBody
     prevModelLengthRef.current = options.modelValue.length
     forceMeasureRef.current = true
     scheduleWidthSync()
-  }, [options.modelValue, scheduleWidthSync])
+  }, [options.modelValue, options.measureOnRowCommitOnly, scheduleWidthSync])
 
   const prevExpandFillRef = useRef(options.expandFillColumns)
   useEffect(() => {

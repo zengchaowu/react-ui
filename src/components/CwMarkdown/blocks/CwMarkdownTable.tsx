@@ -81,6 +81,9 @@ export function CwMarkdownTable({ block }: CwMarkdownTableProps) {
     syncColumnWidthsFromBody: true,
     defaultExpandFillColumns: false,
     stretchFitColumnsToContainer: true,
+    /** 流式表：只在换行提交新行时重测，余量只给最宽列，避免列宽反复抖动 */
+    measureOnRowCommitOnly: true,
+    fitRemainderStrategy: 'widest',
     /** 内嵌 markdown 表：高度随行数，由消息区外层滚动 */
     bodyLayout: 'content',
   }

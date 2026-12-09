@@ -1,4 +1,4 @@
-/** 协同文档编辑器（BsYjsDocumentEditor）：工具栏、标题、斜杠菜单与保存提示文案（与 vue-ui 同名域逐 key 对齐）。 */
+/** 协同文档编辑器（BsYjsDocumentEditor）：工具栏、斜杠菜单与保存提示文案（与 vue-ui 同名域逐 key 对齐）。 */
 import type { I18nTranslation } from '@zengchaowu/shared/reactive/createReactiveI18n'
 import { createCwDomainI18n } from '../index'
 
@@ -24,9 +24,12 @@ export const zhCN: I18nTranslation = {
   alignRight: '右对齐',
   blockquote: '引用',
   codeBlock: '代码块',
-  linkPrompt: '输入链接地址',
-  titlePlaceholder: '无标题文档',
-  untitled: '未命名文档',
+  linkDialogTitle: '编辑链接',
+  linkUrlPlaceholder: 'https://example.com',
+  linkSave: '保存',
+  linkCancel: '取消',
+  linkRemove: '移除链接',
+  taskCheckbox: '切换任务完成状态',
   editorPlaceholder: '输入 "/" 插入',
   saveSynced: '内容已实时保存',
   savePending: '正在与云端同步，请稍候',
@@ -75,9 +78,12 @@ export const en: I18nTranslation = {
   alignRight: 'Align right',
   blockquote: 'Quote',
   codeBlock: 'Code block',
-  linkPrompt: 'Enter link URL',
-  titlePlaceholder: 'Untitled document',
-  untitled: 'Untitled document',
+  linkDialogTitle: 'Edit link',
+  linkUrlPlaceholder: 'https://example.com',
+  linkSave: 'Save',
+  linkCancel: 'Cancel',
+  linkRemove: 'Remove link',
+  taskCheckbox: 'Toggle task completion',
   editorPlaceholder: 'Type "/" to insert',
   saveSynced: 'All changes synced',
   savePending: 'Syncing to cloud, please wait',

@@ -13,6 +13,7 @@ export function CwCheckbox({
   readonly = false,
   size = 'medium',
   appearance = 'default',
+  ariaLabel,
   texts: _texts,
   children,
   className,
@@ -132,6 +133,7 @@ export function CwCheckbox({
         ref={checkboxRef}
         className={checkboxClassList}
         role="checkbox"
+        aria-label={ariaLabel}
         aria-checked={ariaChecked}
         aria-disabled={disabled ? 'true' : 'false'}
         aria-readonly={readonly ? 'true' : 'false'}

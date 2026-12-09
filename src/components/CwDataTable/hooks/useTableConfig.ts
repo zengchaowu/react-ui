@@ -25,6 +25,10 @@ export function useTableConfig(config: CwDataTableConfig) {
   const syncWidthsFromBody = config.syncColumnWidthsFromBody !== false
   const defaultExpandFillColumns = config.defaultExpandFillColumns === true
   const stretchFitColumnsToContainer = config.stretchFitColumnsToContainer === true
+  /** 流式 Markdown 表：只在新行提交时重测列宽 */
+  const measureOnRowCommitOnly = config.measureOnRowCommitOnly === true
+  /** fitContent 列余量分配策略 */
+  const fitRemainderStrategy = config.fitRemainderStrategy ?? 'scale'
   const bodyLayout = config.bodyLayout ?? 'fill'
 
   return {
@@ -46,6 +50,8 @@ export function useTableConfig(config: CwDataTableConfig) {
     syncWidthsFromBody,
     defaultExpandFillColumns,
     stretchFitColumnsToContainer,
+    measureOnRowCommitOnly,
+    fitRemainderStrategy,
     bodyLayout,
   }
 }
