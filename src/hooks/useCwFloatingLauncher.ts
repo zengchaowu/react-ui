@@ -10,8 +10,8 @@ import { readBrowserHostFromGlobalThis } from '@zengchaowu/shared/functions/brow
 /** 悬浮入口按钮默认边长（与组件 `h-12 w-12` 一致） */
 const DEFAULT_LAUNCHER_SIZE = 48
 
-/** `useCwFloatingWindowEntryLauncher` 的配置 */
-export interface UseCwFloatingWindowEntryLauncherOptions {
+/** `useCwFloatingLauncher` 的配置 */
+export interface UseCwFloatingLauncherOptions {
   /** 位置持久化的 localStorage key；为空时不持久化 */
   storageKey?: string
   /** 位移超过该值才判定为拖动，否则按点击处理，默认 4px */
@@ -48,13 +48,13 @@ function readGestureDocument(): LauncherGestureDocument | undefined {
 
 /**
  * 悬浮入口按钮的拖动定位（React 版 `useBrowserFloatingWindowLauncher`）：
- * 位置状态、钳制、持久化与指针手势。
+ * 位置状态、钳制、持久化与指针手势，被 `CwFloatingEntry` 与 `CwFloatingIconToggle` 共用。
  *
  * 与 Vue 版行为一致：未拖动过时 `launcherStyle` 为 null，入口继续由宿主传入的定位 class
  * 决定位置；拖动后改用 `left/top` 定位，避免与 `right/bottom` 同时生效导致覆盖。
  */
-export function useCwFloatingWindowEntryLauncher(
-  options: UseCwFloatingWindowEntryLauncherOptions = {},
+export function useCwFloatingLauncher(
+  options: UseCwFloatingLauncherOptions = {},
 ) {
   const dragThreshold = options.dragThreshold ?? 4
   const viewportMargin = options.viewportMargin ?? 0
@@ -176,7 +176,7 @@ export function useCwFloatingWindowEntryLauncher(
   )
 
   const onLauncherPointerDown = useCallback(
-    (event: ReactPointerEvent<HTMLButtonElement>) => {
+    (event: ReactPointerEvent<HTMLElement>) => {
       if (event.button !== 0) return
       const element = event.currentTarget
       const rect = element.getBoundingClientRect()

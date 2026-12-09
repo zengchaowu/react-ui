@@ -6,14 +6,14 @@ import { CwFloatingWindowShell } from '../CwFloatingWindowShell'
 import { CwFloatingWindowResizeHandles } from '../CwFloatingWindowResizeHandles'
 import { useCommonFloatingEntryText as useCwText } from '../../i18n/domains/commonFloatingEntry'
 import { useCwFloatingWindowEntryPanel } from './useCwFloatingWindowEntryPanel'
-import { useCwFloatingWindowEntryLauncher } from './useCwFloatingWindowEntryLauncher'
+import { useCwFloatingLauncher } from '../../hooks/useCwFloatingLauncher'
 import type { CwFloatingEntryProps } from './types'
 
 /**
  * 通用「悬浮入口 + 浮窗」：右下角圆形按钮，可拖动挪位，点击打开可拖拽 / 缩放 / 全屏的浮窗。
  *
  * 窗口几何、持久化、Esc 关闭与手势全部来自 `useCwFloatingWindowEntryPanel`；
- * 入口按钮的拖动定位来自 `useCwFloatingWindowEntryLauncher`；本组件只负责结构与文案。
+ * 入口按钮的拖动定位来自 `useCwFloatingLauncher`；本组件只负责结构与文案。
  * `ensureReady` 在首次打开前执行（如按需加载业务运行时），
  * 失败时回调 `onError`。面板内容首次打开后才挂载，关闭只隐藏，重开不重建内部连接。
  */
@@ -49,7 +49,7 @@ export function CwFloatingEntry({
     dragging: launcherDragging,
     onLauncherPointerDown,
     consumeLauncherDrag,
-  } = useCwFloatingWindowEntryLauncher({
+  } = useCwFloatingLauncher({
     storageKey: storageKey ? `${storageKey}.launcher` : undefined,
   })
 

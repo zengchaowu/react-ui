@@ -441,6 +441,7 @@ export * from './components/CwWorkAiResultCard'
 export * from './components/CwWorkDocVersionPanel'
 export * from './components/CwDocVersionList'
 export * from './components/CwFloatingEntry'
+export * from './components/CwFloatingIconToggle'
 export * from './components/CwPageDesigner'
 
 // ==================== CodeWorkspace 域（组件 / 钩子由 hooks 入口导出） ====================
