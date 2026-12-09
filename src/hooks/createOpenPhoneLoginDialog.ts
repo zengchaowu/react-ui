@@ -1,7 +1,7 @@
 import {
   createOpenPhoneLoginDialogCore,
   type CreateOpenPhoneLoginDialogDepsCore,
-} from '@zengchaowu/ui-shared/components/CwLoginDialog/createOpenPhoneLoginDialogCore'
+} from '@zengchaowu/shared/functions/auth/createOpenPhoneLoginDialogCore'
 import { showCwToast } from '../components/CwToast/showCwToast'
 import { translateCwText } from '../i18n'
 // 副作用：注册 common 域文案（本模块不在组件内，只能走 translateCwText）
