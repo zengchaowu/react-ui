@@ -84,7 +84,7 @@ export default function BsAiChatModelSelectPage({
               rightSlot={
                 isSelected(model.id) ? (
                   <CwIcon
-                    name="common--status--select-line"
+                    name="common--status--check-line"
                     prefix="icon"
                     className="shrink-0 text-[var(--brand-color-6)]"
                     size={1.125}

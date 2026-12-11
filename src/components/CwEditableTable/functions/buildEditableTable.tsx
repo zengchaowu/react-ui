@@ -30,6 +30,8 @@ export interface EditableTableContext {
   layout: 'fill' | 'content'
   /** 行号 gutter 列，文档内嵌表格关闭 */
   showRowNumber: boolean
+  /** 进入编辑的触发方式 */
+  editTrigger: 'double' | 'single'
   gridEpoch: number
   windowStart: number
   columnRenderCount: number
@@ -151,6 +153,7 @@ export function buildSheetTable(ctx: EditableTableContext): CwDataTableConfig {
         data-excel-col={String(colIndex)}
         onSelect={() => ctx.selectCell(rowIndex, colIndex)}
         onEdit={() => ctx.editCell(rowIndex, colIndex)}
+        editTrigger={ctx.editTrigger}
         onInput={(next) => ctx.setDraft(next)}
         onCancel={() => ctx.cancelEdit()}
         onCommit={(payload) => ctx.commitAt(rowIndex, colIndex, payload.value, payload.move)}

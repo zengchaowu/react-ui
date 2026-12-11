@@ -2,9 +2,9 @@
 
 @font-face {
     font-family: "asset";
-    src: url('asset.woff2?v=2026-12-04T08%3A59%3A43.429Z') format("woff2"),
-url('asset.woff?v=2026-12-04T08%3A59%3A43.429Z') format("woff"),
-url('asset.ttf?v=2026-12-04T08%3A59%3A43.429Z') format("truetype");
+    src: url('asset.woff2?v=2026-12-11T02:05:26.339386Z') format("woff2"),
+url('asset.woff?v=2026-12-11T02:05:26.339386Z') format("woff"),
+url('asset.ttf?v=2026-12-11T02:05:26.339386Z') format("truetype");
 }
 
 .asset {
@@ -700,4 +700,136 @@ i[class^="icon-"]:before, i[class*=" icon-"]:before {
 }
 .icon-windows--win-color:before {
     content: "\ee62";
+}
+.icon-common--action--check-line:before {
+    content: "\eed4";
+}
+.icon-common--action--clear-line:before {
+    content: "\eed5";
+}
+.icon-common--action--crop-line:before {
+    content: "\eed6";
+}
+.icon-common--action--edit-underline-line:before {
+    content: "\eed7";
+}
+.icon-common--action--invisible-line:before {
+    content: "\eed8";
+}
+.icon-common--action--more-vertical-line:before {
+    content: "\eed9";
+}
+.icon-common--action--open-line:before {
+    content: "\eeda";
+}
+.icon-common--action--redo-line:before {
+    content: "\eedb";
+}
+.icon-common--action--undo-line:before {
+    content: "\eedc";
+}
+.icon-common--action--unlink-line:before {
+    content: "\eedd";
+}
+.icon-common--action--visible-line:before {
+    content: "\eede";
+}
+.icon-common--doc--align-center-line:before {
+    content: "\eedf";
+}
+.icon-common--doc--align-left-line:before {
+    content: "\eee0";
+}
+.icon-common--doc--align-right-line:before {
+    content: "\eee1";
+}
+.icon-common--doc--bold-line:before {
+    content: "\eee2";
+}
+.icon-common--doc--bullet-list-line:before {
+    content: "\eee3";
+}
+.icon-common--doc--code-line:before {
+    content: "\eee4";
+}
+.icon-common--doc--columns-line:before {
+    content: "\eee5";
+}
+.icon-common--doc--divider-line:before {
+    content: "\eee6";
+}
+.icon-common--doc--double-row-line:before {
+    content: "\eee7";
+}
+.icon-common--doc--emoji-line:before {
+    content: "\eee8";
+}
+.icon-common--doc--file-line:before {
+    content: "\eee9";
+}
+.icon-common--doc--font-color-line:before {
+    content: "\eeea";
+}
+.icon-common--doc--formula-line:before {
+    content: "\eeeb";
+}
+.icon-common--doc--heading-1-line:before {
+    content: "\eeec";
+}
+.icon-common--doc--heading-2-line:before {
+    content: "\eeed";
+}
+.icon-common--doc--heading-3-line:before {
+    content: "\eeee";
+}
+.icon-common--doc--heading-4-line:before {
+    content: "\eeef";
+}
+.icon-common--doc--heading-5-line:before {
+    content: "\eef0";
+}
+.icon-common--doc--heading-6-line:before {
+    content: "\eef1";
+}
+.icon-common--doc--highlight-line:before {
+    content: "\eef2";
+}
+.icon-common--doc--italic-line:before {
+    content: "\eef3";
+}
+.icon-common--doc--ordered-list-line:before {
+    content: "\eef4";
+}
+.icon-common--doc--paragraph-line:before {
+    content: "\eef5";
+}
+.icon-common--doc--quote-line:before {
+    content: "\eef6";
+}
+.icon-common--doc--single-row-line:before {
+    content: "\eef7";
+}
+.icon-common--doc--strike-line:before {
+    content: "\eef8";
+}
+.icon-common--doc--tag-line:before {
+    content: "\eef9";
+}
+.icon-common--doc--task-list-line:before {
+    content: "\eefa";
+}
+.icon-common--doc--underline-line:before {
+    content: "\eefb";
+}
+.icon-common--doc--whiteboard-line:before {
+    content: "\eefc";
+}
+.icon-common--doc--copy-line:before {
+    content: "\eefd";
+}
+.icon-common--doc--link-view-line:before {
+    content: "\eefe";
+}
+.icon-common--doc--open-link-line:before {
+    content: "\eeff";
 }

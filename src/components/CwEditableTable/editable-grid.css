@@ -39,6 +39,15 @@
   background: transparent;
 }
 
+/* 表格右/下边界交给外层边框：最后一列、最后一行的格线让开，避免叠成 2px 粗线 */
+.cw-editable-table .cw-data-table .group > div:last-child:has([data-excel-grid='plain']) {
+  border-right-color: transparent;
+}
+
+.cw-editable-table .cw-data-table .cw-div__viewport .group:last-child > div:has([data-excel-grid='plain'])::after {
+  content: none;
+}
+
 /* 合并占位 /  padding 列：不画线，避免与 merge overlay 叠线 */
 .cw-editable-table .cw-data-table .group > div:has([data-excel-grid='covered']) {
   border-right-color: transparent;
@@ -70,7 +79,33 @@
   z-index: var(--z-index-above);
 }
 
-.cw-editable-table .cw-data-table > div:first-child .group > div::after {
+/*
+ * 表头（文档表格）：底色、底边、最小高度都由内核保证。
+ * 不依赖 Tailwind 产物——缓存未刷新时表头会退化成与正文同色（历史上因此「看不到表头」）。
+ * 单元格自带背景会盖住容器色，所以容器与单元格同时上色；
+ * 编辑态换成 textarea，保持透明才能露出表头色。
+ */
+.cw-editable-table .cw-data-table [data-cw-dt-header],
+.cw-editable-table .cw-data-table [data-cw-dt-header] .group > div {
+  background: var(--cw-excel-bg-header) !important;
+}
+
+.cw-editable-table .cw-data-table [data-cw-dt-header] {
+  border-bottom: 1px solid var(--cw-excel-border) !important;
+  /* 数据行有固定行高，表头格是 height:100%，不设最小高度会塌成 0 */
+  min-height: var(--cw-excel-header-height, 24px);
+}
+
+.cw-editable-table .cw-data-table [data-cw-dt-header] > .group {
+  min-height: inherit;
+}
+
+.cw-editable-table .cw-data-table [data-cw-dt-header] .group > div textarea {
+  background-color: transparent !important;
+}
+
+/* 表头行的底线由表头容器自身的 border-b 负责，不重复画（只清表头，不能误伤数据行） */
+.cw-editable-table .cw-data-table [data-cw-dt-header] .group > div::after {
   content: none;
   display: none;
 }

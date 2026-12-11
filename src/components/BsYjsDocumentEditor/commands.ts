@@ -20,6 +20,7 @@ type DocEditorChain = {
   setHorizontalRule(): DocEditorChain
   setTextAlign(align: 'left' | 'center' | 'right'): DocEditorChain
   extendMarkRange(name: string): DocEditorChain
+  setTextSelection(range: { from: number; to: number }): DocEditorChain
   setLink(attrs: { href: string }): DocEditorChain
   unsetLink(): DocEditorChain
   insertContent(content: string): DocEditorChain

@@ -8,6 +8,8 @@ export interface CwDesignViewportToolbarProps {
   canRedo?: boolean
   /** 只读模式 */
   readonly?: boolean
+  /** 是否显示撤销/重做 */
+  showHistory?: boolean
   className?: string
 }
 

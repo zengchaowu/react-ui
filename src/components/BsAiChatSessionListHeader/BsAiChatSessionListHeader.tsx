@@ -70,7 +70,7 @@ export default function BsAiChatSessionListHeader({
               onClick={onCollapse}
             >
               <CwIcon
-                name="common--layout--left-solid"
+                name="common--layout--left-filled"
                 prefix="icon"
                 mode="symbol"
                 size={1.125}

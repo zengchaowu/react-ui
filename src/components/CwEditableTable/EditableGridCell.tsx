@@ -5,6 +5,7 @@ import type {
   FocusEvent as ReactFocusEvent,
   HTMLAttributes,
   KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent as ReactMouseEvent,
 } from 'react'
 import { editableTableBase } from '@zengchaowu/ui-shared/components/CwEditableTable/styles'
 import { designPxToRem } from '@zengchaowu/ui-shared/functions/ui/cwRemSize'
@@ -25,6 +26,8 @@ export type EditableGridCellProps = Omit<
   selected: boolean
   editing: boolean
   readonly: boolean
+  /** 进入编辑的触发方式：double = 单击选中/双击编辑；single = 单击即编辑 */
+  editTrigger?: 'double' | 'single'
   /** 正在编辑时的内容，和上方编辑栏共用 */
   draft?: string
   /**
@@ -61,6 +64,7 @@ export function EditableGridCell({
   draftStore = null,
   typeover = null,
   autofocus = false,
+  editTrigger = 'double',
   surface = 'grid',
   borderShadow = '',
   borderRight = false,
@@ -147,7 +151,13 @@ export function EditableGridCell({
     // 用户已经接着打了字，不能再全选，否则下一个数字会把整段替换掉。
     if (document.activeElement === input && input.value !== original) return
     input.focus()
-    if (typeover == null) input.select()
+    if (editTrigger === 'single') {
+      // 单击即编辑：光标落在点击位置；选中后直接打字（typeover）时落到末尾
+      const caret = typeover != null ? null : clickCaretRef.current
+      clickCaretRef.current = null
+      const at = caret == null ? input.value.length : Math.min(caret, input.value.length)
+      input.setSelectionRange(at, at)
+    } else if (typeover == null) input.select()
     else input.setSelectionRange(input.value.length, input.value.length)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing])
@@ -177,6 +187,48 @@ export function EditableGridCell({
 
   function handleEdit() {
     if (readonly || liveRef.current.editing) return
+    onEdit?.()
+  }
+
+  /** 记录按下位置：拖动选区（位移超过阈值）时不进入编辑 */
+  const pointerDownRef = useRef<{ x: number; y: number } | null>(null)
+  /** 单击进入编辑时，按点击位置换算出的字符偏移 */
+  const clickCaretRef = useRef<number | null>(null)
+
+  /** 用浏览器的 caret 定位拿到点击处的文本偏移；点在空白/非文本节点时返回 null */
+  function caretOffsetAtPoint(x: number, y: number): number | null {
+    const doc = document as Document & {
+      caretRangeFromPoint?: (px: number, py: number) => Range | null
+      caretPositionFromPoint?: (px: number, py: number) => { offsetNode: Node; offset: number } | null
+    }
+    const range = doc.caretRangeFromPoint?.(x, y)
+    if (range) {
+      if (range.startContainer.nodeType === Node.TEXT_NODE) return range.startOffset
+      return null
+    }
+    const pos = doc.caretPositionFromPoint?.(x, y)
+    if (pos && pos.offsetNode.nodeType === Node.TEXT_NODE) return pos.offset
+    return null
+  }
+
+  function handleCellPointerDown(event: ReactMouseEvent) {
+    pointerDownRef.current = { x: event.clientX, y: event.clientY }
+  }
+
+  function handleCellClick(event: ReactMouseEvent) {
+    const start = pointerDownRef.current
+    pointerDownRef.current = null
+    const dragged = !!start && (Math.abs(event.clientX - start.x) > 4 || Math.abs(event.clientY - start.y) > 4)
+    if (editTrigger !== 'single') {
+      onSelect?.()
+      return
+    }
+    // 单击即编辑：拖动（框选）、只读、已在编辑时按选中处理，其余直接进编辑
+    if (readonly || liveRef.current.editing || dragged) {
+      onSelect?.()
+      return
+    }
+    clickCaretRef.current = caretOffsetAtPoint(event.clientX, event.clientY)
     onEdit?.()
   }
 
@@ -238,7 +290,7 @@ export function EditableGridCell({
         {...rest}
         ref={inputRef}
         rows={1}
-        className={[editableTableBase.cellInput, alignClass(true), editableTableBase.cellSelected]
+        className={[editableTableBase.cellInput, alignClass(true), editTrigger === 'single' ? '' : editableTableBase.cellSelected]
           .filter(Boolean)
           .join(' ')}
         data-excel-grid={surface === 'grid' ? 'plain' : undefined}
@@ -264,7 +316,7 @@ export function EditableGridCell({
         alignClass(false),
         !text && placeholder ? editableTableBase.cellPlaceholder : '',
         selected ? editableTableBase.cellSelected : '',
-        readonly ? '' : 'cursor-cell',
+        readonly ? '' : editTrigger === 'single' ? 'cursor-text' : 'cursor-cell',
         borderShadow ? 'z-[var(--z-index-above-high)]' : '',
       ]
         .filter(Boolean)
@@ -273,7 +325,8 @@ export function EditableGridCell({
       data-excel-br={borderRight ? '' : undefined}
       data-excel-bb={borderBottom ? '' : undefined}
       style={boxCss}
-      onClick={() => onSelect?.()}
+      onClick={handleCellClick}
+      onPointerDown={handleCellPointerDown}
       onDoubleClick={handleEdit}
     >
       {borderShadow ? (

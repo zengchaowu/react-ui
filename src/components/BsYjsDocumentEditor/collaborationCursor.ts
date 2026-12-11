@@ -20,11 +20,13 @@ export function renderBsCollaborationCursor(user: YjsCollabCursorUser): HTMLElem
 
   const caret = document.createElement('span')
   caret.className = 'collaboration-cursor__caret'
-  caret.style.position = 'relative'
+  // 脱离文档流，但保留 widget 的静态落点：块级节点 / GapCursor 不再撑出额外行
+  caret.style.position = 'absolute'
   caret.style.display = 'inline-block'
   caret.style.width = '0'
   caret.style.height = '1.1em'
-  caret.style.verticalAlign = 'text-bottom'
+  // 绝对定位后 vertical-align 不再生效；按当前行高居中，避免竖线相对正文偏上
+  caret.style.transform = 'translateY(calc(0.5lh - 0.55em))'
   caret.style.pointerEvents = 'none'
   // 光标是装饰：不参与文本选中，避免拖选正文时把头像一起框进去
   caret.style.userSelect = 'none'

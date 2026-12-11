@@ -21,7 +21,7 @@ export function BsDocumentTaskItemNodeView({
   return (
     <NodeViewWrapper as="li" data-type="taskItem" data-checked={checked}>
       <div
-        className="mt-[0.2rem] shrink-0"
+        className="flex h-[1.75em] shrink-0 items-center justify-center leading-none"
         contentEditable={false}
         data-cw-task-checkbox
         onPointerDown={(event) => event.stopPropagation()}
@@ -32,6 +32,7 @@ export function BsDocumentTaskItemNodeView({
           value={checked}
           readonly={!editor.isEditable}
           size="small"
+          className="h-3.5 w-3.5 shrink-0"
           ariaLabel={t('commonDocEditor.taskCheckbox')}
           onChange={onChecked}
         />

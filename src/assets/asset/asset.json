@@ -1579,6 +1579,314 @@
       "font_class": "windows--win-color",
       "unicode": "ee62",
       "unicode_decimal": 61026
+    },
+    {
+      "icon_id": "local-common--action--check-line",
+      "name": "common--action--check-line",
+      "font_class": "common--action--check-line",
+      "unicode": "eed4",
+      "unicode_decimal": "61140"
+    },
+    {
+      "icon_id": "local-common--action--clear-line",
+      "name": "common--action--clear-line",
+      "font_class": "common--action--clear-line",
+      "unicode": "eed5",
+      "unicode_decimal": "61141"
+    },
+    {
+      "icon_id": "local-common--action--crop-line",
+      "name": "common--action--crop-line",
+      "font_class": "common--action--crop-line",
+      "unicode": "eed6",
+      "unicode_decimal": "61142"
+    },
+    {
+      "icon_id": "local-common--action--edit-underline-line",
+      "name": "common--action--edit-underline-line",
+      "font_class": "common--action--edit-underline-line",
+      "unicode": "eed7",
+      "unicode_decimal": "61143"
+    },
+    {
+      "icon_id": "local-common--action--invisible-line",
+      "name": "common--action--invisible-line",
+      "font_class": "common--action--invisible-line",
+      "unicode": "eed8",
+      "unicode_decimal": "61144"
+    },
+    {
+      "icon_id": "local-common--action--more-vertical-line",
+      "name": "common--action--more-vertical-line",
+      "font_class": "common--action--more-vertical-line",
+      "unicode": "eed9",
+      "unicode_decimal": "61145"
+    },
+    {
+      "icon_id": "local-common--action--open-line",
+      "name": "common--action--open-line",
+      "font_class": "common--action--open-line",
+      "unicode": "eeda",
+      "unicode_decimal": "61146"
+    },
+    {
+      "icon_id": "local-common--action--redo-line",
+      "name": "common--action--redo-line",
+      "font_class": "common--action--redo-line",
+      "unicode": "eedb",
+      "unicode_decimal": "61147"
+    },
+    {
+      "icon_id": "local-common--action--undo-line",
+      "name": "common--action--undo-line",
+      "font_class": "common--action--undo-line",
+      "unicode": "eedc",
+      "unicode_decimal": "61148"
+    },
+    {
+      "icon_id": "local-common--action--unlink-line",
+      "name": "common--action--unlink-line",
+      "font_class": "common--action--unlink-line",
+      "unicode": "eedd",
+      "unicode_decimal": "61149"
+    },
+    {
+      "icon_id": "local-common--action--visible-line",
+      "name": "common--action--visible-line",
+      "font_class": "common--action--visible-line",
+      "unicode": "eede",
+      "unicode_decimal": "61150"
+    },
+    {
+      "icon_id": "local-common--doc--align-center-line",
+      "name": "common--doc--align-center-line",
+      "font_class": "common--doc--align-center-line",
+      "unicode": "eedf",
+      "unicode_decimal": "61151"
+    },
+    {
+      "icon_id": "local-common--doc--align-left-line",
+      "name": "common--doc--align-left-line",
+      "font_class": "common--doc--align-left-line",
+      "unicode": "eee0",
+      "unicode_decimal": "61152"
+    },
+    {
+      "icon_id": "local-common--doc--align-right-line",
+      "name": "common--doc--align-right-line",
+      "font_class": "common--doc--align-right-line",
+      "unicode": "eee1",
+      "unicode_decimal": "61153"
+    },
+    {
+      "icon_id": "local-common--doc--bold-line",
+      "name": "common--doc--bold-line",
+      "font_class": "common--doc--bold-line",
+      "unicode": "eee2",
+      "unicode_decimal": "61154"
+    },
+    {
+      "icon_id": "local-common--doc--bullet-list-line",
+      "name": "common--doc--bullet-list-line",
+      "font_class": "common--doc--bullet-list-line",
+      "unicode": "eee3",
+      "unicode_decimal": "61155"
+    },
+    {
+      "icon_id": "local-common--doc--code-line",
+      "name": "common--doc--code-line",
+      "font_class": "common--doc--code-line",
+      "unicode": "eee4",
+      "unicode_decimal": "61156"
+    },
+    {
+      "icon_id": "local-common--doc--columns-line",
+      "name": "common--doc--columns-line",
+      "font_class": "common--doc--columns-line",
+      "unicode": "eee5",
+      "unicode_decimal": "61157"
+    },
+    {
+      "icon_id": "local-common--doc--divider-line",
+      "name": "common--doc--divider-line",
+      "font_class": "common--doc--divider-line",
+      "unicode": "eee6",
+      "unicode_decimal": "61158"
+    },
+    {
+      "icon_id": "local-common--doc--double-row-line",
+      "name": "common--doc--double-row-line",
+      "font_class": "common--doc--double-row-line",
+      "unicode": "eee7",
+      "unicode_decimal": "61159"
+    },
+    {
+      "icon_id": "local-common--doc--emoji-line",
+      "name": "common--doc--emoji-line",
+      "font_class": "common--doc--emoji-line",
+      "unicode": "eee8",
+      "unicode_decimal": "61160"
+    },
+    {
+      "icon_id": "local-common--doc--file-line",
+      "name": "common--doc--file-line",
+      "font_class": "common--doc--file-line",
+      "unicode": "eee9",
+      "unicode_decimal": "61161"
+    },
+    {
+      "icon_id": "local-common--doc--font-color-line",
+      "name": "common--doc--font-color-line",
+      "font_class": "common--doc--font-color-line",
+      "unicode": "eeea",
+      "unicode_decimal": "61162"
+    },
+    {
+      "icon_id": "local-common--doc--formula-line",
+      "name": "common--doc--formula-line",
+      "font_class": "common--doc--formula-line",
+      "unicode": "eeeb",
+      "unicode_decimal": "61163"
+    },
+    {
+      "icon_id": "local-common--doc--heading-1-line",
+      "name": "common--doc--heading-1-line",
+      "font_class": "common--doc--heading-1-line",
+      "unicode": "eeec",
+      "unicode_decimal": "61164"
+    },
+    {
+      "icon_id": "local-common--doc--heading-2-line",
+      "name": "common--doc--heading-2-line",
+      "font_class": "common--doc--heading-2-line",
+      "unicode": "eeed",
+      "unicode_decimal": "61165"
+    },
+    {
+      "icon_id": "local-common--doc--heading-3-line",
+      "name": "common--doc--heading-3-line",
+      "font_class": "common--doc--heading-3-line",
+      "unicode": "eeee",
+      "unicode_decimal": "61166"
+    },
+    {
+      "icon_id": "local-common--doc--heading-4-line",
+      "name": "common--doc--heading-4-line",
+      "font_class": "common--doc--heading-4-line",
+      "unicode": "eeef",
+      "unicode_decimal": "61167"
+    },
+    {
+      "icon_id": "local-common--doc--heading-5-line",
+      "name": "common--doc--heading-5-line",
+      "font_class": "common--doc--heading-5-line",
+      "unicode": "eef0",
+      "unicode_decimal": "61168"
+    },
+    {
+      "icon_id": "local-common--doc--heading-6-line",
+      "name": "common--doc--heading-6-line",
+      "font_class": "common--doc--heading-6-line",
+      "unicode": "eef1",
+      "unicode_decimal": "61169"
+    },
+    {
+      "icon_id": "local-common--doc--highlight-line",
+      "name": "common--doc--highlight-line",
+      "font_class": "common--doc--highlight-line",
+      "unicode": "eef2",
+      "unicode_decimal": "61170"
+    },
+    {
+      "icon_id": "local-common--doc--italic-line",
+      "name": "common--doc--italic-line",
+      "font_class": "common--doc--italic-line",
+      "unicode": "eef3",
+      "unicode_decimal": "61171"
+    },
+    {
+      "icon_id": "local-common--doc--ordered-list-line",
+      "name": "common--doc--ordered-list-line",
+      "font_class": "common--doc--ordered-list-line",
+      "unicode": "eef4",
+      "unicode_decimal": "61172"
+    },
+    {
+      "icon_id": "local-common--doc--paragraph-line",
+      "name": "common--doc--paragraph-line",
+      "font_class": "common--doc--paragraph-line",
+      "unicode": "eef5",
+      "unicode_decimal": "61173"
+    },
+    {
+      "icon_id": "local-common--doc--quote-line",
+      "name": "common--doc--quote-line",
+      "font_class": "common--doc--quote-line",
+      "unicode": "eef6",
+      "unicode_decimal": "61174"
+    },
+    {
+      "icon_id": "local-common--doc--single-row-line",
+      "name": "common--doc--single-row-line",
+      "font_class": "common--doc--single-row-line",
+      "unicode": "eef7",
+      "unicode_decimal": "61175"
+    },
+    {
+      "icon_id": "local-common--doc--strike-line",
+      "name": "common--doc--strike-line",
+      "font_class": "common--doc--strike-line",
+      "unicode": "eef8",
+      "unicode_decimal": "61176"
+    },
+    {
+      "icon_id": "local-common--doc--tag-line",
+      "name": "common--doc--tag-line",
+      "font_class": "common--doc--tag-line",
+      "unicode": "eef9",
+      "unicode_decimal": "61177"
+    },
+    {
+      "icon_id": "local-common--doc--task-list-line",
+      "name": "common--doc--task-list-line",
+      "font_class": "common--doc--task-list-line",
+      "unicode": "eefa",
+      "unicode_decimal": "61178"
+    },
+    {
+      "icon_id": "local-common--doc--underline-line",
+      "name": "common--doc--underline-line",
+      "font_class": "common--doc--underline-line",
+      "unicode": "eefb",
+      "unicode_decimal": "61179"
+    },
+    {
+      "icon_id": "local-common--doc--whiteboard-line",
+      "name": "common--doc--whiteboard-line",
+      "font_class": "common--doc--whiteboard-line",
+      "unicode": "eefc",
+      "unicode_decimal": "61180"
+    },
+    {
+      "icon_id": "local-common--doc--copy-line",
+      "name": "common--doc--copy-line",
+      "font_class": "common--doc--copy-line",
+      "unicode": "eefd",
+      "unicode_decimal": "61181"
+    },
+    {
+      "icon_id": "local-common--doc--link-view-line",
+      "name": "common--doc--link-view-line",
+      "font_class": "common--doc--link-view-line",
+      "unicode": "eefe",
+      "unicode_decimal": "61182"
+    },
+    {
+      "icon_id": "local-common--doc--open-link-line",
+      "name": "common--doc--open-link-line",
+      "font_class": "common--doc--open-link-line",
+      "unicode": "eeff",
+      "unicode_decimal": "61183"
     }
   ]
 }

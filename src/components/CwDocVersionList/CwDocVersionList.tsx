@@ -41,7 +41,7 @@ export function CwDocVersionList({ state, actions, className }: CwDocVersionList
           texts={{ defaultMessage: t('workAi.version.empty') }}
           icon={
             <CwIcon
-              name="common--state--empty-line"
+              name="common--status--empty-line"
               prefix="icon"
               size={3}
               className="text-[var(--text-color-secondary)]"

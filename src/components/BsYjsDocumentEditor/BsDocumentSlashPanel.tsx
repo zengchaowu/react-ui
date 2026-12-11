@@ -9,7 +9,14 @@ import { createFlip } from '@zengchaowu/ui-shared/components/CwPopup/plugins/fli
 import { createPosition } from '@zengchaowu/ui-shared/components/CwPopup/plugins/position'
 import { createOffset } from '@zengchaowu/ui-shared/components/CwPopup/plugins/offset'
 import { createPreventOverflow } from '@zengchaowu/ui-shared/components/CwPopup/plugins/prevent-overflow'
+import {
+  CW_GLASS_FROSTED_MENU_CHROME_CLASS,
+  CW_GLASS_FROSTED_MENU_ITEM_CLASS,
+  CW_GLASS_FROSTED_MENU_ITEM_HOVER_CLASS,
+  CW_GLASS_FROSTED_MENU_ITEM_SELECTED_CLASS,
+} from '@zengchaowu/ui-shared/components/CwContextMenu/styles'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
+import { DocToolbarIcon } from './DocToolbarIcon'
 import type { BsDocumentSlashItem } from './types'
 
 const plugins: PopupPluginFunction[] = [
@@ -55,19 +62,22 @@ export function BsDocumentSlashPanel({
       placement="bottom-start"
       trigger="manual"
       plugins={plugins}
-      popupClass="max-h-[18rem] w-64 overflow-auto rounded-lg border border-[var(--border-color)] bg-[var(--bg-color-container)] p-1.5 shadow-[var(--shadow-2)]"
+      // 用任意属性写 box-shadow：`shadow-[var(--shadow-2)]` 会被 Tailwind 判成阴影颜色，实际不产生阴影
+      popupClass={`${CW_GLASS_FROSTED_MENU_CHROME_CLASS} ![box-shadow:var(--shadow-2)] w-64`}
       triggerClass=""
       closeOnClickOutside
       onUpdateModelValue={onChange}
     >
+      {/* 「/」只负责文本编辑：扁平列表，不提供搜索与插入类分组 */}
       <div
         id="cw-doc-slash-listbox"
         ref={listRef}
         role="listbox"
-        aria-label={t('commonDocEditor.insert')}
+        aria-label={t('commonDocEditor.slashTitle')}
         aria-activedescendant={
           items[activeIndex] ? `cw-doc-slash-${items[activeIndex]!.id}` : undefined
         }
+        className="flex max-h-[18rem] min-h-0 flex-col gap-1 overflow-auto p-1"
       >
         {items.map((item, index) => (
           <div
@@ -77,10 +87,11 @@ export function BsDocumentSlashPanel({
             tabIndex={-1}
             aria-selected={index === activeIndex}
             className={[
-              'flex w-full cursor-pointer flex-col gap-0.5 rounded-md px-2 py-1.5 text-left text-[var(--text-color-primary)]',
+              CW_GLASS_FROSTED_MENU_ITEM_CLASS,
               index === activeIndex
-                ? 'bg-[var(--bg-color-component-hover)]'
-                : 'hover:bg-[var(--bg-color-component-hover)]',
+                ? CW_GLASS_FROSTED_MENU_ITEM_SELECTED_CLASS
+                : CW_GLASS_FROSTED_MENU_ITEM_HOVER_CLASS,
+              'cursor-pointer',
             ].join(' ')}
             onMouseDown={(event) => {
               event.preventDefault()
@@ -88,12 +99,17 @@ export function BsDocumentSlashPanel({
             }}
             onMouseEnter={() => onHighlight(index)}
           >
-            <span className="text-[length:var(--font-size-body)] font-medium">
-              {item.label}
-            </span>
-            <span className="text-[length:var(--font-size-body)] text-[var(--text-color-secondary)]">
-              {item.description}
-            </span>
+            {item.icon ? (
+              <span className="text-[var(--text-color-secondary)]">
+                <DocToolbarIcon name={item.icon} />
+              </span>
+            ) : null}
+            <span className="min-w-0 flex-1 truncate">{item.label}</span>
+            {item.hint ? (
+              <span className="shrink-0 text-xs text-[var(--text-color-secondary)]">
+                {item.hint}
+              </span>
+            ) : null}
           </div>
         ))}
       </div>

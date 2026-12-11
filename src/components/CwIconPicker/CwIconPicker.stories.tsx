@@ -49,7 +49,7 @@ const exampleCategories: IconCategory[] = [
       { value: 'progress-pause', content: 'common--dir--arrow-left-line', type: 'asset', label: '暂停' },
       { value: 'progress-loading', content: 'common--action--refresh-line', type: 'asset', label: '加载中' },
       { value: 'progress-refresh', content: 'common--action--refresh-line', type: 'asset', label: '刷新' },
-      { value: 'progress-done', content: 'common--status--select-line', type: 'asset', label: '完成' },
+      { value: 'progress-done', content: 'common--status--check-line', type: 'asset', label: '完成' },
       { value: 'progress-clock', content: 'common--nav--clock-line', type: 'asset', label: '时钟' },
     ],
   },

@@ -149,7 +149,7 @@ export function BsAiChatSystemSettingsGeneralPanel({
               <CwLoading type="spinner" size="small" />
             ) : (
               <CwIcon
-                name="common--action--open"
+                name="common--action--open-line"
                 prefix="icon"
                 size={1.125}
                 className="shrink-0 text-[var(--text-color-secondary)]"

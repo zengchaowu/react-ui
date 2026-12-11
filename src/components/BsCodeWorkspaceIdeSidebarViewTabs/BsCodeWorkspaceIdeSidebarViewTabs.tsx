@@ -27,7 +27,7 @@ export default function BsCodeWorkspaceIdeSidebarViewTabs({
       },
       {
         id: 'search',
-        icon: 'common--action--search-slim-line',
+        icon: 'common--action--search-line',
         label: t('codeWorkspace.sidebarViewTabs.search'),
         title: 'Ctrl+Shift+F',
       },

@@ -66,7 +66,7 @@ export default function BsContactsViewContactRow({
       </span>
       {showSelectIndicator && selected ? (
         <CwIcon
-          name="common--status--select-line"
+          name="common--status--check-line"
           prefix="icon"
           className="shrink-0 text-[var(--brand-color-6)]"
           size={isCompact ? 1 : 1.125}

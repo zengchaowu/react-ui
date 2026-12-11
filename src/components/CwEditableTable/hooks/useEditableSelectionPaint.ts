@@ -36,17 +36,26 @@ export function useEditableSelectionPaint(opts: {
   layoutLeft: (col: number) => number
   layoutWidth: (col: number) => number
   syncColumnWindow: (scrollLeft: number) => void
+  /** 不画选中框的格子：返回坐标表示跳过该格（编辑中），'all' 表示整体不画（失焦） */
+  skipCell?: () => EditableCellPosition | 'all' | null
 }) {
   const { rootRef, paintedRef, ignoreEdgeGrowRef, frameHandleRef, pendingFrameRef } = opts
 
-  function paintSelection(row: number, col: number) {
-    const root = rootRef.current
-    if (!root) return
+  /** 清掉已经画上的选中框：selection 为空时 schedulePaint 不会重绘，必须能主动清 */
+  function clearPaint() {
     for (const el of paintedRef.current) {
       el.removeAttribute('data-excel-on')
       el.classList.remove(...CELL_ON, ...MERGE_ON, ...AXIS_ON)
     }
     paintedRef.current = []
+  }
+
+  function paintSelection(row: number, col: number) {
+    const root = rootRef.current
+    if (!root) return
+    clearPaint()
+    const skip = opts.skipCell?.() ?? null
+    if (skip === 'all') return
     const mark = (selector: string, classes: string[]) => {
       const el = root.querySelector(selector)
       if (!(el instanceof HTMLElement)) return
@@ -68,14 +77,16 @@ export function useEditableSelectionPaint(opts: {
     }
     const anchorRow = merge?.row ?? row
     const anchorCol = merge?.col ?? col
+    const skipEditing = skip?.row === anchorRow && skip?.col === anchorCol
     if (merge) {
+      if (skipEditing) return
       root.querySelectorAll(`[data-excel-merge="${anchorRow}:${anchorCol}"]`).forEach((node) => {
         if (!(node instanceof HTMLElement)) return
         node.setAttribute('data-excel-on', '1')
         node.classList.add(...MERGE_ON)
         paintedRef.current.push(node)
       })
-    } else {
+    } else if (!skipEditing) {
       mark(`[data-excel-row="${row}"][data-excel-col="${col}"]`, CELL_ON)
     }
   }
@@ -139,5 +150,5 @@ export function useEditableSelectionPaint(opts: {
     queueFrame(row, col, true)
   }
 
-  return { paintSelection, revealInView, queueFrame, schedulePaint, scheduleReveal }
+  return { paintSelection, clearPaint, revealInView, queueFrame, schedulePaint, scheduleReveal }
 }

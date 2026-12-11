@@ -13,7 +13,7 @@ export interface CwChatAgentToolStatusIconProps {
 export function CwChatAgentToolStatusIcon({
   status,
   wrapClass,
-  doneIconName = 'common--status--select-line',
+  doneIconName = 'common--status--check-line',
   iconSize = AGENT_TOOL_STATUS_ICON_SIZE,
   className,
   ...rest

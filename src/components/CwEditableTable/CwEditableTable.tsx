@@ -1,5 +1,9 @@
 import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react'
-import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
+import type {
+  KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
+} from 'react'
 import { CwDataTable } from '../CwDataTable'
 import EditableMergeOverlay from './EditableMergeOverlay'
 import EditableFormulaBar from './EditableFormulaBar'
@@ -62,6 +66,7 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       readonly = false,
       layout = 'fill',
       showRowNumber = true,
+      editTrigger = 'double',
       resizable = true,
       formulaBar = false,
       selection: selectionProp = null,
@@ -152,7 +157,7 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
     }
 
     const mergeSyncRef = useRef<() => void>(() => {})
-    const paintRef = useRef<{ schedulePaint: () => void } | null>(null)
+    const paintRef = useRef<{ schedulePaint: () => void; clearPaint: () => void } | null>(null)
     const rootRef = useRef<HTMLDivElement | null>(null)
 
     const metrics = useEditableGridMetrics({
@@ -235,6 +240,12 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
     }
 
     const paintedRef = useRef<HTMLElement[]>([])
+    /** 表格内是否有焦点：文档内嵌表格的选中框只在聚焦时出现 */
+    const tableFocusedRef = useRef(false)
+    /** 正在从「编辑中的单元格」切到另一个单元格：切换期间不画旧选中框 */
+    const switchPendingRef = useRef(false)
+    const pendingSwitchRef = useRef<{ row: number; col: number; x: number; y: number } | null>(null)
+    const swallowClickRef = useRef<{ row: number; col: number; at: number } | null>(null)
     const ignoreEdgeGrowRef = useRef(0)
     const frameHandleRef = useRef(0)
     const pendingFrameRef = useRef<{ row: number; col: number; scroll: boolean } | null>(null)
@@ -255,8 +266,17 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       layoutLeft,
       layoutWidth,
       syncColumnWindow,
+      // 单击即编辑模式：失焦整体不画选中框，编辑中的格子也不画；双击模式保持原有选中框
+      skipCell: () =>
+        editTrigger !== 'single'
+          ? null
+          : switchPendingRef.current
+            ? 'all'
+            : !tableFocusedRef.current
+              ? 'all'
+              : editAtRef.current,
     })
-    paintRef.current = { schedulePaint: paint.schedulePaint }
+    paintRef.current = { schedulePaint: paint.schedulePaint, clearPaint: paint.clearPaint }
 
     const closeContextMenuRef = useRef<(() => void) | null>(null)
     const rowGrowAtRef = useRef(0)
@@ -403,12 +423,78 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       cancelEdit,
     })
 
+    function cellCoordsAt(target: EventTarget | null): { row: number; col: number } | null {
+      if (!(target instanceof Element)) return null
+      const el = target.closest('[data-excel-row][data-excel-col]')
+      if (!el) return null
+      const surface = el.getAttribute('data-excel-grid')
+      if (surface === 'axis' || surface === 'covered') return null
+      const row = Number(el.getAttribute('data-excel-row'))
+      const col = Number(el.getAttribute('data-excel-col'))
+      return Number.isInteger(row) && Number.isInteger(col) ? { row, col } : null
+    }
+
+    /**
+     * 编辑中直接点另一个单元格时，失焦提交会让整张表重绘：
+     * 原来按下的 DOM 被卸载，click 丢失，新单元格也进不了编辑。
+     * 这里在 pointerup 时补一次目标单元格的处理，并吞掉随后那次无效 click。
+     */
+    function handleSwitchPointerUp(event: PointerEvent) {
+      window.removeEventListener('pointerup', handleSwitchPointerUp)
+      const pending = pendingSwitchRef.current
+      pendingSwitchRef.current = null
+      if (!pending) {
+        switchPendingRef.current = false
+        return
+      }
+      // 位移超过阈值视为拖选，交给单元格自己的 select 流程
+      if (Math.abs(event.clientX - pending.x) > 4 || Math.abs(event.clientY - pending.y) > 4) {
+        switchPendingRef.current = false
+        return
+      }
+      swallowClickRef.current = { row: pending.row, col: pending.col, at: Date.now() }
+      window.setTimeout(() => {
+        // 单击即编辑模式直接进入目标格；双击模式只把选区移过去（双击才编辑）
+        if (editTrigger === 'single') editCell(pending.row, pending.col)
+        else selectCell(pending.row, pending.col)
+        switchPendingRef.current = false
+      }, 0)
+    }
+
+    /** 提交重绘后补发的 click 只用来兜底，不能让它把刚进入的编辑又切回选中 */
+    function handleRootClickCapture(event: ReactMouseEvent<HTMLDivElement>) {
+      const swallow = swallowClickRef.current
+      if (!swallow) return
+      if (Date.now() - swallow.at > 500) {
+        swallowClickRef.current = null
+        return
+      }
+      const hit = cellCoordsAt(event.target)
+      if (!hit || hit.row !== swallow.row || hit.col !== swallow.col) {
+        swallowClickRef.current = null
+        return
+      }
+      event.preventDefault()
+      event.stopPropagation()
+      swallowClickRef.current = null
+    }
+
     function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
       const root = rootRef.current
       if (!root) return
       const target = event.target
       if (!(target instanceof Element)) return
       if (target.closest('input, textarea, select, button, a, [contenteditable="true"]')) return
+      // 编辑中按下另一个单元格：记录目标，等本轮失焦提交重绘完再处理它
+      if (editingRef.current && !pendingSwitchRef.current) {
+        const hit = cellCoordsAt(target)
+        const current = editAtRef.current
+        if (hit && current && (hit.row !== current.row || hit.col !== current.col)) {
+          pendingSwitchRef.current = { ...hit, x: event.clientX, y: event.clientY }
+          switchPendingRef.current = true
+          window.addEventListener('pointerup', handleSwitchPointerUp, { once: true })
+        }
+      }
       // 不能 preventDefault：取消 pointerdown 会吞掉后面的 click / dblclick，合并块就无法双击进入编辑。
       if (document.activeElement !== root) root.focus({ preventScroll: true })
     }
@@ -521,6 +607,7 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       previewing,
       layout: contentLayout ? 'content' : 'fill',
       showRowNumber,
+      editTrigger,
       gridEpoch,
       windowStart: renderWindowStart,
       columnRenderCount: renderColumnCount,
@@ -577,6 +664,18 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
         tabIndex={0}
         className={[editableTableBase.root, layoutClass.root, className].filter(Boolean).join(' ')}
         onPointerDown={handlePointerDown}
+        onClickCapture={handleRootClickCapture}
+        onFocus={() => {
+          tableFocusedRef.current = true
+          paintRef.current?.schedulePaint()
+        }}
+        onBlur={(event) => {
+          const next = event.relatedTarget as Node | null
+          if (next && rootRef.current?.contains(next)) return
+          tableFocusedRef.current = false
+          // selection 可能已被清空，schedulePaint 不会再进重绘，这里直接清掉已画的框
+          paintRef.current?.clearPaint()
+        }}
         onContextMenu={contextMenu.onContextMenu}
         onKeyDown={handleRootKeydown}
         onCopy={(event) => clipboard.onCopy(event.nativeEvent)}
