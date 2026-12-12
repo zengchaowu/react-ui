@@ -44,18 +44,10 @@ export function CwDesignToolRailItem({
   open,
   activeKey,
   iconSize = 1,
-  dropdownCaretSize,
   onClick,
   onMenuItemClick,
   onDropdownOpenChange,
 }: CwDesignToolRailItemProps) {
-  const caretSize = useMemo(() => {
-    if (dropdownCaretSize != null && dropdownCaretSize > 0) {
-      return dropdownCaretSize
-    }
-    return Math.max(0.5, iconSize * 0.5)
-  }, [dropdownCaretSize, iconSize])
-
   const triggerRef = useRef<HTMLDivElement | null>(null)
   const menuHandleRef = useRef<ShowCwContextMenuReturn | null>(null)
   /** 打开嵌套子菜单时忽略父菜单 onClose，避免误关 */
@@ -95,7 +87,6 @@ export function CwDesignToolRailItem({
     base.item,
     active ? base.itemActive : '',
     item.danger ? base.itemDanger : '',
-    hasMenu ? 'w-auto gap-0.5 px-1.5' : '',
   ]
     .filter(Boolean)
     .join(' ')
@@ -156,6 +147,7 @@ export function CwDesignToolRailItem({
     clientX: number,
     clientY: number,
     anchorRect?: DOMRect,
+    placement: 'bottom-start' | 'right-start' = 'bottom-start',
   ) {
     if (menuHandleRef.current) {
       suppressMenuCloseEmitRef.current = true
@@ -167,7 +159,7 @@ export function CwDesignToolRailItem({
       y: clientY,
       anchorRect: anchorRect ?? undefined,
       anchorOffset: anchorRect ? 6 : 0,
-      placement: 'bottom-start',
+      placement,
       appearance: 'checklist',
       highlightAnchor: false,
       closeOnSelect: false,
@@ -204,6 +196,11 @@ export function CwDesignToolRailItem({
     const el = triggerRef.current
     if (!el) return
     const rect = el.getBoundingClientRect()
+    // 侧栏工具条在左侧，菜单朝右展开；顶栏仍向下展开
+    if (tooltipPlacement === 'right') {
+      openMenuWithItems(item.menuItems ?? [], rect.right, rect.top, rect, 'right-start')
+      return
+    }
     openMenuWithItems(item.menuItems ?? [], rect.left, rect.bottom, rect)
   }
 
@@ -271,13 +268,6 @@ export function CwDesignToolRailItem({
           />
         )}
         {DisplayIconComp && <DisplayIconComp />}
-        <span className={base.dropdownCaret} aria-hidden="true">
-          <CwIcon
-            name="common--dir--arrow-down-line"
-            prefix="icon"
-            size={caretSize}
-          />
-        </span>
       </div>
     )
   }

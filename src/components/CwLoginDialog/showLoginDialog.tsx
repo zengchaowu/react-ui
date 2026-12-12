@@ -7,6 +7,7 @@ import { showDynamicDialog } from '../CwDynamicDialog'
 import { buildDialogModalContentClass } from '@zengchaowu/ui-shared/components/CwDynamicDialog/styles'
 import CwLoginDialogContent from '../CwLoginDialogContent/CwLoginDialogContent'
 import CwLoginDialogMobileStack from '../CwLoginDialogMobileStack/CwLoginDialogMobileStack'
+import { registerActiveLoginDialogSettle } from './loginDialogDismiss'
 import type {
   CwLoginDialogContentProps,
   ShowLoginDialogOptions,
@@ -90,15 +91,19 @@ export function showLoginDialog(
       carrierOneTapRef,
     }
 
+    let unregisterSettle = () => {}
     const settle = (value: ShowLoginDialogResult | 'cancel') => {
       if (isResolved) return
       isResolved = true
+      unregisterSettle()
       dialogInstance?.close()
       setTimeout(() => {
         if (value !== 'cancel') onSuccess?.(value)
         resolve(value)
       }, 300)
     }
+    // 外部拿到登录态（桌面端网页授权回传）时用它把弹窗关掉
+    unregisterSettle = registerActiveLoginDialogSettle(settle)
 
     const handleSuccess = (data: ShowLoginDialogResult) => {
       settle(data)

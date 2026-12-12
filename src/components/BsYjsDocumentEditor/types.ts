@@ -22,18 +22,8 @@ export type BsYjsDocumentEditorState = {
   insert?: BsDocumentInsertHandlers
 }
 
-/** 「/」菜单项：只用于文本编辑，label/description 由组件库 i18n 提供 */
-export type BsDocumentSlashItem = {
-  id: string
-  label: string
-  description: string
-  keywords: string[]
-  /** 行首图标 */
-  icon?: DocToolbarIconName
-  /** 右侧快捷键提示，如 /h1 */
-  hint?: string
-  run: (editor: Editor) => void
-}
+/** 「/」菜单项：契约与条目生成都在富文本内核，组件库与宿主共用同一份 */
+export type { BsDocumentSlashItem } from '@zengchaowu/ui-shared-rich-text/BsYjsDocumentEditor/slashItems'
 
 /** 插入面板分组：基础 / 通用 / 样式布局 / 数据 / 画板图形 */
 export type BsDocumentInsertGroup = 'basic' | 'general' | 'layout' | 'data' | 'canvas'

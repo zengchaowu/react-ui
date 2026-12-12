@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { EditorContent } from '@zengchaowu/ui-shared-rich-text-react'
 import type { Editor } from '@zengchaowu/ui-shared-rich-text/core'
+import type { Transaction } from '@zengchaowu/ui-shared-rich-text/pm-state'
+import { isDocumentLinkActive } from '@zengchaowu/ui-shared-rich-text/BsYjsDocumentEditor/link'
 import { isEditableTarget } from '@zengchaowu/shared/vue-hooks/dom/useModKeyShortcut'
 import { DocToolbarIcon } from './DocToolbarIcon'
 import { CwIcon } from '../CwIcon/CwIcon'
@@ -17,6 +19,7 @@ import BsDocumentLinkPopup from './BsDocumentLinkPopup'
 import BsDocumentLinkBubble from './BsDocumentLinkBubble'
 import { BsDocColorPalette } from './BsDocColorPalette'
 import { DOC_HIGHLIGHT_COLORS, DOC_TEXT_COLORS } from '@zengchaowu/ui-shared/components/BsYjsDocumentEditor/docColorPalettes'
+import { WORK_TIPTAP_CONTENT_CLASS } from '@zengchaowu/ui-shared/constants/workTiptapContentClass'
 import { chainOf } from './commands'
 import {
   CW_GLASS_FROSTED_MENU_CHROME_CLASS,
@@ -30,32 +33,6 @@ import type { BsYjsDocumentEditorProps } from './types'
 const toolbarBtn =
   'inline-flex h-7 min-w-7 items-center justify-center rounded border-0 bg-transparent px-1.5 text-[length:var(--font-size-body)] leading-none text-[var(--text-color-primary)] transition-colors duration-150 hover:bg-[var(--bg-color-component-hover)] hover:text-[var(--text-color-primary)] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-[var(--text-color-primary)]'
 const toolbarBtnOn = '!bg-[var(--button-brand-tint-active-bg)] !text-[var(--brand-color-6)] hover:!bg-[var(--button-brand-tint-active-bg)] hover:!text-[var(--brand-color-6)]'
-const tiptapClass = [
-  '[&_.ProseMirror]:min-h-[18rem] [&_.ProseMirror]:text-[length:var(--font-size-body-md)] [&_.ProseMirror]:leading-[1.75] [&_.ProseMirror]:text-[var(--text-color-primary)] [&_.ProseMirror]:outline-none',
-  '[&_.ProseMirror>*+*]:mt-[0.25em]',
-  '[&_.ProseMirror_p.is-editor-empty:first-child]:before:pointer-events-none [&_.ProseMirror_p.is-editor-empty:first-child]:before:float-left [&_.ProseMirror_p.is-editor-empty:first-child]:before:h-0 [&_.ProseMirror_p.is-editor-empty:first-child]:before:text-[var(--text-color-placeholder)] [&_.ProseMirror_p.is-editor-empty:first-child]:before:content-[attr(data-placeholder)]',
-  '[&_.ProseMirror_h1]:mb-[0.35em] [&_.ProseMirror_h1]:mt-[1.1em] [&_.ProseMirror_h1]:text-2xl [&_.ProseMirror_h1]:font-[650] [&_.ProseMirror_h1]:leading-[1.4]',
-  '[&_.ProseMirror_h2]:mb-[0.3em] [&_.ProseMirror_h2]:mt-[1em] [&_.ProseMirror_h2]:text-xl [&_.ProseMirror_h2]:font-[650] [&_.ProseMirror_h2]:leading-[1.4]',
-  '[&_.ProseMirror_h3]:mb-[0.25em] [&_.ProseMirror_h3]:mt-[0.9em] [&_.ProseMirror_h3]:text-[1.0625rem] [&_.ProseMirror_h3]:font-[650] [&_.ProseMirror_h3]:leading-[1.45]',
-  '[&_.ProseMirror_h4]:mb-[0.2em] [&_.ProseMirror_h4]:mt-[0.85em] [&_.ProseMirror_h4]:text-base [&_.ProseMirror_h4]:font-[650] [&_.ProseMirror_h4]:leading-[1.5]',
-  '[&_.ProseMirror_h5]:mb-[0.2em] [&_.ProseMirror_h5]:mt-[0.8em] [&_.ProseMirror_h5]:text-[0.9375rem] [&_.ProseMirror_h5]:font-[650] [&_.ProseMirror_h5]:leading-[1.5]',
-  '[&_.ProseMirror_h6]:mb-[0.2em] [&_.ProseMirror_h6]:mt-[0.8em] [&_.ProseMirror_h6]:text-[0.875rem] [&_.ProseMirror_h6]:font-[650] [&_.ProseMirror_h6]:leading-[1.5] [&_.ProseMirror_h6]:text-[var(--text-color-secondary)]',
-  '[&_.ProseMirror_ul]:my-[0.35em] [&_.ProseMirror_ul]:list-disc [&_.ProseMirror_ul]:pl-6',
-  '[&_.ProseMirror_ol]:my-[0.35em] [&_.ProseMirror_ol]:list-decimal [&_.ProseMirror_ol]:pl-6',
-  '[&_.ProseMirror_ul[data-type=taskList]]:list-none [&_.ProseMirror_ul[data-type=taskList]]:pl-[0.15rem]',
-  '[&_.ProseMirror_ul[data-type=taskList]_li]:flex [&_.ProseMirror_ul[data-type=taskList]_li]:items-start [&_.ProseMirror_ul[data-type=taskList]_li]:gap-2',
-  '[&_.ProseMirror_li]:my-[0.12em]',
-  '[&_.ProseMirror_blockquote]:my-[0.65em] [&_.ProseMirror_blockquote]:border-l-[3px] [&_.ProseMirror_blockquote]:border-[var(--border-color)] [&_.ProseMirror_blockquote]:py-[0.15rem] [&_.ProseMirror_blockquote]:pl-[0.85rem] [&_.ProseMirror_blockquote]:text-[var(--text-color-primary)]',
-  '[&_.ProseMirror_code]:rounded [&_.ProseMirror_code]:bg-[var(--bg-color-secondarycontainer)] [&_.ProseMirror_code]:px-[0.35em] [&_.ProseMirror_code]:py-[0.1em] [&_.ProseMirror_code]:font-mono [&_.ProseMirror_code]:text-[0.92em]',
-  '[&_.ProseMirror_pre]:my-[0.65em] [&_.ProseMirror_pre]:overflow-x-auto [&_.ProseMirror_pre]:rounded-lg [&_.ProseMirror_pre]:border [&_.ProseMirror_pre]:border-[var(--border-color)] [&_.ProseMirror_pre]:bg-[var(--bg-color-secondarycontainer)] [&_.ProseMirror_pre]:px-4 [&_.ProseMirror_pre]:py-[0.85rem]',
-  '[&_.ProseMirror_pre_code]:bg-transparent [&_.ProseMirror_pre_code]:p-0',
-  '[&_.ProseMirror_hr]:my-[1.1em] [&_.ProseMirror_hr]:border-0 [&_.ProseMirror_hr]:border-t [&_.ProseMirror_hr]:border-[var(--border-color)]',
-  '[&_.ProseMirror_hr.ProseMirror-selectednode]:border-[var(--brand-color-6)]',
-  '[&_.ProseMirror_a]:cursor-pointer [&_.ProseMirror_a]:rounded-[0.1875rem] [&_.ProseMirror_a]:text-[var(--brand-color-6)] [&_.ProseMirror_a]:no-underline [&_.ProseMirror_a]:transition-[background-color] [&_.ProseMirror_a]:[box-decoration-break:clone] [&_.ProseMirror_a:hover]:bg-[var(--bg-color-component-hover)] [&_.ProseMirror_a:hover]:underline [&_.ProseMirror_a:hover]:underline-offset-[0.15em]',
-  // 远端光标（竖线 + 头像）的尺寸与定位写在 collaborationCursor.ts 里，走行内样式：
-  // Tailwind 任意变体会把类名里的 `__` 当空格转义坏，规则整条失效，头像就会挤进正文。
-].join(' ')
-
 /** 协同文档编辑器：飞书风工具栏 + 正文 + 「/」命令菜单 */
 export default function BsYjsDocumentEditor({ state }: BsYjsDocumentEditorProps) {
   const t = useCommonDocEditorText()
@@ -135,9 +112,9 @@ export default function BsYjsDocumentEditor({ state }: BsYjsDocumentEditorProps)
   // 对应 Vue watch(() => state.editor, { immediate: true })
   useEffect(() => {
     if (!editor) return
-    const handler = () => {
+    const handler = ({ transaction }: { transaction: Transaction }) => {
       setSelectionTick((value) => value + 1)
-      syncSlashMenu(editor)
+      syncSlashMenu(editor, transaction)
       syncLinkUi()
     }
     editor.on('transaction', handler)
@@ -186,12 +163,18 @@ export default function BsYjsDocumentEditor({ state }: BsYjsDocumentEditorProps)
     fn(editor)
   }
 
+  /** 光标位于链接首尾时按链接外部处理，避免继续输入仍继承链接 */
+  const linkActive = useMemo(() => {
+    void selectionTick
+    return editor ? isDocumentLinkActive(editor) : false
+  }, [editor, selectionTick])
+
   /** 创建链接必须有选中文本；光标落在已有链接内时仍可打开编辑弹窗 */
   const canCreateLink = useMemo(() => {
     void selectionTick
     if (!editor) return false
-    return !editor.state.selection.empty || editor.isActive('link')
-  }, [editor, selectionTick])
+    return !editor.state.selection.empty || linkActive
+  }, [editor, selectionTick, linkActive])
 
   /** 高亮扩展由宿主注册，这里只声明命令形态，避免组件库硬依赖 extension-highlight */
   type DocHighlightCommands = {
@@ -265,6 +248,10 @@ export default function BsYjsDocumentEditor({ state }: BsYjsDocumentEditorProps)
   }
 
   function setLink() {
+    if (linkActive) {
+      removeLink()
+      return
+    }
     openLinkEditor(linkButtonRef.current)
   }
 
@@ -639,16 +626,16 @@ export default function BsYjsDocumentEditor({ state }: BsYjsDocumentEditorProps)
           <button
             ref={linkButtonRef}
             type="button"
-            className={[toolbarBtn, isActive('link') && toolbarBtnOn]
+            className={[toolbarBtn, linkActive && toolbarBtnOn]
               .filter(Boolean)
               .join(' ')}
-            title={t('commonDocEditor.link')}
-            aria-label={t('commonDocEditor.link')}
-            aria-pressed={isActive('link')}
+            title={t(linkActive ? 'commonDocEditor.linkUnlink' : 'commonDocEditor.link')}
+            aria-label={t(linkActive ? 'commonDocEditor.linkUnlink' : 'commonDocEditor.link')}
+            aria-pressed={linkActive}
             disabled={!canCreateLink}
             onClick={setLink}
           >
-            <DocToolbarIcon name="link" />
+            <DocToolbarIcon name={linkActive ? 'unlink' : 'link'} />
           </button>
 
           <span className="mx-1 h-4 w-px shrink-0 bg-[var(--border-color)]" />
@@ -730,7 +717,7 @@ export default function BsYjsDocumentEditor({ state }: BsYjsDocumentEditorProps)
         {editor ? (
           <EditorContent
             editor={editor}
-            className={tiptapClass}
+            className={WORK_TIPTAP_CONTENT_CLASS}
             onMouseOver={onLinkMouseOver}
             onMouseOut={onLinkMouseOut}
           />

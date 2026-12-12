@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CwPopup } from '../CwPopup/CwPopup'
 import { CwIcon } from '../CwIcon/CwIcon'
 import type {
@@ -25,10 +25,12 @@ const plugins: PopupPluginFunction[] = [
   createPreventOverflow({ padding: 8 }),
 ]
 
-const btnClass =
-  'inline-flex h-7 items-center gap-1 rounded border-0 bg-transparent px-1.5 text-sm text-[var(--text-color-primary)] transition-colors hover:bg-[var(--bg-color-component-hover)]'
+const openBtnClass =
+  'inline-flex h-7 items-center gap-1 rounded border-0 bg-transparent px-2 text-xs text-[var(--text-color-primary)] transition-colors hover:bg-[var(--bg-color-component-hover)]'
 const iconBtnClass =
-  'inline-flex h-7 w-7 items-center justify-center rounded border-0 bg-transparent text-[var(--text-color-secondary)] transition-colors hover:bg-[var(--bg-color-component-hover)] hover:text-[var(--text-color-primary)]'
+  'inline-flex h-7 w-7 items-center justify-center rounded border-0 bg-transparent text-[var(--text-color-primary)] transition-colors hover:bg-[var(--bg-color-component-hover)]'
+const styleBtnClass =
+  'inline-flex h-7 w-[2.125rem] items-center justify-center gap-1 rounded border-0 bg-transparent text-[var(--text-color-primary)] transition-colors hover:bg-[var(--bg-color-component-hover)]'
 const dividerClass = 'mx-1 h-4 w-px shrink-0 bg-[var(--border-color)]'
 
 export interface BsDocumentLinkBubbleProps {
@@ -56,6 +58,9 @@ export function BsDocumentLinkBubble({
 }: BsDocumentLinkBubbleProps) {
   const t = useCommonDocEditorText()
   const [styleMenuOpen, setStyleMenuOpen] = useState(false)
+  useEffect(() => {
+    if (!modelValue) setStyleMenuOpen(false)
+  }, [modelValue])
 
   return (
     <CwPopup
@@ -64,19 +69,19 @@ export function BsDocumentLinkBubble({
       placement="top"
       trigger="manual"
       plugins={plugins}
-      popupClass="rounded-lg border border-[var(--border-color)] bg-[var(--bg-color-container)] px-2 py-1 ![box-shadow:var(--shadow-2)]"
+      popupClass="rounded-md border border-[var(--border-color)] bg-[var(--bg-color-container)] p-1 ![box-shadow:var(--shadow-2)]"
       triggerClass=""
       closeOnClickOutside
       onUpdateModelValue={onChange}
     >
       <div
-        className="flex items-center gap-1"
+        className="flex items-center"
         onMouseEnter={() => onHover(true)}
         onMouseLeave={() => onHover(false)}
       >
         <button
           type="button"
-          className={btnClass}
+          className={openBtnClass}
           onMouseDown={(event) => {
             event.preventDefault()
             onOpen()
@@ -132,7 +137,7 @@ export function BsDocumentLinkBubble({
             <div className="relative">
               <button
                 type="button"
-                className={btnClass}
+                className={styleBtnClass}
                 aria-expanded={styleMenuOpen}
                 title={t('commonDocEditor.linkPopupStyle')}
                 onMouseDown={(event) => {
@@ -141,11 +146,17 @@ export function BsDocumentLinkBubble({
                 }}
               >
                 <DocToolbarIcon name="link-view" />
-                <CwIcon name="common--dir--arrow-down-line" prefix="icon" size={0.375} />
+                <CwIcon name="common--dir--arrow-down-filled" prefix="icon" size={0.375} />
               </button>
               {styleMenuOpen ? (
                 <div className="absolute right-0 top-full z-[var(--z-index-float)] mt-1 w-32 rounded-md border border-[var(--border-color)] bg-[var(--bg-color-container)] p-1 ![box-shadow:var(--shadow-2)]">
-                  <div className={`${CW_GLASS_FROSTED_MENU_ITEM_CLASS} ${CW_GLASS_FROSTED_MENU_ITEM_HOVER_CLASS}`}>
+                  <div
+                    className={`${CW_GLASS_FROSTED_MENU_ITEM_CLASS} ${CW_GLASS_FROSTED_MENU_ITEM_HOVER_CLASS}`}
+                    onMouseDown={(event) => {
+                      event.preventDefault()
+                      setStyleMenuOpen(false)
+                    }}
+                  >
                     <span className="flex-1">{t('commonDocEditor.linkStyleLink')}</span>
                     <DocToolbarIcon name="check" />
                   </div>

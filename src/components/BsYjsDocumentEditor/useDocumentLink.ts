@@ -3,6 +3,7 @@ import type { Editor } from '@zengchaowu/ui-shared-rich-text/core'
 import type { VirtualElement } from '@zengchaowu/ui-shared/components/CwPopup/types/state'
 import { normalizeDocumentLinkHref } from '@zengchaowu/shared/functions/url/normalizeDocumentLinkHref'
 import { copyTextToClipboard } from '@zengchaowu/shared/functions/dom/copyTextToClipboard'
+import { isDocumentLinkActive } from '@zengchaowu/ui-shared-rich-text/BsYjsDocumentEditor/link'
 import { chainOf } from './commands'
 
 /** 链接展示风格：正文内为普通链接，卡片样式暂未支持 */
@@ -49,7 +50,15 @@ export function useDocumentLink(opts: { editor: Editor | null; readonly: boolean
   const optsRef = useRef(opts)
   optsRef.current = opts
   const bubbleAnchor = useRef<HTMLElement | null>(null)
+  const bubblePendingAnchor = useRef<HTMLElement | null>(null)
+  const bubbleOpenTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const bubbleCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const cancelBubbleOpen = useCallback(() => {
+    if (bubbleOpenTimer.current) clearTimeout(bubbleOpenTimer.current)
+    bubbleOpenTimer.current = null
+    bubblePendingAnchor.current = null
+  }, [])
 
   const cancelBubbleClose = useCallback(() => {
     if (bubbleCloseTimer.current) clearTimeout(bubbleCloseTimer.current)
@@ -57,15 +66,17 @@ export function useDocumentLink(opts: { editor: Editor | null; readonly: boolean
   }, [])
 
   const closeLinkBubble = useCallback(() => {
+    cancelBubbleOpen()
     cancelBubbleClose()
     bubbleAnchor.current = null
     setBubbleOpen(false)
-  }, [cancelBubbleClose])
+  }, [cancelBubbleOpen, cancelBubbleClose])
 
   const scheduleBubbleClose = useCallback(() => {
+    cancelBubbleOpen()
     cancelBubbleClose()
     bubbleCloseTimer.current = setTimeout(closeLinkBubble, 180)
-  }, [cancelBubbleClose, closeLinkBubble])
+  }, [cancelBubbleOpen, cancelBubbleClose, closeLinkBubble])
 
   const setLinkBubbleHovered = useCallback((hovered: boolean) => {
     if (hovered) cancelBubbleClose()
@@ -80,26 +91,39 @@ export function useDocumentLink(opts: { editor: Editor | null; readonly: boolean
     return editor?.view.dom.contains(anchor) ? anchor : null
   }, [])
 
+  /** hover 停留 300ms 后再打开，避免指针划过正文时浮条不断闪现 */
   const onLinkMouseOver = useCallback((event: { target: EventTarget | null }) => {
     const anchor = linkAnchorOf(event)
     if (!anchor || linkOpenRef.current) return
     cancelBubbleClose()
-    bubbleAnchor.current = anchor
+    if (anchor === bubbleAnchor.current && bubbleOpen) return
+    if (anchor === bubblePendingAnchor.current && bubbleOpenTimer.current) return
     const href = anchor.getAttribute('href') ?? ''
-    setBubbleHref(href)
     if (!href) return
-    setBubbleReference({ getBoundingClientRect: () => anchor.getBoundingClientRect() })
-    setBubbleOpen(true)
-  }, [cancelBubbleClose, linkAnchorOf])
+    cancelBubbleOpen()
+    bubblePendingAnchor.current = anchor
+    bubbleOpenTimer.current = setTimeout(() => {
+      bubbleOpenTimer.current = null
+      bubblePendingAnchor.current = null
+      if (!anchor.isConnected || linkOpenRef.current) return
+      bubbleAnchor.current = anchor
+      setBubbleHref(href)
+      setBubbleReference({ getBoundingClientRect: () => anchor.getBoundingClientRect() })
+      setBubbleOpen(true)
+    }, 300)
+  }, [bubbleOpen, cancelBubbleClose, cancelBubbleOpen, linkAnchorOf])
 
   const onLinkMouseOut = useCallback((event: { target: EventTarget | null; relatedTarget: EventTarget | null }) => {
     const anchor = linkAnchorOf(event)
-    if (!anchor || anchor !== bubbleAnchor.current) return
+    if (!anchor || (anchor !== bubbleAnchor.current && anchor !== bubblePendingAnchor.current)) return
     if (event.relatedTarget instanceof Node && anchor.contains(event.relatedTarget)) return
     scheduleBubbleClose()
   }, [linkAnchorOf, scheduleBubbleClose])
 
-  useEffect(() => cancelBubbleClose, [cancelBubbleClose])
+  useEffect(() => () => {
+    cancelBubbleOpen()
+    cancelBubbleClose()
+  }, [cancelBubbleOpen, cancelBubbleClose])
 
   /** 用选区矩形作为弹层锚点（链接浮条 / 编辑弹层默认位置） */
   const selectionReference = useCallback((editor: Editor): VirtualElement => {
@@ -116,7 +140,6 @@ export function useDocumentLink(opts: { editor: Editor | null; readonly: boolean
     }
   }, [])
 
-  /** 选区进入链接时保留原交互；hover 已打开时不覆盖它的锚点 */
   /** 链接浮条只跟随鼠标 hover：光标进入链接行时不再自动弹出，只负责收起残留浮条 */
   const syncLinkUi = useCallback(() => {
     if (linkOpenRef.current) {
@@ -124,8 +147,7 @@ export function useDocumentLink(opts: { editor: Editor | null; readonly: boolean
       return
     }
     if (bubbleAnchor.current?.isConnected && bubbleOpen) return
-    bubbleAnchor.current = null
-    setBubbleOpen(false)
+    closeLinkBubble()
   }, [closeLinkBubble, bubbleOpen])
 
   const openLinkEditor = useCallback((anchor?: HTMLElement | VirtualElement | null) => {
@@ -140,8 +162,9 @@ export function useDocumentLink(opts: { editor: Editor | null; readonly: boolean
         }
       : null
     const { from, to, empty } = editor.state.selection
+    const selectionLinkActive = isDocumentLinkActive(editor)
     const href = hovered?.element.getAttribute('href') ??
-      ((editor.getAttributes('link').href as string | undefined) ?? '')
+      (selectionLinkActive ? ((editor.getAttributes('link').href as string | undefined) ?? '') : '')
     setLinkEditing(Boolean(href))
     setLinkTitle(
       hovered
@@ -159,7 +182,7 @@ export function useDocumentLink(opts: { editor: Editor | null; readonly: boolean
       hovered
         ? { getBoundingClientRect: () => hovered.element.getBoundingClientRect() }
         : // 弹窗贴选区顶部展示：选中文本 / 光标在链接内时以选区为锚点，工具栏按钮只作兜底
-          empty && !editor.isActive('link') && anchor
+          empty && !selectionLinkActive && anchor
           ? anchor
           : selectionReference(editor),
     )
@@ -209,14 +232,17 @@ export function useDocumentLink(opts: { editor: Editor | null; readonly: boolean
   const removeLink = useCallback(() => {
     const { editor, readonly } = optsRef.current
     if (!editor || readonly) return
+    const { from: originalFrom, to: originalTo, empty } = editor.state.selection
+    const caret = empty ? originalFrom : originalTo
     const hovered = bubbleAnchor.current?.isConnected ? bubbleAnchor.current : null
-    if (hovered) {
-      const from = editor.view.posAtDOM(hovered, 0)
-      const to = editor.view.posAtDOM(hovered, hovered.childNodes.length)
-      chainOf(editor).setTextSelection({ from, to }).unsetLink().run()
-    } else {
-      chainOf(editor).extendMarkRange('link').unsetLink().run()
-    }
+    const chain = hovered
+      ? (() => {
+          const from = editor.view.posAtDOM(hovered, 0)
+          const to = editor.view.posAtDOM(hovered, hovered.childNodes.length)
+          return chainOf(editor).setTextSelection({ from, to }).unsetLink()
+        })()
+      : chainOf(editor).extendMarkRange('link').unsetLink()
+    chain.setTextSelection({ from: caret, to: caret }).run()
     setLinkOpen(false)
     closeLinkBubble()
   }, [closeLinkBubble])

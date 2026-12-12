@@ -1,4 +1,6 @@
 export { default as BsAiChatPointsRechargeDialog } from './BsAiChatPointsRechargeDialog'
 export type { BsAiChatPointsRechargeDialogProps } from './BsAiChatPointsRechargeDialog'
 export { showAiChatPointsRechargeOverlay } from './showAiChatPointsRechargeOverlay'
+export { createAiChatPointsRechargeDeps } from './createAiChatPointsRechargeDeps'
+export type { CreateAiChatPointsRechargeDepsOptions } from './createAiChatPointsRechargeDeps'
 export type * from './types'

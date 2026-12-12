@@ -83,6 +83,7 @@ export function CwSelect({
   tagsProps: tagsPropsProp,
   popupClass,
   popupTriggerClass,
+  popupPlacement: popupPlacementProp,
   texts: textsProp,
   onChange,
   onSelectAllChange,
@@ -112,13 +113,13 @@ export function CwSelect({
   const isPlainAppearance = inputAppearance === 'plain'
 
   /** plain / 右对齐：弹层右缘贴齐触发器右缘（CellForm） */
-  const popupPlacement = isPlainAppearance
+  const popupPlacement = popupPlacementProp ?? (isPlainAppearance
     ? 'bottom-end'
     : align === 'right'
       ? 'bottom-end'
       : align === 'left'
         ? 'bottom-start'
-        : 'bottom'
+        : 'bottom')
 
   const styles = useMemo(() => {
     if (isPlainAppearance) {

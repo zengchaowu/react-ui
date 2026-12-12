@@ -1,5 +1,6 @@
 ﻿import type { ReactNode } from 'react'
 import type { CwInputAppearance, CwInputTexts } from '@zengchaowu/ui-shared/components/CwInput/types'
+import type { Placement } from '@zengchaowu/ui-shared/components/CwPopup/types/state'
 import type { CwIconEmbed } from '@zengchaowu/ui-shared/components/CwIcon/types'
 
 export type CwSelectValue = string | number
@@ -77,6 +78,8 @@ export interface CwSelectProps {
   popupClass?: string
   /** CwPopup trigger 包裹层 class */
   popupTriggerClass?: string
+  /** 显式覆盖弹层位置；不传时沿用外观与文本对齐的默认规则 */
+  popupPlacement?: Placement
   /** 自定义文本对象 */
   texts?: Partial<CwSelectTexts>
   /** 值变化（对应 `update:modelValue` + `change`） */

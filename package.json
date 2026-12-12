@@ -148,6 +148,30 @@
       "import": "./dist/components/CwBadge/index.js",
       "default": "./dist/components/CwBadge/index.js"
     },
+    "./CwBindPhoneForm": {
+      "types": "./dist/components/CwBindPhoneForm/index.d.ts",
+      "node": "./dist/components/CwBindPhoneForm/index.js",
+      "import": "./dist/components/CwBindPhoneForm/index.js",
+      "default": "./dist/components/CwBindPhoneForm/index.js"
+    },
+    "./components/CwBindPhoneForm": {
+      "types": "./dist/components/CwBindPhoneForm/index.d.ts",
+      "node": "./dist/components/CwBindPhoneForm/index.js",
+      "import": "./dist/components/CwBindPhoneForm/index.js",
+      "default": "./dist/components/CwBindPhoneForm/index.js"
+    },
+    "./CwBindWechatPanel": {
+      "types": "./dist/components/CwBindWechatPanel/index.d.ts",
+      "node": "./dist/components/CwBindWechatPanel/index.js",
+      "import": "./dist/components/CwBindWechatPanel/index.js",
+      "default": "./dist/components/CwBindWechatPanel/index.js"
+    },
+    "./components/CwBindWechatPanel": {
+      "types": "./dist/components/CwBindWechatPanel/index.d.ts",
+      "node": "./dist/components/CwBindWechatPanel/index.js",
+      "import": "./dist/components/CwBindWechatPanel/index.js",
+      "default": "./dist/components/CwBindWechatPanel/index.js"
+    },
     "./CwBreadcrumb": {
       "types": "./dist/components/CwBreadcrumb/index.d.ts",
       "node": "./dist/components/CwBreadcrumb/index.js",
@@ -2884,6 +2908,18 @@
       "import": "./dist/components/PageChatShellEmbedView/index.js",
       "default": "./dist/components/PageChatShellEmbedView/index.js"
     },
+    "./PageDesktopAuthorize": {
+      "types": "./dist/components/PageDesktopAuthorize/index.d.ts",
+      "node": "./dist/components/PageDesktopAuthorize/index.js",
+      "import": "./dist/components/PageDesktopAuthorize/index.js",
+      "default": "./dist/components/PageDesktopAuthorize/index.js"
+    },
+    "./components/PageDesktopAuthorize": {
+      "types": "./dist/components/PageDesktopAuthorize/index.d.ts",
+      "node": "./dist/components/PageDesktopAuthorize/index.js",
+      "import": "./dist/components/PageDesktopAuthorize/index.js",
+      "default": "./dist/components/PageDesktopAuthorize/index.js"
+    },
     "./PageFridaStoreView": {
       "types": "./dist/components/PageFridaStoreView/index.d.ts",
       "node": "./dist/components/PageFridaStoreView/index.js",
@@ -2907,6 +2943,18 @@
       "node": "./dist/components/PageInAppWebShellView/index.js",
       "import": "./dist/components/PageInAppWebShellView/index.js",
       "default": "./dist/components/PageInAppWebShellView/index.js"
+    },
+    "./PageVideoWorkbench": {
+      "types": "./dist/components/PageVideoWorkbench/index.d.ts",
+      "node": "./dist/components/PageVideoWorkbench/index.js",
+      "import": "./dist/components/PageVideoWorkbench/index.js",
+      "default": "./dist/components/PageVideoWorkbench/index.js"
+    },
+    "./components/PageVideoWorkbench": {
+      "types": "./dist/components/PageVideoWorkbench/index.d.ts",
+      "node": "./dist/components/PageVideoWorkbench/index.js",
+      "import": "./dist/components/PageVideoWorkbench/index.js",
+      "default": "./dist/components/PageVideoWorkbench/index.js"
     },
     "./PageWelfareView": {
       "types": "./dist/components/PageWelfareView/index.d.ts",

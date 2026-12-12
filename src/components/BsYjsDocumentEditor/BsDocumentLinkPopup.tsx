@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { CwPopup } from '../CwPopup/CwPopup'
 import { CwButton } from '../CwButton/CwButton'
+import { CwInput } from '../CwInput/CwInput'
+import type { CwInputHandle } from '../CwInput/types'
+import { CwRadio } from '../CwRadio/CwRadio'
 import type {
   PopupPluginFunction,
   VirtualElement,
@@ -22,8 +25,6 @@ const plugins: PopupPluginFunction[] = [
   createPreventOverflow({ padding: 8 }),
 ]
 
-const fieldClass =
-  'h-9 w-full rounded-md border-0 bg-[var(--bg-color-secondarycontainer)] px-2.5 text-sm text-[var(--text-color-primary)] outline-none placeholder:text-[var(--text-color-secondary)] focus:ring-1 focus:ring-[var(--brand-color-6)]'
 const labelClass = 'w-10 shrink-0 text-sm text-[var(--text-color-secondary)]'
 
 export interface BsDocumentLinkPopupProps {
@@ -56,14 +57,14 @@ export function BsDocumentLinkPopup({
   onRemove,
 }: BsDocumentLinkPopupProps) {
   const t = useCommonDocEditorText()
-  const urlRef = useRef<HTMLInputElement | null>(null)
+  const urlRef = useRef<CwInputHandle | null>(null)
   const canSave = url.trim().length > 0
 
   useEffect(() => {
     if (!modelValue) return
     requestAnimationFrame(() => {
       urlRef.current?.focus()
-      urlRef.current?.select()
+      urlRef.current?.inputRef?.select()
     })
   }, [modelValue])
 
@@ -83,12 +84,13 @@ export function BsDocumentLinkPopup({
       <div className="flex flex-col gap-3">
         <label className="flex items-center gap-3">
           <span className={labelClass}>{t('commonDocEditor.linkPopupTitle')}</span>
-          <input
+          <CwInput
             value={title}
-            type="text"
-            className={fieldClass}
+            className="min-w-0 flex-1"
+            size="medium"
+            clearable={false}
             placeholder={t('commonDocEditor.linkPopupTitle')}
-            onChange={(event) => onTitleChange(event.target.value)}
+            onChange={onTitleChange}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && canSave) {
                 event.preventDefault()
@@ -100,13 +102,14 @@ export function BsDocumentLinkPopup({
 
         <label className="flex items-center gap-3">
           <span className={labelClass}>{t('commonDocEditor.linkPopupUrl')}</span>
-          <input
+          <CwInput
             ref={urlRef}
             value={url}
-            type="text"
-            className={fieldClass}
+            className="min-w-0 flex-1"
+            size="medium"
+            clearable={false}
             placeholder={t('commonDocEditor.linkAddPlaceholder')}
-            onChange={(event) => onUrlChange(event.target.value)}
+            onChange={onUrlChange}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && canSave) {
                 event.preventDefault()
@@ -119,41 +122,36 @@ export function BsDocumentLinkPopup({
         <div className="flex items-center gap-3">
           <span className={labelClass}>{t('commonDocEditor.linkPopupStyle')}</span>
           <div className="flex items-center gap-4 text-sm text-[var(--text-color-primary)]">
-            <label className="flex cursor-pointer items-center gap-1.5">
-              <input
-                type="radio"
-                name="cw-doc-link-style"
-                value="link"
-                checked={linkStyle === 'link'}
-                className="accent-[var(--brand-color-6)]"
-                onChange={() => onLinkStyleChange('link')}
-              />
-              <span>{t('commonDocEditor.linkStyleLink')}</span>
-            </label>
-            <label
-              className="flex cursor-default items-center gap-1.5 opacity-40"
+            <CwRadio
+              value={linkStyle === 'link'}
+              size="small"
+              onChange={() => onLinkStyleChange('link')}
+            >
+              {t('commonDocEditor.linkStyleLink')}
+            </CwRadio>
+            <CwRadio
+              value={linkStyle === 'card'}
+              size="small"
+              disabled
               title={t('commonDocEditor.insertComingSoon')}
             >
-              <input type="radio" name="cw-doc-link-style" value="card" disabled />
-              <span>{t('commonDocEditor.linkStyleCard')}</span>
-            </label>
+              {t('commonDocEditor.linkStyleCard')}
+            </CwRadio>
           </div>
         </div>
 
         <div className="mt-1 flex items-center justify-between border-t border-[var(--border-color)] pt-3">
           {editing ? (
-            <button
-              type="button"
-              className="inline-flex items-center gap-1.5 border-0 bg-transparent px-0 text-sm text-[var(--text-color-secondary)] transition-colors hover:text-[var(--text-color-primary)]"
-              onClick={onRemove}
-            >
-              <DocToolbarIcon name="unlink" />
-              <span>{t('commonDocEditor.linkUnlink')}</span>
-            </button>
+            <CwButton type="default" variant="text" size="medium" onClick={onRemove}>
+              <span className="inline-flex items-center gap-1.5">
+                <DocToolbarIcon name="unlink" />
+                <span>{t('commonDocEditor.linkUnlink')}</span>
+              </span>
+            </CwButton>
           ) : (
             <span />
           )}
-          <CwButton type="primary" size="small" disabled={!canSave} onClick={onSave}>
+          <CwButton type="primary" size="medium" disabled={!canSave} onClick={onSave}>
             {t('commonDocEditor.linkSave')}
           </CwButton>
         </div>

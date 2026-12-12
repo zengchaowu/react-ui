@@ -1,15 +1,31 @@
 import { useState } from 'react'
-import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
+import type { KeyboardEvent, MouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import { CwIcon } from '../../CwIcon'
+import { CwDiv } from '../../CwDiv'
 import { useCwMarkdownContext } from '../context'
+
+const BORDER_HIT_CLASSES = [
+  'inset-x-0 top-0 h-[3px]',
+  'inset-x-0 bottom-0 h-[3px]',
+  'inset-y-0 left-0 w-[3px]',
+  'inset-y-0 right-0 w-[3px]',
+]
 
 export interface CwMarkdownCodeBlockFrameProps {
   /** 顶栏语言标签；不传则不展示 */
   languageLabel?: string
+  /** 自定义语言区域，如编辑器内的语言选择器 */
+  languageContent?: ReactNode
   /** 复制按钮写入剪贴板的文本 */
   copyText: string
   /** 初始是否展开正文（默认 true） */
   defaultExpanded?: boolean
+  /** 可编辑代码块正文高度；普通 Markdown 不传 */
+  contentHeight?: number | null
+  /** 仅点击最外框本身时触发，子内容不会冒泡成整块选中 */
+  onBorderPointerDown?: (event: ReactPointerEvent<HTMLElement>) => void
+  /** 是否启用四边 3px 选中热区 */
+  borderInteractive?: boolean
   /** 顶栏操作区（渲染在复制按钮左侧），如代码块执行按钮 */
   actions?: ReactNode
   children?: ReactNode
@@ -17,8 +33,12 @@ export interface CwMarkdownCodeBlockFrameProps {
 
 export function CwMarkdownCodeBlockFrame({
   languageLabel,
+  languageContent,
   copyText,
   defaultExpanded = true,
+  contentHeight,
+  onBorderPointerDown,
+  borderInteractive = false,
   actions,
   children,
 }: CwMarkdownCodeBlockFrameProps) {
@@ -53,11 +73,23 @@ export function CwMarkdownCodeBlockFrame({
 
   return (
     <div className={ctx.styles.codeBlock}>
+      {borderInteractive && onBorderPointerDown
+        ? BORDER_HIT_CLASSES.map((hitClass) => (
+            <span
+              key={hitClass}
+              className={`absolute z-10 cursor-pointer ${hitClass}`}
+              aria-hidden="true"
+              contentEditable={false}
+              onPointerDown={onBorderPointerDown}
+            />
+          ))
+        : null}
       <div
         className={[ctx.styles.codeBlockToolbar, expanded ? ctx.styles.codeBlockToolbarDivider : '']
           .filter(Boolean)
           .join(' ')}
         tabIndex={0}
+        contentEditable={false}
         aria-label={
           expanded
             ? ctx.texts.codeBlockCollapseAriaLabel
@@ -80,9 +112,9 @@ export function CwMarkdownCodeBlockFrame({
             />
           </span>
         </span>
-        {languageLabel ? (
+        {languageContent ?? (languageLabel ? (
           <span className={ctx.styles.codeBlockLang}>{languageLabel}</span>
-        ) : null}
+        ) : null)}
         <div className="min-w-0 flex-1 self-stretch" aria-hidden="true" />
         {actions}
         <div
@@ -109,7 +141,14 @@ export function CwMarkdownCodeBlockFrame({
           .filter(Boolean)
           .join(' ')}
       >
-        <div className={ctx.styles.codeBlockExpandInner}>{children}</div>
+        <CwDiv
+          className={ctx.styles.codeBlockExpandInner}
+          style={contentHeight ? { height: `${contentHeight}px`, maxHeight: 'none' } : undefined}
+          persistScrollbar
+          data-cw-md-code-action
+        >
+          {children}
+        </CwDiv>
       </div>
     </div>
   )

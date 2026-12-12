@@ -19,6 +19,8 @@ export * from './components/CwAutoComplete'
 export * from './components/CwAutoCompleteEmail'
 export * from './components/CwAvatar'
 export * from './components/CwBadge'
+export * from './components/CwBindPhoneForm'
+export * from './components/CwBindWechatPanel'
 export { CwBreadcrumb } from './components/CwBreadcrumb'
 export type {
   CwBreadcrumbItem,
@@ -531,5 +533,7 @@ export * from './components/BsAiChatWelfareCheckinDialog'
 export * from './components/BsAiChatWelfareDialog'
 export * from './components/PageAiChatShareView'
 export * from './components/PageAiChatView'
+export * from './components/PageDesktopAuthorize'
 export * from './components/PageFridaStoreView'
+export * from './components/PageVideoWorkbench'
 
