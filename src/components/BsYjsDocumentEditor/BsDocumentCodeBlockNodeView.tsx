@@ -208,7 +208,7 @@ export function BsDocumentCodeBlockNodeView({
       </CwMarkdownContext.Provider>
       {solelySelected && editable ? (
         <span
-          className="absolute bottom-1 left-1/2 z-[var(--z-index-float)] h-2 w-12 -translate-x-1/2 cursor-row-resize rounded-full bg-[var(--brand-color-6)] shadow-sm"
+          className="absolute -bottom-[5px] left-1/2 z-[var(--z-index-float)] h-2.5 w-12 -translate-x-1/2 cursor-row-resize rounded-full border-2 border-[var(--brand-color-6)] bg-[var(--bg-color-container)]"
           role="separator"
           aria-orientation="horizontal"
           aria-label={tDoc('commonDocEditor.codeBlockResizeHeight')}

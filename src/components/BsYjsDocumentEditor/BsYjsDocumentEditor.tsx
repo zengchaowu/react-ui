@@ -4,6 +4,7 @@ import type { Editor } from '@zengchaowu/ui-shared-rich-text/core'
 import type { Transaction } from '@zengchaowu/ui-shared-rich-text/pm-state'
 import { isDocumentLinkActive } from '@zengchaowu/ui-shared-rich-text/BsYjsDocumentEditor/link'
 import { isEditableTarget } from '@zengchaowu/shared/vue-hooks/dom/useModKeyShortcut'
+import { countDocumentChars } from '@zengchaowu/shared/functions/editor/countDocumentChars'
 import { DocToolbarIcon } from './DocToolbarIcon'
 import { CwIcon } from '../CwIcon/CwIcon'
 import { CwDiv } from '../CwDiv'
@@ -13,6 +14,7 @@ import { useDocumentSlash } from './useDocumentSlash'
 import { useDocumentInsert } from './useDocumentInsert'
 import { useDocumentLink } from './useDocumentLink'
 import { useDocumentAiFlash } from './useDocumentAiFlash'
+import { BsDocumentHeader } from './BsDocumentHeader'
 import BsDocumentSlashPanel from './BsDocumentSlashPanel'
 import BsDocumentInsertPanel from './BsDocumentInsertPanel'
 import BsDocumentLinkPopup from './BsDocumentLinkPopup'
@@ -108,6 +110,25 @@ export default function BsYjsDocumentEditor({ state }: BsYjsDocumentEditorProps)
   editorRef.current = editor
   const readonlyRef = useRef(readonly)
   readonlyRef.current = readonly
+
+  /** 正文字数：由编辑器统计（宿主无需跟着 transaction 算），空白不计 */
+  const wordCount = useMemo(() => {
+    void selectionTick
+    if (!editor) return undefined
+    return countDocumentChars(editor.state.doc.textContent)
+  }, [editor, selectionTick])
+
+  /** 标题区：宿主只提供数据与保存动作，字数由编辑器补上；封面截图模式只留标题 */
+  const headerState = useMemo(() => {
+    const header = state.header
+    if (!header) return null
+    return {
+      ...header,
+      readonly: header.readonly === true || readonly,
+      wordCount,
+      hideMeta: header.hideMeta === true || state.captureMode === true,
+    }
+  }, [state.header, state.captureMode, readonly, wordCount])
 
   // 对应 Vue watch(() => state.editor, { immediate: true })
   useEffect(() => {
@@ -714,6 +735,7 @@ export default function BsYjsDocumentEditor({ state }: BsYjsDocumentEditorProps)
         viewportClass={state.captureMode ? '!overflow-hidden' : ''}
         contentClass={state.captureMode ? 'max-w-none px-14 pb-4 pt-6' : 'mx-auto max-w-[52rem] px-6 pb-16 pt-10 sm:px-12'}
       >
+        {headerState ? <BsDocumentHeader state={headerState} /> : null}
         {editor ? (
           <EditorContent
             editor={editor}

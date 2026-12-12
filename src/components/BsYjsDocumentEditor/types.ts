@@ -1,6 +1,7 @@
 import type { Editor } from '@zengchaowu/ui-shared-rich-text/core'
 import type {
   BsDocumentAiFlash,
+  BsDocumentHeaderState,
   BsDocumentInsertHandlers,
   YjsDocSyncState,
 } from '@zengchaowu/ui-shared/components/BsYjsDocumentEditor/types'
@@ -20,6 +21,8 @@ export type BsYjsDocumentEditorState = {
   aiFlash?: BsDocumentAiFlash
   /** 工具栏「插入」面板的宿主能力（图片 / 表格），未提供则对应条目置灰 */
   insert?: BsDocumentInsertHandlers
+  /** 正文上方的标题区（大标题 + 作者 / 创建时间 / 字数），未提供则不渲染 */
+  header?: BsDocumentHeaderState
 }
 
 /** 「/」菜单项：契约与条目生成都在富文本内核，组件库与宿主共用同一份 */

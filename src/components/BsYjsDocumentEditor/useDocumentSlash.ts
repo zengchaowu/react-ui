@@ -57,22 +57,30 @@ export function useDocumentSlash(opts: { editor: Editor | null; readonly: boolea
     })
   }, [])
 
-  /** 只有本地正文输入才重新判定斜杠命令；点击、移动光标和远端同步都只负责关闭 */
+  /**
+   * 只有本地正文输入才重新判定斜杠命令。
+   *
+   * 光标同步、协同下发和装饰器事务都会紧跟在输入之后触发，它们不改变正文，
+   * 直接 return 而不关闭菜单，否则刚弹出的菜单会被下一帧的选区事务立刻关掉。
+   * 关闭交给三处：本地输入后查询不再命中、点击弹层以外区域、Escape。
+   */
   const syncSlashMenu = useCallback((editor: Editor, transaction: Transaction) => {
-    const hit = isLocalDocumentInput(transaction) && !optsRef.current.readonly
-      ? findDocumentSlashQuery(editor)
-      : null
-    if (!hit) {
+    if (!isLocalDocumentInput(transaction) || optsRef.current.readonly) return
+    const hit = findDocumentSlashQuery(editor)
+    // 查询词命中不到任何条目时不开空面板
+    if (!hit || filterDocMenuItems(slashItems, hit.query).length === 0) {
       setSlashOpen(false)
       return
     }
     slashRangeRef.current = { from: hit.from, to: hit.to }
     setSlashQuery(hit.query)
+    // 先算锚点再开弹层：无锚点时 CwPopup 会先挂到空触发元素上，看起来像闪一下
+    positionMenu(editor)
     setSlashOpen(true)
     setSlashIndex(0)
-    // Vue nextTick 的等价：等状态落地后再定位
+    // 排版在下一帧还可能变化（字体、滚动），再定位一次
     requestAnimationFrame(() => positionMenu(editor))
-  }, [positionMenu])
+  }, [positionMenu, slashItems])
 
   const applySlashItem = useCallback((item: BsDocumentSlashItem) => {
     const editor = optsRef.current.editor
