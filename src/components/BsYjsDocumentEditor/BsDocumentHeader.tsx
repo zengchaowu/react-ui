@@ -160,12 +160,12 @@ export function BsDocumentHeader({ state }: { state: BsDocumentHeaderState }) {
       )}
 
       {showMeta ? (
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.8125rem] leading-5 text-[var(--text-color-secondary)]">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.8125rem] leading-5 text-[var(--text-color-placeholder)]">
           {editorName && editors.length ? (
             <button
               ref={editorsButtonRef}
               type="button"
-              className="-mx-1 flex min-w-0 items-center gap-1 rounded border-0 bg-transparent px-1 py-0 text-[length:inherit] leading-[inherit] text-[var(--text-color-secondary)] transition-colors hover:bg-[var(--bg-color-component-hover)] hover:text-[var(--text-color-primary)]"
+              className="-mx-1 flex min-w-0 items-center gap-1 rounded border-0 bg-transparent px-1 py-0 text-[length:inherit] leading-[inherit] transition-colors hover:text-[var(--text-color-primary)]"
               aria-haspopup="dialog"
               aria-expanded={editorsOpen}
               onClick={toggleEditors}
