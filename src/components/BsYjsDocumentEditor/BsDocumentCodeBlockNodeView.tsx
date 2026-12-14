@@ -37,6 +37,8 @@ export function BsDocumentCodeBlockNodeView({
   const editable = editor.isEditable
   const contentRef = useRef<HTMLDivElement | null>(null)
   const [dragHeight, setDragHeight] = useState<number | null>(null)
+  /** 与代码块框架同步的折叠状态：收起时隐藏高度拖拽手柄 */
+  const [codeBlockExpanded, setCodeBlockExpanded] = useState(true)
   const resize = useRef<{ pointerId: number | null; startY: number; startHeight: number; currentHeight: number }>({
     pointerId: null,
     startY: 0,
@@ -194,6 +196,7 @@ export function BsDocumentCodeBlockNodeView({
           borderInteractive={editable}
           highlighted={editable && inSelection}
           onBorderPointerDown={selectSelf}
+          onExpandedChange={setCodeBlockExpanded}
         >
           <div ref={contentRef} className={markdownBase.codeBlockInner}>
             <pre className="!m-0 !rounded-none whitespace-pre-wrap break-words !border-0 !bg-transparent !p-0 font-mono">
@@ -202,7 +205,7 @@ export function BsDocumentCodeBlockNodeView({
           </div>
         </CwMarkdownCodeBlockFrame>
       </CwMarkdownContext.Provider>
-      {editable ? (
+      {editable && codeBlockExpanded ? (
         <span
           className={`absolute bottom-0 left-1/2 z-[999] flex h-3 w-[86px] select-none -translate-x-1/2 translate-y-1/2 cursor-row-resize items-center justify-center rounded-full bg-white shadow-[0_0_1px_rgba(0,0,0,0.16),0_1px_4px_rgba(23,26,29,0.16)] transition-all duration-200 ${solelySelected || inSelection || dragHeight !== null ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
           role="separator"

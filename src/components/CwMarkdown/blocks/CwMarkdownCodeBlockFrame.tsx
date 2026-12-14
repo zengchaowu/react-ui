@@ -28,6 +28,8 @@ export interface CwMarkdownCodeBlockFrameProps {
   borderInteractive?: boolean
   /** 高亮外框：整块选中或光标位于代码块内部 */
   highlighted?: boolean
+  /** 折叠状态变化；宿主的附加手柄（如文档代码块高度拖拽）据此显隐 */
+  onExpandedChange?: (expanded: boolean) => void
   /** 顶栏操作区（渲染在复制按钮左侧），如代码块执行按钮 */
   actions?: ReactNode
   children?: ReactNode
@@ -40,6 +42,7 @@ export function CwMarkdownCodeBlockFrame({
   defaultExpanded = true,
   contentHeight,
   onBorderPointerDown,
+  onExpandedChange,
   borderInteractive = false,
   highlighted = false,
   actions,
@@ -49,7 +52,9 @@ export function CwMarkdownCodeBlockFrame({
   const [expanded, setExpanded] = useState(defaultExpanded)
 
   function toggleExpand() {
-    setExpanded((value) => !value)
+    const next = !expanded
+    setExpanded(next)
+    onExpandedChange?.(next)
   }
 
   function onToggleKeyDown(event: KeyboardEvent<HTMLSpanElement>) {
