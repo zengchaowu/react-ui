@@ -141,14 +141,8 @@ export function CwMarkdownCodeBlockFrame({
         </div>
       </div>
       <div
-        className={[
-          ctx.styles.codeBlockExpand,
-          expanded
-            ? ctx.styles.codeBlockExpandOpen
-            : ctx.styles.codeBlockExpandClosed,
-        ]
-          .filter(Boolean)
-          .join(' ')}
+        className={ctx.styles.codeBlockExpand}
+        style={{ gridTemplateRows: expanded ? '1fr' : '0fr', overflow: 'hidden' }}
       >
         <CwDiv
           className={ctx.styles.codeBlockExpandInner}
