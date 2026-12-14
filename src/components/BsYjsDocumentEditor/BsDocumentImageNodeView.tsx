@@ -112,7 +112,7 @@ export function BsDocumentImageNodeView({
 
   return (
     <NodeViewWrapper
-      className="work-doc-image-node relative my-2 block w-fit max-w-full"
+      className={`work-doc-image-node relative my-2 block w-fit max-w-full ${editable ? 'hover:shadow-[0_0_0_2px_var(--brand-color-6)]' : ''}`}
       style={wrapperStyle}
       data-work-doc-image="true"
     >

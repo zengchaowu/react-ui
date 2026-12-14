@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type {
-  CSSProperties,
   PointerEvent as ReactPointerEvent,
 } from 'react'
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from '@zengchaowu/ui-shared-rich-text-react'
@@ -55,9 +54,6 @@ export function BsDocumentCodeBlockNodeView({
   const expandAriaLabel = tShared('sharedUi.markdown.codeBlockExpandAriaLabel')
   const collapseAriaLabel = tShared('sharedUi.markdown.codeBlockCollapseAriaLabel')
   const { solelySelected, inSelection } = useBsDocumentNodeSelection(editor, getPos)
-  const wrapperStyle = useMemo<CSSProperties>(() => inSelection
-    ? { boxShadow: '0 0 0 2px var(--brand-color-6)', borderRadius: 'var(--radius-large)' }
-    : {}, [inSelection])
   const languageOptions = useMemo(() => {
     const options = [
       { value: '', label: plainTextLabel },
@@ -166,8 +162,7 @@ export function BsDocumentCodeBlockNodeView({
 
   return (
     <NodeViewWrapper
-      className="cw-markdown relative block"
-      style={wrapperStyle}
+      className="cw-markdown group relative block"
       onPointerDown={onWrapperPointerDown}
     >
       <CwMarkdownContext.Provider value={context}>
@@ -197,6 +192,7 @@ export function BsDocumentCodeBlockNodeView({
           copyText={node.textContent}
           contentHeight={displayHeight}
           borderInteractive={editable}
+          highlighted={editable && inSelection}
           onBorderPointerDown={selectSelf}
         >
           <div ref={contentRef} className={markdownBase.codeBlockInner}>
@@ -206,9 +202,9 @@ export function BsDocumentCodeBlockNodeView({
           </div>
         </CwMarkdownCodeBlockFrame>
       </CwMarkdownContext.Provider>
-      {solelySelected && editable ? (
+      {editable ? (
         <span
-          className="absolute -bottom-[5px] left-1/2 z-[var(--z-index-float)] h-2.5 w-12 -translate-x-1/2 cursor-row-resize rounded-full border-2 border-[var(--brand-color-6)] bg-[var(--bg-color-container)]"
+          className={`absolute bottom-0 left-1/2 z-[999] flex h-3 w-[86px] select-none -translate-x-1/2 translate-y-1/2 cursor-row-resize items-center justify-center rounded-full bg-white shadow-[0_0_1px_rgba(0,0,0,0.16),0_1px_4px_rgba(23,26,29,0.16)] transition-all duration-200 ${solelySelected || inSelection || dragHeight !== null ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
           role="separator"
           aria-orientation="horizontal"
           aria-label={tDoc('commonDocEditor.codeBlockResizeHeight')}
@@ -230,7 +226,12 @@ export function BsDocumentCodeBlockNodeView({
             stopResize(event)
           }}
           onClick={(event) => event.stopPropagation()}
-        />
+        >
+          <svg width="13" height="5" viewBox="0 0 13 5" fill="none" aria-hidden="true">
+            <path d="M1 1H12" stroke="#171A1D" strokeOpacity="0.4" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M1 4H12" stroke="#171A1D" strokeOpacity="0.4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
       ) : null}
     </NodeViewWrapper>
   )

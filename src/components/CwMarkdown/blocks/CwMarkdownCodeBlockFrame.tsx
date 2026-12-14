@@ -26,6 +26,8 @@ export interface CwMarkdownCodeBlockFrameProps {
   onBorderPointerDown?: (event: ReactPointerEvent<HTMLElement>) => void
   /** 是否启用四边 3px 选中热区 */
   borderInteractive?: boolean
+  /** 高亮外框：整块选中或光标位于代码块内部 */
+  highlighted?: boolean
   /** 顶栏操作区（渲染在复制按钮左侧），如代码块执行按钮 */
   actions?: ReactNode
   children?: ReactNode
@@ -39,6 +41,7 @@ export function CwMarkdownCodeBlockFrame({
   contentHeight,
   onBorderPointerDown,
   borderInteractive = false,
+  highlighted = false,
   actions,
   children,
 }: CwMarkdownCodeBlockFrameProps) {
@@ -49,19 +52,10 @@ export function CwMarkdownCodeBlockFrame({
     setExpanded((value) => !value)
   }
 
-  function onToolbarClick(event: MouseEvent<HTMLDivElement>) {
-    if (
-      (event.target as HTMLElement).closest(
-        '[data-cw-md-code-copy], [data-cw-md-code-action]',
-      )
-    )
-      return
-    toggleExpand()
-  }
-
-  function onToolbarKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+  function onToggleKeyDown(event: KeyboardEvent<HTMLSpanElement>) {
     if (event.key !== 'Enter' && event.key !== ' ') return
     event.preventDefault()
+    event.stopPropagation()
     toggleExpand()
   }
 
@@ -72,7 +66,15 @@ export function CwMarkdownCodeBlockFrame({
   }
 
   return (
-    <div className={ctx.styles.codeBlock}>
+    <div
+      className={[
+        ctx.styles.codeBlock,
+        highlighted ? '!border-[var(--brand-color-6)]' : '',
+        borderInteractive ? 'transition-colors hover:!border-[var(--brand-color-6)]' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
       {borderInteractive && onBorderPointerDown
         ? BORDER_HIT_CLASSES.map((hitClass) => (
             <span
@@ -88,17 +90,24 @@ export function CwMarkdownCodeBlockFrame({
         className={[ctx.styles.codeBlockToolbar, expanded ? ctx.styles.codeBlockToolbarDivider : '']
           .filter(Boolean)
           .join(' ')}
-        tabIndex={0}
         contentEditable={false}
-        aria-label={
-          expanded
-            ? ctx.texts.codeBlockCollapseAriaLabel
-            : ctx.texts.codeBlockExpandAriaLabel
-        }
-        onClick={onToolbarClick}
-        onKeyDown={onToolbarKeyDown}
       >
-        <span className={ctx.styles.codeBlockToggleBtn} aria-hidden="true">
+        <span
+          role="button"
+          tabIndex={0}
+          data-cw-md-code-toggle
+          className={ctx.styles.codeBlockToggleBtn}
+          aria-label={
+            expanded
+              ? ctx.texts.codeBlockCollapseAriaLabel
+              : ctx.texts.codeBlockExpandAriaLabel
+          }
+          onClick={(event) => {
+            event.stopPropagation()
+            toggleExpand()
+          }}
+          onKeyDown={onToggleKeyDown}
+        >
           <span
             className={[
               'inline-flex transition-transform duration-200 ease-out',

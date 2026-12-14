@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
+import { CwAvatar } from '../CwAvatar/CwAvatar'
 import { CwIcon } from '../CwIcon/CwIcon'
 import { CwPopup } from '../CwPopup/CwPopup'
+import { CHAT_DEFAULT_AVATAR_SRC } from '../../chatKit/constants/chatDefaultAvatar'
 import type { PopupPluginFunction, VirtualElement } from '@zengchaowu/ui-shared/components/CwPopup/types/state'
 import { createDimensions } from '@zengchaowu/ui-shared/components/CwPopup/plugins/dimensions'
 import { createFlip } from '@zengchaowu/ui-shared/components/CwPopup/plugins/flip'
@@ -22,13 +24,7 @@ const popupPlugins: PopupPluginFunction[] = [
 ]
 
 /** `shadow-[var(--shadow-2)]` 会被 Tailwind 判成阴影颜色，这里用任意属性写 box-shadow */
-const editorsPopupClass = `${CW_GLASS_FROSTED_MENU_CHROME_CLASS} ![box-shadow:var(--shadow-2)] w-72`
-
-/** 文字头像：中文姓名取末两字（曾朝武 → 朝武），其它取末两个字符 */
-function avatarTextOf(name: string): string {
-  const n = String(name ?? '').trim()
-  return n ? n.slice(-2) : ''
-}
+const editorsPopupClass = `${CW_GLASS_FROSTED_MENU_CHROME_CLASS} ![box-shadow:var(--shadow-2)] w-64`
 
 /** 文档头部：可编辑大标题 + 副标题行（最后编辑者 编辑 | 创建时间 | 字数）。 */
 export function BsDocumentHeader({ state }: { state: BsDocumentHeaderState }) {
@@ -136,22 +132,6 @@ export function BsDocumentHeader({ state }: { state: BsDocumentHeaderState }) {
     setEditorsOpen(true)
   }
 
-  /** 头像加载失败后回退到文字头像，避免裂图；同一 URL 只记录一次 */
-  const [failedAvatars, setFailedAvatars] = useState<Set<string>>(new Set())
-  function onAvatarError(url: string | undefined) {
-    const u = url?.trim()
-    if (!u) return
-    setFailedAvatars((prev) => {
-      if (prev.has(u)) return prev
-      const next = new Set(prev)
-      next.add(u)
-      return next
-    })
-  }
-  function avatarUrlOf(avatar?: string): string {
-    const url = avatar?.trim() || ''
-    return url && !failedAvatars.has(url) ? url : ''
-  }
   function roleLabelOf(role?: string): string {
     if (!role) return ''
     return role === 'owner' ? t('commonDocEditor.docHeaderRoleOwner') : role
@@ -236,48 +216,41 @@ export function BsDocumentHeader({ state }: { state: BsDocumentHeaderState }) {
           role="dialog"
           aria-label={t('commonDocEditor.docHeaderEditorsTitle', { count: editors.length })}
         >
-          <div className="flex flex-col gap-0.5 px-3 pb-2 pt-3">
-            <div className="text-[0.9375rem] font-semibold leading-6 text-[var(--text-color-primary)]">
+          <div className="flex flex-col gap-0.5 px-3 pb-1.5 pt-2.5">
+            <div className="text-[0.8125rem] font-semibold leading-5 text-[var(--text-color-primary)]">
               {t('commonDocEditor.docHeaderEditorsTitle', { count: editors.length })}
             </div>
-            <div className="text-[0.75rem] leading-5 text-[var(--text-color-secondary)]">
+            <div className="text-[0.6875rem] leading-4 text-[var(--text-color-secondary)]">
               {t('commonDocEditor.docHeaderEditorsSubtitle')}
             </div>
           </div>
-          <div className="flex max-h-[18rem] flex-col gap-0.5 overflow-auto px-1 pb-1">
+          <div className="flex max-h-[18rem] flex-col overflow-auto px-1 pb-1">
             {editors.map((editor) => {
-              const avatarUrl = avatarUrlOf(editor.avatar)
               const roleLabel = roleLabelOf(editor.role)
               return (
                 <div
                   key={editor.userId || editor.name}
-                  className="flex items-center gap-2 rounded-lg px-2 py-1.5"
+                  className="flex items-center gap-2 rounded-lg px-1.5 py-1"
                 >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--bg-color-component)] text-[0.75rem] font-medium text-[var(--text-color-primary)]">
-                    {avatarUrl ? (
-                      <img
-                        src={avatarUrl}
-                        alt={editor.name}
-                        className="h-full w-full object-cover"
-                        onError={() => onAvatarError(editor.avatar)}
-                      />
-                    ) : (
-                      <span>{avatarTextOf(editor.name)}</span>
-                    )}
-                  </div>
-                  <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
-                    <div className="flex min-w-0 items-center gap-1.5">
-                      <span className="truncate text-[0.875rem] font-medium leading-5 text-[var(--text-color-primary)]">
+                  <CwAvatar
+                    src={editor.avatar || undefined}
+                    fallbackSrc={CHAT_DEFAULT_AVATAR_SRC}
+                    text={editor.name}
+                    size={2}
+                  />
+                  <div className="flex min-w-0 flex-1 flex-col justify-center">
+                    <div className="flex min-w-0 items-center gap-1">
+                      <span className="truncate text-[0.8125rem] font-medium leading-5 text-[var(--text-color-primary)]">
                         {editor.name}
                       </span>
                       {roleLabel ? (
-                        <span className="shrink-0 rounded border border-[var(--border-color)] bg-[var(--bg-color-component)] px-1.5 py-0 text-[0.6875rem] leading-4 text-[var(--text-color-secondary)]">
+                        <span className="shrink-0 rounded-sm border border-[var(--border-color)] px-1 text-[0.625rem] leading-4 text-[var(--text-color-secondary)]">
                           {roleLabel}
                         </span>
                       ) : null}
                     </div>
                     {editor.org ? (
-                      <div className="truncate text-[0.75rem] leading-4 text-[var(--text-color-secondary)]">
+                      <div className="truncate text-[0.6875rem] leading-4 text-[var(--text-color-secondary)]">
                         {editor.org}
                       </div>
                     ) : null}

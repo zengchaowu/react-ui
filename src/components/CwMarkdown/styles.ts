@@ -15,12 +15,12 @@ export const markdownBase: CwMarkdownStyles = {
   codeBlock:
     'my-2 flex flex-col overflow-hidden rounded-lg border border-[var(--border-color)] bg-[var(--chat-message-card-bg)]',
   codeBlockToolbar:
-    'relative flex min-h-0 shrink-0 cursor-pointer items-center gap-1 select-none px-2 py-1',
+    'relative flex min-h-0 shrink-0 cursor-default items-center gap-1 select-none px-2 py-1',
   codeBlockToolbarDivider: 'hairline-border-b border-[var(--border-color)]',
   codeBlockLang:
     'min-w-0 max-w-[70%] truncate pr-1 text-left [font-size:var(--font-size-caption)] font-medium uppercase leading-none text-[var(--text-color-secondary)]',
   codeBlockToggleBtn:
-    'relative z-[var(--z-index-above)] inline-flex h-5 w-5 shrink-0 items-center justify-center text-[var(--text-color-placeholder)]',
+    'relative z-[var(--z-index-above)] inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded text-[var(--text-color-placeholder)] transition-colors hover:bg-[var(--bg-color-component-hover)] hover:text-[var(--text-color-primary)] focus-visible:bg-[var(--bg-color-component-hover)] focus-visible:text-[var(--text-color-primary)] focus-visible:outline-none',
   codeBlockCopyBtn:
     'relative z-[var(--z-index-above)] inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded text-[var(--text-color-placeholder)] transition-colors hover:bg-[var(--bg-color-component-hover)] hover:text-[var(--text-color-primary)]',
   codeBlockInner:
