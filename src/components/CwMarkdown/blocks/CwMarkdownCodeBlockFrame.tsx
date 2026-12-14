@@ -147,16 +147,23 @@ export function CwMarkdownCodeBlockFrame({
       </div>
       <div
         className={ctx.styles.codeBlockExpand}
-        style={{ gridTemplateRows: expanded ? '1fr' : '0fr', overflow: 'hidden' }}
+        style={{
+          gridTemplateRows: expanded ? '1fr' : '0fr',
+          overflow: 'hidden',
+          transition: 'grid-template-rows 280ms cubic-bezier(0.4, 0, 0.2, 1)',
+        }}
       >
         <CwDiv
           className={ctx.styles.codeBlockExpandInner}
           style={
-            !expanded
-              ? { height: '0px', minHeight: 0, maxHeight: 'none' }
-              : contentHeight
-                ? { height: `${contentHeight}px`, maxHeight: 'none' }
-                : undefined
+            contentHeight
+              ? {
+                  height: expanded ? `${contentHeight}px` : '0px',
+                  minHeight: expanded ? undefined : 0,
+                  maxHeight: 'none',
+                  transition: 'height 280ms cubic-bezier(0.4, 0, 0.2, 1)',
+                }
+              : undefined
           }
           persistScrollbar
           data-cw-md-code-action
