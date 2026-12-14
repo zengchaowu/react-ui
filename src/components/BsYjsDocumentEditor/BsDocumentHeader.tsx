@@ -161,22 +161,23 @@ export function BsDocumentHeader({ state }: { state: BsDocumentHeaderState }) {
 
       {showMeta ? (
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.8125rem] leading-5 text-[var(--text-color-secondary)]">
-          {editorName ? (
+          {editorName && editors.length ? (
+            <button
+              ref={editorsButtonRef}
+              type="button"
+              className="-mx-1 flex min-w-0 items-center gap-1 rounded border-0 bg-transparent px-1 py-0 text-[length:inherit] leading-[inherit] text-[var(--text-color-secondary)] transition-colors hover:bg-[var(--bg-color-component-hover)] hover:text-[var(--text-color-primary)]"
+              aria-haspopup="dialog"
+              aria-expanded={editorsOpen}
+              onClick={toggleEditors}
+            >
+              <CwIcon name="common--user--user-line" prefix="icon" size={0.875} />
+              <span className="max-w-[16rem] truncate">{editorName}</span>
+              <span className="shrink-0">{t('commonDocEditor.docHeaderEditors')}</span>
+            </button>
+          ) : editorName ? (
             <span className="flex min-w-0 items-center gap-1">
               <CwIcon name="common--user--user-line" prefix="icon" size={0.875} />
               <span className="max-w-[16rem] truncate">{editorName}</span>
-              {editors.length ? (
-                <button
-                  ref={editorsButtonRef}
-                  type="button"
-                  className="shrink-0 cursor-pointer rounded border-0 bg-transparent px-1 py-0 text-[length:inherit] leading-[inherit] text-[var(--text-color-secondary)] transition-colors hover:bg-[var(--bg-color-component-hover)] hover:text-[var(--text-color-primary)]"
-                  aria-haspopup="dialog"
-                  aria-expanded={editorsOpen}
-                  onClick={toggleEditors}
-                >
-                  {t('commonDocEditor.docHeaderEditors')}
-                </button>
-              ) : null}
             </span>
           ) : null}
           {editorName && (createdAtLabel || wordCountText) ? (
