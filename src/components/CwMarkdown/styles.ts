@@ -28,8 +28,6 @@ export const markdownBase: CwMarkdownStyles = {
   // KEEP CSS grid: 0fr/1fr expand animation (CwGrid is equal-column flex only).
   codeBlockExpand:
     'grid overflow-hidden transition-[grid-template-rows] duration-[280ms] ease-[cubic-bezier(0.4,0,0.2,1)]',
-  codeBlockExpandOpen: 'grid-rows-[1fr]',
-  codeBlockExpandClosed: 'grid-rows-[0fr]',
   codeBlockExpandInner:
     'min-h-0 max-h-[min(24rem,40vh)] overflow-auto',
   codeBlockExtensionBody: 'min-w-0 max-w-full',
