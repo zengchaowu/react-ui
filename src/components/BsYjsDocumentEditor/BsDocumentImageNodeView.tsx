@@ -46,7 +46,8 @@ export function BsDocumentImageNodeView({
     wrapperStyle.marginLeft = '0'
     wrapperStyle.marginRight = 'auto'
   }
-  if (inSelection) wrapperStyle.boxShadow = '0 0 0 2px var(--brand-color-6)'
+  // 与代码块选中态保持一致：1px 品牌色描边（用 box-shadow 不挤占布局）
+  if (inSelection) wrapperStyle.boxShadow = '0 0 0 1px var(--brand-color-6)'
 
   function selectSelf() {
     if (editable) editor.commands.setNodeSelection(getPos())
@@ -112,7 +113,7 @@ export function BsDocumentImageNodeView({
 
   return (
     <NodeViewWrapper
-      className={`work-doc-image-node relative my-2 block w-fit max-w-full ${editable ? 'hover:shadow-[0_0_0_2px_var(--brand-color-6)]' : ''}`}
+      className={`work-doc-image-node relative my-2 block w-fit max-w-full ${editable ? 'transition-shadow hover:shadow-[0_0_0_1px_var(--brand-color-6)]' : ''}`}
       style={wrapperStyle}
       data-work-doc-image="true"
     >
