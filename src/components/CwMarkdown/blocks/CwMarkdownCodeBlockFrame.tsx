@@ -146,7 +146,13 @@ export function CwMarkdownCodeBlockFrame({
       >
         <CwDiv
           className={ctx.styles.codeBlockExpandInner}
-          style={contentHeight ? { height: `${contentHeight}px`, maxHeight: 'none' } : undefined}
+          style={
+            !expanded
+              ? { height: '0px', minHeight: 0, maxHeight: 'none' }
+              : contentHeight
+                ? { height: `${contentHeight}px`, maxHeight: 'none' }
+                : undefined
+          }
           persistScrollbar
           data-cw-md-code-action
         >
