@@ -183,7 +183,16 @@ export function BsDocumentHeader({ state }: { state: BsDocumentHeaderState }) {
           {editorName && (createdAtLabel || wordCountText) ? (
             <span className="h-3 w-px shrink-0 bg-[var(--border-color)]" aria-hidden="true" />
           ) : null}
-          {createdAtLabel ? (
+          {createdAtLabel && state.onCreatedAtClick ? (
+            <button
+              type="button"
+              className="-mx-1 flex min-w-0 items-center gap-1 rounded border-0 bg-transparent px-1 py-0 text-[length:inherit] leading-[inherit] transition-colors hover:text-[var(--text-color-primary)]"
+              onClick={() => state.onCreatedAtClick?.()}
+            >
+              <CwIcon name="common--nav--clock-line" prefix="icon" size={0.875} />
+              <span>{createdAtLabel}</span>
+            </button>
+          ) : createdAtLabel ? (
             <span className="flex shrink-0 items-center gap-1">
               <CwIcon name="common--nav--clock-line" prefix="icon" size={0.875} />
               <span>{createdAtLabel}</span>
