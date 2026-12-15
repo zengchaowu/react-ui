@@ -26,7 +26,7 @@ export function BsDocumentTableToolbar({ state, actions }: BsDocumentTableToolba
 
   return (
     <div
-      className={`absolute -top-14 left-0 z-20 flex w-auto items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-color-container)] p-1 text-xs shadow-[var(--shadow-2)] transition-opacity ${state.focused || menuOpen ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
+      className={`absolute -top-14 left-1/2 z-20 flex w-auto -translate-x-1/2 items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-color-container)] p-1 text-xs shadow-[0_8px_24px_rgba(0,0,0,0.12)] transition-opacity ${state.focused || menuOpen ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
       data-selectionbar-target="table"
       data-selection-bar="true"
       contentEditable={false}
@@ -34,7 +34,7 @@ export function BsDocumentTableToolbar({ state, actions }: BsDocumentTableToolba
       aria-label={t('commonDocEditor.tableActions')}
       onPointerDown={(event) => event.stopPropagation()}
     >
-      <button type="button" className={buttonClass} onClick={() => actions.fitWidth()}>
+      <button type="button" tabIndex={-1} className={buttonClass} onClick={() => actions.fitWidth()}>
         <svg width="16" height="16" fill="none" viewBox="0 0 16 16" aria-hidden="true">
           <path fill="currentColor" d="M2 1.35h12a.65.65 0 1 1 0 1.3H2a.65.65 0 1 1 0-1.3Zm2.763 5.296a.645.645 0 1 0-.909-.91L1.59 8l2.264 2.264a.645.645 0 1 0 .91-.91l-.712-.711h3.857a.644.644 0 0 0 .09 0 .64.64 0 0 0 .092 0h3.857l-.712.712a.645.645 0 1 0 .91.909L14.408 8l-2.264-2.263a.645.645 0 1 0-.909.909l.711.711H8.091a.644.644 0 0 0-.091 0 .64.64 0 0 0-.091 0H4.052l.711-.711ZM1.35 14a.65.65 0 0 1 .65-.65h12a.65.65 0 1 1 0 1.3H2a.65.65 0 0 1-.65-.65Z" />
         </svg>
@@ -47,7 +47,6 @@ export function BsDocumentTableToolbar({ state, actions }: BsDocumentTableToolba
         onOpenChange={setMenuOpen}
         items={headerItems}
         size="small"
-        showSelectedCheck
         onSelect={(value) => {
           if (value === 'row') actions.toggleHeaderRow()
           if (value === 'column') actions.toggleHeaderColumn()
@@ -55,6 +54,7 @@ export function BsDocumentTableToolbar({ state, actions }: BsDocumentTableToolba
         triggerSlot={({ open, toggle, menuId }) => (
           <button
             type="button"
+            tabIndex={-1}
             className={buttonClass}
             aria-haspopup="menu"
             aria-expanded={open}
@@ -78,7 +78,7 @@ export function BsDocumentTableToolbar({ state, actions }: BsDocumentTableToolba
       />
       <span className={dividerClass} aria-hidden="true" />
 
-      <button type="button" className={buttonClass} onClick={() => actions.evenColumns()}>
+      <button type="button" tabIndex={-1} className={buttonClass} onClick={() => actions.evenColumns()}>
         <svg width="16" height="16" fill="none" viewBox="0 0 16 16" aria-hidden="true">
           <path fill="currentColor" fillRule="evenodd" d="M1 13.75c0 .69.559 1.25 1.25 1.25h11.5c.69 0 1.25-.56 1.25-1.25v-3.5C15 9.56 14.44 9 13.75 9H2.25C1.558 9 1 9.56 1 10.25v3.5Zm12.7-.05H2.3v-3.4h11.4v3.4Zm-.77-8.55-1.39 1.39a.65.65 0 1 0 .919.92l2.96-2.96-2.96-2.96a.65.65 0 1 0-.92.92l1.391 1.39H3.07l1.39-1.39a.65.65 0 0 0-.92-.92L.58 4.5l2.96 2.96a.65.65 0 0 0 .919-.92l-1.39-1.39h9.861Z" clipRule="evenodd" />
         </svg>
@@ -88,6 +88,7 @@ export function BsDocumentTableToolbar({ state, actions }: BsDocumentTableToolba
 
       <button
         type="button"
+        tabIndex={-1}
         className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-[var(--text-color-secondary)] transition-colors hover:bg-[var(--bg-color-component-hover)] hover:text-[var(--text-color-primary)]"
         aria-label={t('commonDocEditor.tableDelete')}
         title={t('commonDocEditor.tableDelete')}

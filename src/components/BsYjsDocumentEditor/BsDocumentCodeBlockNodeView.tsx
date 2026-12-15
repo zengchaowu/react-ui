@@ -8,6 +8,7 @@ import { normalizeDocumentCodeLanguage } from '@zengchaowu/shared/functions/code
 import { clampDocumentCodeBlockHeight } from '@zengchaowu/shared/functions/editor/clampDocumentCodeBlockHeight'
 import { clearBsDocumentNodeSelection } from '@zengchaowu/ui-shared-rich-text/BsYjsDocumentEditor/nodeSelection'
 import { useBsDocumentNodeSelection } from './useBsDocumentNodeSelection'
+import { useBsDocumentEditable } from './useBsDocumentEditable'
 import { defaultTexts } from '@zengchaowu/ui-shared/components/CwMarkdown/texts'
 import { BS_DOCUMENT_CODE_LANGUAGE_OPTIONS } from '@zengchaowu/ui-shared/components/BsYjsDocumentEditor/codeBlock'
 import CwMarkdownCodeBlockFrame from '../CwMarkdown/blocks/CwMarkdownCodeBlockFrame'
@@ -34,7 +35,7 @@ export function BsDocumentCodeBlockNodeView({
 }: NodeViewProps) {
   const tDoc = useCommonDocEditorText()
   const tShared = useSharedUiText()
-  const editable = editor.isEditable
+  const editable = useBsDocumentEditable(editor)
   const contentRef = useRef<HTMLDivElement | null>(null)
   const [dragHeight, setDragHeight] = useState<number | null>(null)
   /** 与代码块框架同步的折叠状态：收起时隐藏高度拖拽手柄 */
@@ -207,7 +208,7 @@ export function BsDocumentCodeBlockNodeView({
       </CwMarkdownContext.Provider>
       {editable && codeBlockExpanded ? (
         <span
-          className={`absolute bottom-0 left-1/2 z-[999] flex h-3 w-[86px] select-none -translate-x-1/2 translate-y-1/2 cursor-row-resize items-center justify-center rounded-full bg-white shadow-[0_0_1px_rgba(0,0,0,0.16),0_1px_4px_rgba(23,26,29,0.16)] transition-all duration-200 ${solelySelected || inSelection || dragHeight !== null ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
+          className={`absolute bottom-0 left-1/2 z-[999] flex h-3 w-[86px] select-none -translate-x-1/2 translate-y-1/2 cursor-row-resize items-center justify-center rounded-full bg-white shadow-[0_0_1px_rgba(0,0,0,0.16),0_1px_4px_rgba(23,26,29,0.16)] transition-all duration-200 ${solelySelected || inSelection || dragHeight !== null ? 'opacity-100' : 'opacity-0'}`}
           role="separator"
           aria-orientation="horizontal"
           aria-label={tDoc('commonDocEditor.codeBlockResizeHeight')}

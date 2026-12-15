@@ -5,7 +5,6 @@ import type {
   BsDocumentInsertHandlers,
   YjsDocSyncState,
 } from '@zengchaowu/ui-shared/components/BsYjsDocumentEditor/types'
-import type { DocToolbarIconName } from '@zengchaowu/ui-shared/components/BsYjsDocumentEditor/docToolbarIcons'
 
 /** BsYjsDocumentEditor 对外契约：宿主把响应式状态聚合成 `state` 注入。 */
 export type BsYjsDocumentEditorState = {
@@ -28,21 +27,14 @@ export type BsYjsDocumentEditorState = {
 /** 「/」菜单项：契约与条目生成都在富文本内核，组件库与宿主共用同一份 */
 export type { BsDocumentSlashItem } from '@zengchaowu/ui-shared-rich-text/BsYjsDocumentEditor/slashItems'
 
-/** 插入面板分组：基础 / 通用 / 样式布局 / 数据 / 画板图形 */
-export type BsDocumentInsertGroup = 'basic' | 'general' | 'layout' | 'data' | 'canvas'
+/** 文档内嵌表格的数据模型：纯文本二维数组 + 列宽行高 + 列对齐，与 Excel 网格解耦 */
+export type { BsDocumentTableData } from '@zengchaowu/ui-shared/components/BsYjsDocumentEditor/types'
 
-/** 插入面板条目：由组件库按宿主能力决定可用或置灰 */
-export type BsDocumentInsertItem = {
-  id: string
-  label: string
-  group: BsDocumentInsertGroup
-  icon: DocToolbarIconName
-  /** 右侧快捷键提示，如 /tp */
-  hint?: string
-  /** 暂未支持：置灰并标注「即将支持」 */
-  disabled?: boolean
-  run?: () => void
-}
+/** 插入面板的条目契约在 ui-shared，三端共用同一份 */
+export type {
+  BsDocumentInsertGroup,
+  BsDocumentInsertItem,
+} from '@zengchaowu/ui-shared/components/BsYjsDocumentEditor/types'
 
 /** 组件 props：宿主聚合状态注入 */
 export interface BsYjsDocumentEditorProps {

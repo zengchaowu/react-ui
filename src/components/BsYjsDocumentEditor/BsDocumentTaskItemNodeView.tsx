@@ -5,6 +5,7 @@ import {
 } from '@zengchaowu/ui-shared-rich-text-react'
 import { CwCheckbox } from '../CwCheckbox'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
+import { useBsDocumentEditable } from './useBsDocumentEditable'
 
 export function BsDocumentTaskItemNodeView({
   node,
@@ -12,6 +13,7 @@ export function BsDocumentTaskItemNodeView({
   updateAttributes,
 }: NodeViewProps) {
   const t = useCommonDocEditorText()
+  const editable = useBsDocumentEditable(editor)
   const checked = node.attrs.checked === true
 
   function onChecked(value: boolean | 'indeterminate') {
@@ -30,7 +32,7 @@ export function BsDocumentTaskItemNodeView({
       >
         <CwCheckbox
           value={checked}
-          readonly={!editor.isEditable}
+          readonly={!editable}
           size="small"
           className="h-3.5 w-3.5 shrink-0"
           ariaLabel={t('commonDocEditor.taskCheckbox')}

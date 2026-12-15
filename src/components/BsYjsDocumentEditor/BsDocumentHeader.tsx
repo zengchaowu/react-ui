@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
-import { CwAvatar } from '../CwAvatar/CwAvatar'
 import { CwIcon } from '../CwIcon/CwIcon'
 import { CwPopup } from '../CwPopup/CwPopup'
-import { CHAT_DEFAULT_AVATAR_SRC } from '../../chatKit/constants/chatDefaultAvatar'
+import { BsDocumentMemberPopup } from './BsDocumentMemberPopup'
 import type { PopupPluginFunction, VirtualElement } from '@zengchaowu/ui-shared/components/CwPopup/types/state'
 import { createDimensions } from '@zengchaowu/ui-shared/components/CwPopup/plugins/dimensions'
 import { createFlip } from '@zengchaowu/ui-shared/components/CwPopup/plugins/flip'
@@ -24,9 +23,9 @@ const popupPlugins: PopupPluginFunction[] = [
 ]
 
 /** `shadow-[var(--shadow-2)]` 会被 Tailwind 判成阴影颜色，这里用任意属性写 box-shadow */
-const editorsPopupClass = `${CW_GLASS_FROSTED_MENU_CHROME_CLASS} ![box-shadow:var(--shadow-2)] w-64`
+const memberPopupClass = `${CW_GLASS_FROSTED_MENU_CHROME_CLASS} ![box-shadow:var(--shadow-2)] w-64`
 
-/** 文档头部：可编辑大标题 + 副标题行（最后编辑者 编辑 | 创建时间 | 字数）。 */
+/** 文档头部：可编辑大标题 + 副标题行（最后编辑者 编辑 | 创建时间 | 阅读者）。 */
 export function BsDocumentHeader({ state }: { state: BsDocumentHeaderState }) {
   const t = useCommonDocEditorText()
 
@@ -82,7 +81,16 @@ export function BsDocumentHeader({ state }: { state: BsDocumentHeaderState }) {
   }
 
   const editorName = state.editorName?.trim() || ''
-  const editors = state.editors ?? []
+  /** 编辑者贡献榜分页数据源；宿主没给或还没加载出条目时不出现入口 */
+  const editorsFeed = state.editors ?? null
+  /** 阅读者分页数据源：所有者 + 协作者 + 继承团队权限的成员 */
+  const readersFeed = state.readers ?? null
+  const canOpenEditors = Boolean(
+    editorsFeed && (editorsFeed.items.length > 0 || (editorsFeed.total ?? 0) > 0),
+  )
+  const readerCount = readersFeed?.total ?? readersFeed?.items.length ?? 0
+  /** 首屏还没拿到人数时不占位，避免先显示「阅读者 0」再跳成真实人数 */
+  const showReaders = Boolean(readersFeed) && readerCount > 0
   /** 创建时间：shared 只做结构拆分，文案按当前语言渲染，英文界面不再混中文 */
   const createdAtLabel = (() => {
     const parts = formatTimestampParts(state.createdAt)
@@ -106,14 +114,14 @@ export function BsDocumentHeader({ state }: { state: BsDocumentHeaderState }) {
               })
     return t('commonDocEditor.docHeaderCreatedAt', { time })
   })()
-  const wordCountText =
-    typeof state.wordCount === 'number'
-      ? t('commonDocEditor.docHeaderWordCount', { count: state.wordCount })
-      : ''
+  const readersLabel = t('commonDocEditor.docHeaderReaders', { count: readerCount })
 
   /** 编辑者贡献榜：锚在「编辑」按钮上，点空白处关闭 */
   const [editorsOpen, setEditorsOpen] = useState(false)
   const editorsButtonRef = useRef<HTMLButtonElement | null>(null)
+  /** 阅读者弹层同理由自己的按钮锚定 */
+  const [readersOpen, setReadersOpen] = useState(false)
+  const readersButtonRef = useRef<HTMLButtonElement | null>(null)
   /**
    * 锚点始终提供一个对象（点击时再读按钮位置）。
    * 若留空，CwPopup 会在第一次点击前把 trigger 占位 div 渲染进头部，
@@ -126,16 +134,31 @@ export function BsDocumentHeader({ state }: { state: BsDocumentHeaderState }) {
     }),
     [],
   )
+  const readersReference = useMemo<VirtualElement>(
+    () => ({
+      getBoundingClientRect: () =>
+        readersButtonRef.current?.getBoundingClientRect() ?? new DOMRect(),
+    }),
+    [],
+  )
 
+  /** 打开弹层：宿主可在此懒加载首页，之后滚到底再按需加载 */
   function toggleEditors() {
-    if (!editors.length) return
+    if (!editorsFeed || !canOpenEditors) return
+    void editorsFeed.ensureLoaded?.()
     setEditorsOpen(true)
   }
 
-  function roleLabelOf(role?: string): string {
-    if (!role) return ''
-    return role === 'owner' ? t('commonDocEditor.docHeaderRoleOwner') : role
+  function toggleReaders() {
+    if (!readersFeed) return
+    void readersFeed.ensureLoaded?.()
+    setReadersOpen(true)
   }
+
+  const editorsTitle = t('commonDocEditor.docHeaderEditorsTitle', {
+    count: editorsFeed?.total ?? editorsFeed?.items.length ?? 0,
+  })
+  const readersTitle = t('commonDocEditor.docHeaderReadersTitle', { count: readerCount })
 
   return (
     <header className="mb-6 flex min-w-0 flex-col gap-2">
@@ -161,7 +184,7 @@ export function BsDocumentHeader({ state }: { state: BsDocumentHeaderState }) {
 
       {showMeta ? (
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.8125rem] leading-5 text-[var(--text-color-placeholder)]">
-          {editorName && editors.length ? (
+          {editorName && canOpenEditors ? (
             <button
               ref={editorsButtonRef}
               type="button"
@@ -180,7 +203,7 @@ export function BsDocumentHeader({ state }: { state: BsDocumentHeaderState }) {
               <span className="max-w-[16rem] truncate">{editorName}</span>
             </span>
           ) : null}
-          {editorName && (createdAtLabel || wordCountText) ? (
+          {editorName && (createdAtLabel || showReaders) ? (
             <span className="h-3 w-px shrink-0 bg-[var(--border-color)]" aria-hidden="true" />
           ) : null}
           {createdAtLabel && state.onCreatedAtClick ? (
@@ -198,14 +221,21 @@ export function BsDocumentHeader({ state }: { state: BsDocumentHeaderState }) {
               <span>{createdAtLabel}</span>
             </span>
           ) : null}
-          {createdAtLabel && wordCountText ? (
+          {createdAtLabel && showReaders ? (
             <span className="h-3 w-px shrink-0 bg-[var(--border-color)]" aria-hidden="true" />
           ) : null}
-          {wordCountText ? (
-            <span className="flex shrink-0 items-center gap-1">
-              <CwIcon name="common--nav--article-line" prefix="icon" size={0.875} />
-              <span>{wordCountText}</span>
-            </span>
+          {showReaders ? (
+            <button
+              ref={readersButtonRef}
+              type="button"
+              className="-mx-1 flex min-w-0 items-center gap-1 rounded border-0 bg-transparent px-1 py-0 text-[length:inherit] leading-[inherit] transition-colors hover:text-[var(--text-color-primary)]"
+              aria-haspopup="dialog"
+              aria-expanded={readersOpen}
+              onClick={toggleReaders}
+            >
+              <CwIcon name="common--user--team-line" prefix="icon" size={0.875} />
+              <span>{readersLabel}</span>
+            </button>
           ) : null}
         </div>
       ) : null}
@@ -216,60 +246,38 @@ export function BsDocumentHeader({ state }: { state: BsDocumentHeaderState }) {
         placement="bottom-start"
         trigger="manual"
         plugins={popupPlugins}
-        popupClass={editorsPopupClass}
+        popupClass={memberPopupClass}
         triggerClass=""
         closeOnClickOutside
         onUpdateModelValue={setEditorsOpen}
       >
-        <div
-          className="flex w-full flex-col overflow-hidden"
-          role="dialog"
-          aria-label={t('commonDocEditor.docHeaderEditorsTitle', { count: editors.length })}
-        >
-          <div className="flex flex-col gap-0.5 px-3 pb-1.5 pt-2.5">
-            <div className="text-[0.8125rem] font-semibold leading-5 text-[var(--text-color-primary)]">
-              {t('commonDocEditor.docHeaderEditorsTitle', { count: editors.length })}
-            </div>
-            <div className="text-[0.6875rem] leading-4 text-[var(--text-color-secondary)]">
-              {t('commonDocEditor.docHeaderEditorsSubtitle')}
-            </div>
-          </div>
-          <div className="flex max-h-[18rem] flex-col overflow-auto px-1 pb-1">
-            {editors.map((editor) => {
-              const roleLabel = roleLabelOf(editor.role)
-              return (
-                <div
-                  key={editor.userId || editor.name}
-                  className="flex items-center gap-2 rounded-lg px-1.5 py-1"
-                >
-                  <CwAvatar
-                    src={editor.avatar || undefined}
-                    fallbackSrc={CHAT_DEFAULT_AVATAR_SRC}
-                    text={editor.name}
-                    size={2}
-                  />
-                  <div className="flex min-w-0 flex-1 flex-col justify-center">
-                    <div className="flex min-w-0 items-center gap-1">
-                      <span className="truncate text-[0.8125rem] font-medium leading-5 text-[var(--text-color-primary)]">
-                        {editor.name}
-                      </span>
-                      {roleLabel ? (
-                        <span className="shrink-0 rounded-sm border border-[var(--border-color)] px-1 text-[0.625rem] leading-4 text-[var(--text-color-secondary)]">
-                          {roleLabel}
-                        </span>
-                      ) : null}
-                    </div>
-                    {editor.org ? (
-                      <div className="truncate text-[0.6875rem] leading-4 text-[var(--text-color-secondary)]">
-                        {editor.org}
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </div>
+        {editorsFeed ? (
+          <BsDocumentMemberPopup
+            feed={editorsFeed}
+            title={editorsTitle}
+            subtitle={t('commonDocEditor.docHeaderEditorsSubtitle')}
+          />
+        ) : null}
+      </CwPopup>
+
+      <CwPopup
+        modelValue={readersOpen}
+        virtualReference={readersReference}
+        placement="bottom-start"
+        trigger="manual"
+        plugins={popupPlugins}
+        popupClass={memberPopupClass}
+        triggerClass=""
+        closeOnClickOutside
+        onUpdateModelValue={setReadersOpen}
+      >
+        {readersFeed ? (
+          <BsDocumentMemberPopup
+            feed={readersFeed}
+            title={readersTitle}
+            subtitle={t('commonDocEditor.docHeaderReadersSubtitle')}
+          />
+        ) : null}
       </CwPopup>
     </header>
   )

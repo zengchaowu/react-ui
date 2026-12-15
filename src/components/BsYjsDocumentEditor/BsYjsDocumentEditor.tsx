@@ -4,7 +4,6 @@ import type { Editor } from '@zengchaowu/ui-shared-rich-text/core'
 import type { Transaction } from '@zengchaowu/ui-shared-rich-text/pm-state'
 import { isDocumentLinkActive } from '@zengchaowu/ui-shared-rich-text/BsYjsDocumentEditor/link'
 import { isEditableTarget } from '@zengchaowu/shared/vue-hooks/dom/useModKeyShortcut'
-import { countDocumentChars } from '@zengchaowu/shared/functions/editor/countDocumentChars'
 import { DocToolbarIcon } from './DocToolbarIcon'
 import { CwIcon } from '../CwIcon/CwIcon'
 import { CwDiv } from '../CwDiv'
@@ -22,7 +21,7 @@ import BsDocumentLinkBubble from './BsDocumentLinkBubble'
 import { BsDocColorPalette } from './BsDocColorPalette'
 import { DOC_HIGHLIGHT_COLORS, DOC_TEXT_COLORS } from '@zengchaowu/ui-shared/components/BsYjsDocumentEditor/docColorPalettes'
 import { WORK_TIPTAP_CONTENT_CLASS } from '@zengchaowu/ui-shared/constants/workTiptapContentClass'
-import { chainOf } from './commands'
+import { chainOf } from '@zengchaowu/ui-shared-rich-text/BsYjsDocumentEditor/commands'
 import {
   CW_GLASS_FROSTED_MENU_CHROME_CLASS,
   CW_GLASS_FROSTED_MENU_ITEM_CLASS,
@@ -111,24 +110,16 @@ export default function BsYjsDocumentEditor({ state }: BsYjsDocumentEditorProps)
   const readonlyRef = useRef(readonly)
   readonlyRef.current = readonly
 
-  /** 正文字数：由编辑器统计（宿主无需跟着 transaction 算），空白不计 */
-  const wordCount = useMemo(() => {
-    void selectionTick
-    if (!editor) return undefined
-    return countDocumentChars(editor.state.doc.textContent)
-  }, [editor, selectionTick])
-
-  /** 标题区：宿主只提供数据与保存动作，字数由编辑器补上；封面截图模式只留标题 */
+  /** 标题区：宿主只提供数据与保存动作；封面截图模式只留标题 */
   const headerState = useMemo(() => {
     const header = state.header
     if (!header) return null
     return {
       ...header,
       readonly: header.readonly === true || readonly,
-      wordCount,
       hideMeta: header.hideMeta === true || state.captureMode === true,
     }
-  }, [state.header, state.captureMode, readonly, wordCount])
+  }, [state.header, state.captureMode, readonly])
 
   // 对应 Vue watch(() => state.editor, { immediate: true })
   useEffect(() => {
@@ -301,6 +292,8 @@ export default function BsYjsDocumentEditor({ state }: BsYjsDocumentEditorProps)
     }
 
     if (isEditableTarget(ev.target)) return
+    // 只读（查看者 / 查看模式）下撤销重做也要停掉：命令在不可编辑的编辑器里依然会派发事务
+    if (!editorRef.current?.isEditable) return
     if (key === 'z' && ev.shiftKey) {
       ev.preventDefault()
       run((target) => target.chain().focus().redo().run())

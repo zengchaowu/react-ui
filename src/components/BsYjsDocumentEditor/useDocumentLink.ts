@@ -4,7 +4,7 @@ import type { VirtualElement } from '@zengchaowu/ui-shared/components/CwPopup/ty
 import { normalizeDocumentLinkHref } from '@zengchaowu/shared/functions/url/normalizeDocumentLinkHref'
 import { copyTextToClipboard } from '@zengchaowu/shared/functions/dom/copyTextToClipboard'
 import { isDocumentLinkActive } from '@zengchaowu/ui-shared-rich-text/BsYjsDocumentEditor/link'
-import { chainOf } from './commands'
+import { chainOf } from '@zengchaowu/ui-shared-rich-text/BsYjsDocumentEditor/commands'
 
 /** 链接展示风格：正文内为普通链接，卡片样式暂未支持 */
 export type BsDocumentLinkStyle = 'link' | 'card'

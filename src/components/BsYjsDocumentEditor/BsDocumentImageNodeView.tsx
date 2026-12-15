@@ -4,6 +4,7 @@ import { clampWorkDocImageWidth } from '@zengchaowu/shared/functions/work/clampW
 import { downloadInBrowserResolved } from '@zengchaowu/shared/functions/download/downloadInBrowserResolved'
 import { createBrowserDownloadDepsFromGlobalThis } from '@zengchaowu/shared/functions/download/createBrowserDownloadDepsFromGlobalThis'
 import { useBsDocumentNodeSelection } from './useBsDocumentNodeSelection'
+import { useBsDocumentEditable } from './useBsDocumentEditable'
 import type { BsDocumentImageUpload } from '@zengchaowu/ui-shared/components/BsYjsDocumentEditor/types'
 import { CwIcon } from '../CwIcon/CwIcon'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
@@ -29,17 +30,22 @@ export function BsDocumentImageNodeView({
   const [dragWidth, setDragWidth] = useState<number | null>(null)
   const resize = useRef({ startX: 0, startWidth: 0, currentWidth: 0, direction: 1 as 1 | -1 })
 
-  const editable = editor.isEditable
+  const editable = useBsDocumentEditable(editor)
   const { solelySelected, inSelection } = useBsDocumentNodeSelection(editor, getPos)
   const nodeWidth = (node.attrs.width as number | null) ?? null
   const displayWidth = dragWidth ?? nodeWidth
   const align = (node.attrs.align as string | null) ?? 'left'
   const wrapperStyle: Record<string, string> = {}
+  // 行内节点右侧留 2px，保证行尾光标能显示出来
+  wrapperStyle.maxWidth = 'calc(100% - 2px)'
   if (displayWidth) wrapperStyle.width = `${displayWidth}px`
   if (align === 'center') {
+    // 居中 / 右对齐要独占一行，inline-block 的 margin auto 不生效
+    wrapperStyle.display = 'block'
     wrapperStyle.marginLeft = 'auto'
     wrapperStyle.marginRight = 'auto'
   } else if (align === 'right') {
+    wrapperStyle.display = 'block'
     wrapperStyle.marginLeft = 'auto'
     wrapperStyle.marginRight = '0'
   } else {
@@ -113,7 +119,7 @@ export function BsDocumentImageNodeView({
 
   return (
     <NodeViewWrapper
-      className={`work-doc-image-node relative my-2 block w-fit max-w-full ${editable ? 'transition-shadow hover:shadow-[0_0_0_1px_var(--brand-color-6)]' : ''}`}
+      className={`work-doc-image-node relative inline-block max-w-full align-bottom ${editable ? 'transition-shadow hover:shadow-[0_0_0_1px_var(--brand-color-6)]' : ''}`}
       style={wrapperStyle}
       data-work-doc-image="true"
     >
