@@ -2,7 +2,7 @@ import type { CwDataTableColumn, CwDataTableLifecycle, CwDataTableRow } from './
 import type { CwDataTableTreeRowMeta } from '@zengchaowu/ui-shared/components/CwDataTable/types'
 import CwDataTableCellRenderer from './CwDataTableCellRenderer'
 import CwDataTableCellOverflow from './CwDataTableCellOverflow'
-import { isColumnOverflowTooltipEnabled } from '@zengchaowu/ui-shared/components/CwDataTable/functions/overflowTooltip'
+import { isColumnOverflowTooltipEnabled } from '@zengchaowu/shared/functions/data-table/dataTableOverflowTooltip'
 
 export interface CwDataTableBodyCellInnerProps {
   column: CwDataTableColumn

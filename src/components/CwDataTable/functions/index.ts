@@ -1,5 +1,4 @@
 export * from './columnUtils'
-export * from './visibleColumns'
 export {
   resizeHandleId,
   getHorizontalScrollMetrics,
@@ -7,28 +6,28 @@ export {
   resolveResizeTarget,
   resolveResizeTargetAt,
   pinHorizontalScrollToRight,
-} from '@zengchaowu/ui-shared/components/CwDataTable/functions/columnResizePolicy'
+} from '@zengchaowu/shared/functions/data-table/dataTableColumnResize'
 export type {
-  CwDataTableResizeEdge,
-  HorizontalScrollMetrics,
-  HorizontalScrollSource,
-  ResizeTarget,
-} from '@zengchaowu/ui-shared/components/CwDataTable/functions/columnResizePolicy'
-export * from '@zengchaowu/ui-shared/components/CwDataTable/functions/scrollbarUtils'
-export * from '@zengchaowu/ui-shared/components/CwDataTable/functions/tableEdgeBorders'
-export { calculateHeaderProps } from '@zengchaowu/ui-shared/components/CwDataTable/functions/headerUtils'
-export * from '@zengchaowu/ui-shared/components/CwDataTable/functions/cellClassUtils'
-export * from '@zengchaowu/ui-shared/components/CwDataTable/functions/rowUtils'
+  DataTableResizeEdge as CwDataTableResizeEdge,
+  DataTableHorizontalScrollMetrics as HorizontalScrollMetrics,
+  DataTableHorizontalScrollSource as HorizontalScrollSource,
+  DataTableResizeTarget as ResizeTarget,
+} from '@zengchaowu/shared/functions/data-table/dataTableTypes'
+export * from '@zengchaowu/shared/functions/data-table/dataTableScrollbar'
+export * from '@zengchaowu/shared/functions/data-table/dataTableEdgeBorders'
+export { calculateHeaderProps } from '@zengchaowu/shared/functions/data-table/dataTableHeaderProps'
+export * from '@zengchaowu/shared/functions/data-table/dataTableCellClasses'
+export * from '@zengchaowu/shared/functions/data-table/dataTableRowClasses'
 export {
   sumLeftFixedColumnWidths,
   computeScrollLeftToCenterColumn,
-} from '@zengchaowu/ui-shared/components/CwDataTable/functions/scrollToColumn'
+} from '@zengchaowu/shared/functions/data-table/dataTableScrollToColumn'
 export {
   stripFixedBodyFirstBorderClasses,
   mergeColumnStyleTransparentRight,
   mergeColumnStyleTransparentLateralBorders,
-} from '@zengchaowu/ui-shared/components/CwDataTable/functions/externalRowStyleUtils'
-export * from '@zengchaowu/ui-shared/components/CwDataTable/functions/syncColumnWidthsFromBody'
+} from '@zengchaowu/shared/functions/data-table/dataTableExternalRowStyles'
+export * from '@zengchaowu/shared/functions/data-table/dataTableColumnWidthSync'
 export {
   CW_DATA_TABLE_TREE_META_KEY,
   resolveTreeRowKey,
@@ -39,7 +38,7 @@ export {
   flattenTreeRows,
   collectExpandableTreeKeys,
   groupRowsByFieldAsTree,
-} from '@zengchaowu/ui-shared/components/CwDataTable/functions/treeUtils'
-export type { GroupRowsByFieldAsTreeOptions } from '@zengchaowu/ui-shared/components/CwDataTable/functions/treeUtils'
-export * from '@zengchaowu/ui-shared/components/CwDataTable/functions/overflowTooltip'
-export * from '@zengchaowu/ui-shared/components/CwDataTable/functions/plainTextCell'
+} from '@zengchaowu/shared/functions/data-table/dataTableTree'
+export type { GroupRowsByFieldAsTreeOptions } from '@zengchaowu/shared/functions/data-table/dataTableTree'
+export * from '@zengchaowu/shared/functions/data-table/dataTableOverflowTooltip'
+export * from '@zengchaowu/shared/functions/data-table/dataTablePlainTextCell'

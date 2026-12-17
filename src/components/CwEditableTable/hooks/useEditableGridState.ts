@@ -9,9 +9,9 @@ import type {
   CwEditableGrid,
   CwEditableSelection,
 } from '@zengchaowu/ui-shared/components/CwEditableTable/types'
-import { guessColumnRenderCount } from '@zengchaowu/ui-shared/components/CwEditableTable/functions/sheetMetrics'
+import { guessColumnRenderCount } from '@zengchaowu/shared/functions/editable-table/editableTableSheetMetrics'
 import { useMirroredState } from './useMirroredState'
-import { toEditableGrid } from '../functions/editableGridNormalization'
+import { toEditableGrid } from '@zengchaowu/shared/functions/editable-table/editableTableGridNormalization'
 import type { EditableDraftStore } from '../types'
 
 export interface UseEditableGridStateOptions {

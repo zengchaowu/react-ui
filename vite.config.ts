@@ -15,7 +15,7 @@ const packageDeps = new Set([
 ])
 
 const LIB_BUILD_MODES = new Set(['lib', 'lib-fast'])
-const LIB_ENTRIES = ['index', 'style', 'tp-entries', 'office-entries'] as const
+const LIB_ENTRIES = ['index', 'style', 'tp-entries', 'doc-entries', 'office-entries'] as const
 
 const LIB_ASSET_ROOT_ASSETS = [
   'assets/asset/asset.js',
@@ -128,6 +128,7 @@ export default defineConfig(({ mode }) => {
                       'src/index.ts',
                       'src/style.ts',
                       'src/tp-entries.ts',
+                      'src/doc-entries.ts',
                       'src/office-entries.ts',
                       'src/chatKit/**/*',
                       'src/component-material/**/*',
@@ -157,6 +158,7 @@ export default defineConfig(({ mode }) => {
           index: resolve(srcRoot, 'index.ts'),
           style: resolve(srcRoot, 'style.ts'),
           'tp-entries': resolve(srcRoot, 'tp-entries.ts'),
+          'doc-entries': resolve(srcRoot, 'doc-entries.ts'),
           'office-entries': resolve(srcRoot, 'office-entries.ts'),
           chat: resolve(srcRoot, 'chatKit/index.ts'),
         },

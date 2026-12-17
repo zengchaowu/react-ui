@@ -1,7 +1,7 @@
 import type { MouseEvent as ReactMouseEvent, MutableRefObject, RefObject } from 'react'
 import { showCwContextMenu } from '../../CwContextMenu'
 import type { CwContextMenuItem } from '../../CwContextMenu'
-import { mergeCovering } from '@zengchaowu/ui-shared/components/CwEditableTable/functions/workbook'
+import { mergeCovering } from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
 import type {
   CwEditableGrid,
   CwEditableTableTexts,

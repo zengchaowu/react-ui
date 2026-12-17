@@ -24,8 +24,8 @@ import type {
   EditableCommitMove,
 } from './types'
 import { buildSheetRows, buildSheetTable } from './functions/buildEditableTable'
-import { toEditableGrid } from './functions/editableGridNormalization'
-import { mergeCovering } from '@zengchaowu/ui-shared/components/CwEditableTable/functions/workbook'
+import { toEditableGrid } from '@zengchaowu/shared/functions/editable-table/editableTableGridNormalization'
+import { mergeCovering } from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
 import { useEditableClipboard } from './hooks/useEditableClipboard'
 import { useEditableContextMenu } from './hooks/useEditableContextMenu'
 import { useEditableFormulaBar } from './hooks/useEditableFormulaBar'
@@ -39,7 +39,7 @@ import { useEditableSheetStructure } from './hooks/useEditableSheetStructure'
 import { useEditableTableScroll } from './hooks/useEditableTableScroll'
 import { useEditableTableSync } from './hooks/useEditableTableSync'
 import { useEditableViewExtent } from './hooks/useEditableViewExtent'
-import { planColumnWindow } from '@zengchaowu/ui-shared/components/CwEditableTable/functions/sheetMetrics'
+import { planColumnWindow } from '@zengchaowu/shared/functions/editable-table/editableTableSheetMetrics'
 
 /** Vue nextTick 的等价：等本轮 state 落地、DOM 画完再执行。 */
 function afterRender(callback: () => void) {

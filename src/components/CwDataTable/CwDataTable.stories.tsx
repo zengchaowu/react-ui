@@ -11,7 +11,7 @@ import type {
   CwDataTableHeaderRenderContext,
   CwDataTableRow,
 } from './types'
-import { groupRowsByFieldAsTree } from '@zengchaowu/ui-shared/components/CwDataTable/functions/treeUtils'
+import { groupRowsByFieldAsTree } from '@zengchaowu/shared/functions/data-table/dataTableTree'
 import { createTableDemoColumns } from '@zengchaowu/shared/functions/table/createTableDemoColumns'
 import { createTableDemoRows } from '@zengchaowu/shared/functions/table/createTableDemoRows'
 import { SlotStorySection } from '../../storybook/SlotStorySection'

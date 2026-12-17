@@ -13,14 +13,14 @@ import type {
 import {
   anchorCell,
   selectionLabel as formatSelectionLabel,
-} from '@zengchaowu/ui-shared/components/CwEditableTable/functions/sheetMetrics'
+} from '@zengchaowu/shared/functions/editable-table/editableTableSheetMetrics'
 import {
   formatCell,
   mergeCovering,
   stepFromMerge,
-} from '@zengchaowu/ui-shared/components/CwEditableTable/functions/workbook'
-import { writeCellDraft } from '@zengchaowu/ui-shared/components/CwEditableTable/functions/sheetEdits'
-import { cloneWorkbook } from '@zengchaowu/ui-shared/components/CwEditableTable/functions/workbook'
+} from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
+import { writeCellDraft } from '@zengchaowu/shared/functions/editable-table/editableTableSheetEdits'
+import { cloneWorkbook } from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
 import type { EditableCommitMove, EditableDraftStore } from '../types'
 
 export interface UseEditableGridSelectionActionsOptions {

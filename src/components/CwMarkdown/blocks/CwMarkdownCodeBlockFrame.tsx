@@ -1,8 +1,12 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import type { KeyboardEvent, MouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import { CwIcon } from '../../CwIcon'
 import { CwDiv } from '../../CwDiv'
-import { useCwMarkdownContext } from '../context'
+import { CwMarkdownContext } from '../context'
+import type { CwMarkdownCodeBlockCopyPayload } from '../types'
+import { defaultTexts } from '@zengchaowu/ui-shared/components/CwMarkdown/texts'
+import type { CwMarkdownTexts } from '@zengchaowu/ui-shared/components/CwMarkdown/types'
+import { markdownBase } from '../styles'
 
 const BORDER_HIT_CLASSES = [
   'inset-x-0 top-0 h-[3px]',
@@ -30,8 +34,14 @@ export interface CwMarkdownCodeBlockFrameProps {
   highlighted?: boolean
   /** 折叠状态变化；宿主的附加手柄（如文档代码块高度拖拽）据此显隐 */
   onExpandedChange?: (expanded: boolean) => void
+  /** 覆盖代码块文案（宿主有自己的 i18n 时传入） */
+  texts?: Partial<CwMarkdownTexts>
+  /** 覆盖复制行为；不传时回落到 CwMarkdown 的 copy 事件 */
+  copyHandler?: (payload: CwMarkdownCodeBlockCopyPayload) => void
   /** 顶栏操作区（渲染在复制按钮左侧），如代码块执行按钮 */
   actions?: ReactNode
+  /** 追加到最外层容器（如覆盖外边距 / 背景） */
+  className?: string
   children?: ReactNode
 }
 
@@ -45,10 +55,19 @@ export function CwMarkdownCodeBlockFrame({
   onExpandedChange,
   borderInteractive = false,
   highlighted = false,
+  texts: textsOverride,
+  copyHandler,
   actions,
+  className,
   children,
 }: CwMarkdownCodeBlockFrameProps) {
-  const ctx = useCwMarkdownContext()
+  /**
+   * 可选注入：在 CwMarkdown 里拿它的 styles / texts / 复制回调；
+   * 脱离 CwMarkdown 独立使用（如文档编辑器的代码块）时回落到默认主题。
+   */
+  const ctx = useContext(CwMarkdownContext)
+  const styles = ctx?.styles ?? markdownBase
+  const texts = { ...(ctx?.texts ?? defaultTexts), ...textsOverride }
   const [expanded, setExpanded] = useState(defaultExpanded)
 
   function toggleExpand() {
@@ -67,15 +86,21 @@ export function CwMarkdownCodeBlockFrame({
   function onCopyCode(event: MouseEvent<HTMLDivElement>) {
     const text = copyText
     if (!text) return
-    ctx.onCodeBlockCopy({ code: text, event })
+    const payload: CwMarkdownCodeBlockCopyPayload = { code: text, event }
+    if (copyHandler) {
+      copyHandler(payload)
+      return
+    }
+    ctx?.onCodeBlockCopy?.(payload)
   }
 
   return (
     <div
       className={[
-        ctx.styles.codeBlock,
+        styles.codeBlock,
         highlighted ? '!border-[var(--brand-color-6)]' : '',
         borderInteractive ? 'transition-colors hover:!border-[var(--brand-color-6)]' : '',
+        className ?? '',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -92,7 +117,7 @@ export function CwMarkdownCodeBlockFrame({
           ))
         : null}
       <div
-        className={[ctx.styles.codeBlockToolbar, expanded ? ctx.styles.codeBlockToolbarDivider : '']
+        className={[styles.codeBlockToolbar, expanded ? styles.codeBlockToolbarDivider : '']
           .filter(Boolean)
           .join(' ')}
         contentEditable={false}
@@ -101,11 +126,11 @@ export function CwMarkdownCodeBlockFrame({
           role="button"
           tabIndex={0}
           data-cw-md-code-toggle
-          className={ctx.styles.codeBlockToggleBtn}
+          className={styles.codeBlockToggleBtn}
           aria-label={
             expanded
-              ? ctx.texts.codeBlockCollapseAriaLabel
-              : ctx.texts.codeBlockExpandAriaLabel
+              ? texts.codeBlockCollapseAriaLabel
+              : texts.codeBlockExpandAriaLabel
           }
           onClick={(event) => {
             event.stopPropagation()
@@ -127,7 +152,7 @@ export function CwMarkdownCodeBlockFrame({
           </span>
         </span>
         {languageContent ?? (languageLabel ? (
-          <span className={ctx.styles.codeBlockLang}>{languageLabel}</span>
+          <span className={styles.codeBlockLang}>{languageLabel}</span>
         ) : null)}
         <div className="min-w-0 flex-1 self-stretch" aria-hidden="true" />
         {actions}
@@ -135,8 +160,8 @@ export function CwMarkdownCodeBlockFrame({
           role="button"
           tabIndex={0}
           data-cw-md-code-copy
-          className={ctx.styles.codeBlockCopyBtn}
-          aria-label={ctx.texts.codeBlockCopyAriaLabel}
+          className={styles.codeBlockCopyBtn}
+          aria-label={texts.codeBlockCopyAriaLabel}
           onClick={(event) => {
             event.stopPropagation()
             onCopyCode(event)
@@ -146,7 +171,7 @@ export function CwMarkdownCodeBlockFrame({
         </div>
       </div>
       <div
-        className={ctx.styles.codeBlockExpand}
+        className={styles.codeBlockExpand}
         style={{
           gridTemplateRows: expanded ? '1fr' : '0fr',
           overflow: 'hidden',
@@ -154,7 +179,7 @@ export function CwMarkdownCodeBlockFrame({
         }}
       >
         <CwDiv
-          className={ctx.styles.codeBlockExpandInner}
+          className={styles.codeBlockExpandInner}
           style={
             contentHeight
               ? {
@@ -167,6 +192,7 @@ export function CwMarkdownCodeBlockFrame({
           }
           persistScrollbar
           data-cw-md-code-action
+          data-cw-md-code-body
         >
           {children}
         </CwDiv>

@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import type { RefObject } from 'react'
 import type { CwDataTableColumn } from '../types'
-import { fixedSideHasWidth, getAllBodyDataRows } from '../functions'
+import { getAllBodyDataRows } from '../functions'
+import { dataTableFixedSideHasWidth } from '@zengchaowu/shared/functions/data-table/dataTableColumns'
 
 /** 与 CwDiv 横向滚动条同一阈值：不足 1px 的差值不当成还能滚动 */
 const OVERFLOW_EPSILON = 1
@@ -57,13 +58,13 @@ export function useFixedColumnOverlap(options: UseFixedColumnOverlapOptions) {
   }, [visibleColumns, columnWidths, bodyElRef])
 
   const leftFixedOverlaps =
-    fixedSideHasWidth(visibleColumns, columnWidths, 'left') && scrollLeft > 0
+    dataTableFixedSideHasWidth(visibleColumns, columnWidths, 'left') && scrollLeft > 0
   const maxScroll = Math.max(
     0,
     bodyScrollMetrics.scrollWidth - bodyScrollMetrics.clientWidth,
   )
   const rightFixedOverlaps = (() => {
-    if (!fixedSideHasWidth(visibleColumns, columnWidths, 'right')) return false
+    if (!dataTableFixedSideHasWidth(visibleColumns, columnWidths, 'right')) return false
     if (maxScroll <= OVERFLOW_EPSILON) return false
     return scrollLeft < maxScroll - OVERFLOW_EPSILON
   })()

@@ -57,7 +57,8 @@ function listComponentNames() {
   return readdirSync(componentsRoot, { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .map((d) => d.name)
-    .filter((name) => /^(Cw|Tp|Page)/.test(name))
+    // Bs* 是业务组件（如 BsDocumentEditor），与 Cw/Tp/Page 一样允许按子路径引入
+    .filter((name) => /^(Cw|Tp|Page|Bs)/.test(name))
     .filter((name) => {
       // 构建前：源码 index 存在即可写入 exports 占位；构建后优先要求 dist
       const distIndex = join(distComponentsRoot, name, 'index.js')

@@ -2,6 +2,19 @@
 
 ## 0.8.0 (未发布)
 
+### 协作文档编辑器改为自研内核（破坏性，与 vue-ui 2.8.0 对齐）
+
+- 删除 `BsYjsDocumentEditor`（TipTap / ProseMirror 版），新增 `BsDocumentEditor`：
+  文档模型、命令、撤销栈、剪贴板与 HTML 往返、表格与 Yjs 增量同步全部来自
+  `@zengchaowu/shared/functions/editor/doc`，组件只做「DOM 事件 → 命令」与「状态 → DOM」。
+- 契约与 Vue 端共用 `@zengchaowu/ui-shared/components/BsDocumentEditor/types`：宿主持有
+  `DocEditorController` 并放进 `state.controller`，组件订阅状态渲染。
+- 该组件不在根入口导出，只走子路径 `@zengchaowu/react-ui/BsDocumentEditor`；
+  设计器组件注册表（`CwPageDesigner/reactMap.ts`）已同步移除旧组件。
+- 使用方升级步骤：把 `BsYjsDocumentEditor` 换成
+  `import { BsDocumentEditor } from '@zengchaowu/react-ui/BsDocumentEditor'`，用
+  `createDocEditorController(...)` 创建控制器并传入 `state.controller`。
+
 ### CwDesignEditor 占位类型跟随 vue-ui 收缩（破坏性）
 
 - 删除 `CwDesignEditorAiOptions` / `CwDesignEditorAiStream*` 占位类型，以及 `common.designEditorAi`、

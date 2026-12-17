@@ -3,8 +3,8 @@ import {
   GUTTER_WIDTH,
   scrollSpanIntoView,
   sumWidths,
-} from '@zengchaowu/ui-shared/components/CwEditableTable/functions/sheetMetrics'
-import { mergeCovering } from '@zengchaowu/ui-shared/components/CwEditableTable/functions/workbook'
+} from '@zengchaowu/shared/functions/editable-table/editableTableSheetMetrics'
+import { mergeCovering } from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
 import { editableTableBase } from '@zengchaowu/ui-shared/components/CwEditableTable/styles'
 import type { CwEditableSheet } from '@zengchaowu/ui-shared/components/CwEditableTable/types'
 import type { EditableCellPosition } from './useEditableGridMetrics'

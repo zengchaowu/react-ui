@@ -1,0 +1,340 @@
+/**
+ * 自研文档编辑器的正文排版。
+ *
+ * 结构类名：`.bs-doc-body` 为编辑区，文本块用语义标签（p / h1-h6 / ul / ol /
+ * blockquote / pre），行内标记用 `.bs-doc-mark-*`。所有颜色与字号走主题 token，
+ * 保证与站点其它容器一致，不写死任何色值。
+ */
+
+.bs-doc-body-wrap {
+  position: relative;
+}
+
+/*
+ * 正文右侧交互区：绝对定位在正文外侧，不改正文宽度 / 对齐。
+ *
+ * 点击时按纵坐标找到对应行，把光标放到该行行尾；
+ * 满行文字最后一个字贴着正文右边界，也需要这块区域才点得到行尾。
+ */
+.bs-doc-right-gutter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: 1.5rem;
+  cursor: text;
+}
+
+@media (min-width: 640px) {
+  .bs-doc-right-gutter {
+    width: 3rem;
+  }
+}
+
+.bs-doc-body {
+  position: relative;
+  min-height: 18rem;
+  font-size: calc(var(--font-size-body-md) + 1px);
+  line-height: 1.75;
+  color: var(--text-color-primary);
+  outline: none;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/*
+ * 首块不要上外边距。
+ *
+ * 正文块的上边距只用于块与块之间；首块的上边距会穿透折叠到 .bs-doc-body 外面
+ * （容器没有 padding / border），于是首块类型一变（粘贴后首块可能是标题、列表）
+ * 整块内容与上方标题栏的间距就跟着变，看起来像「顶部标题自动上移了一点」。
+ */
+.bs-doc-body > :first-child {
+  margin-top: 0;
+}
+
+/*
+ * 光标用浏览器原生的那一个。
+ *
+ * 早期版本用绝对定位的 2px 元素自绘光标，为了不被浏览器光标盖住还要
+ * `caret-color: transparent`；代价是每一帧都得跟着模型量位置、算闪烁，
+ * 而且光标画在可编辑流之外会干扰浏览器的上下方向键目标计算。
+ * 现在选区只由模型持有，原生光标就是模型选区的正确投影。
+ */
+.bs-doc-body {
+  caret-color: var(--brand-color-6);
+}
+
+/* 右侧交互区点在折行文本的行尾时，隐藏原生 caret，改用行尾视觉光标 */
+.bs-doc-body.bs-doc-edge-caret-active {
+  caret-color: transparent;
+}
+
+.bs-doc-edge-caret {
+  position: absolute;
+  width: 1px;
+  background-color: var(--brand-color-6);
+  pointer-events: none;
+  animation: bs-doc-edge-caret-blink 1.06s steps(1) infinite;
+}
+
+@keyframes bs-doc-edge-caret-blink {
+  0%,
+  55% {
+    opacity: 1;
+  }
+
+  56%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.bs-doc-body > * + * {
+  margin-top: 0.25em;
+}
+
+.bs-doc-body p {
+  margin: 0;
+}
+
+/* 空块会渲染一个占位 <br>，所以不能只匹配 `:empty` */
+.bs-doc-body p[data-placeholder]:empty::before,
+.bs-doc-body p[data-placeholder]:has(> br:only-child)::before {
+  content: attr(data-placeholder);
+  /*
+   * 占位符必须脱离文档流。
+   *
+   * 伪元素在流内的位置排在块里那根 `<br>` 之前，而光标落在偏移 0 时正好排在它之后，
+   * 于是原生光标会出现在 placeholder 文字的右侧。绝对定位后它不占位，
+   * 空块里唯一的流内内容就是 `<br>`，光标回到块的首字位置。
+   */
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--text-color-placeholder);
+  pointer-events: none;
+}
+
+/* 占位符的定位基准：块自身（绝对定位的伪元素只能相对最近的定位祖先定位） */
+.bs-doc-body [data-doc-path] {
+  position: relative;
+}
+
+/*
+ * 空文本块也要占一整行。
+ *
+ * 没有这段时空段落高度为 0：Enter 换行后光标与点击落点都会压到上一行底部，
+ * 看起来像「光标和上一行重叠」。用 min-height 而不是插 inline-block 占位：
+ * 块高正好等于行高，占位符文字与光标居中对齐在同一个行盒里。
+ */
+.bs-doc-body :is(p, h1, h2, h3, h4, h5, h6)[data-doc-path]:empty {
+  min-height: 1.75em;
+  min-height: 1lh;
+}
+
+.bs-doc-body h1 {
+  margin: 1.1em 0 0.35em;
+  font-size: 1.5625rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.bs-doc-body h2 {
+  margin: 1em 0 0.3em;
+  font-size: 1.3125rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.bs-doc-body h3 {
+  margin: 0.9em 0 0.25em;
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.bs-doc-body h4 {
+  margin: 0.85em 0 0.2em;
+  font-size: 1.0625rem;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.bs-doc-body h5 {
+  margin: 0.8em 0 0.2em;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.bs-doc-body h6 {
+  margin: 0.8em 0 0.2em;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  line-height: 1.5;
+  color: var(--text-color-secondary);
+}
+
+.bs-doc-body ul,
+.bs-doc-body ol {
+  margin: 0.35em 0;
+  padding-left: 1.5rem;
+}
+
+.bs-doc-body li {
+  margin: 0.12em 0;
+}
+
+.bs-doc-body li > p {
+  margin: 0;
+}
+
+.bs-doc-body blockquote {
+  margin: 0.65em 0;
+  padding: 0.15rem 0 0.15rem 0.85rem;
+  border-left: 3px solid var(--border-color);
+  color: var(--text-color-secondary);
+}
+
+/*
+ * 分割线：整行 atom，行内是横线与尾部光标槽。
+ *
+ * 光标槽里有一个零宽字符，模型偏移 1（块尾 / 右侧）映射到它末尾，
+ * 原生光标因此像文本行尾一样显示在分割线右侧，而不是被挤到下一行。
+ */
+/*
+ * 纵向间距用 padding 而不是 margin：margin 区域不属于元素，点击时事件目标会落到
+ * 正文根，浏览器在两条分割线之间落一个 DOM 光标，读回模型又会兜底到下方文本块。
+ * padding 属于元素自身，整块由 BsDocumentRule 的 pointerdown 拦截。
+ */
+.bs-doc-body .bs-doc-rule {
+  display: flex;
+  align-items: center;
+  min-height: 1.75em;
+  margin: 0;
+  padding: 0.125em 0;
+  /* 整行不接收指针，不能继承 contenteditable 的文本输入光标 */
+  cursor: default;
+}
+
+.bs-doc-body .bs-doc-rule-line {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--border-color);
+  cursor: default;
+}
+
+.bs-doc-body .bs-doc-rule-caret {
+  flex: none;
+  line-height: inherit;
+  white-space: pre;
+}
+
+/* 行内标记 */
+.bs-doc-mark-bold {
+  font-weight: 650;
+}
+
+.bs-doc-mark-italic {
+  font-style: italic;
+}
+
+/*
+ * 选中文字：淡蓝底、文字保持原色。
+ *
+ * 不覆盖 ::selection 时浏览器用深蓝底 + 反白文字，改过的字色根本看不出来。
+ */
+.bs-doc-body ::selection {
+  background-color: var(--brand-color-1);
+  color: inherit;
+}
+
+.bs-doc-mark-underline {
+  text-decoration-line: underline;
+  text-underline-offset: 0.15em;
+}
+
+.bs-doc-mark-strike {
+  text-decoration-line: line-through;
+}
+
+/* 下划线与删除线同时存在时两条线都要画（同一个 span 上 text-decoration 会互相覆盖） */
+.bs-doc-mark-underline.bs-doc-mark-strike {
+  text-decoration-line: underline line-through;
+}
+
+.bs-doc-mark-code {
+  padding: 0.1em 0.35em;
+  border-radius: 0.25rem;
+  background-color: var(--bg-color-secondarycontainer);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.92em;
+}
+
+.bs-doc-mark-link {
+  cursor: pointer;
+  border-radius: 0.1875rem;
+  color: var(--brand-color-6);
+  text-decoration: none;
+}
+
+.bs-doc-mark-link:hover {
+  background-color: var(--bg-color-component-hover);
+  text-decoration: underline;
+}
+
+.bs-doc-mark-highlight {
+  border-radius: 0.125rem;
+}
+
+/* 行内 atom：图片 / 表格跟随文字排版，右侧留一点空隙避免行尾光标贴住 */
+.bs-doc-inline-atom {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: bottom;
+}
+
+.bs-doc-inline-atom + * {
+  margin-left: 2px;
+}
+
+.bs-doc-image-selected {
+  box-shadow: 0 0 0 1px var(--brand-color-6);
+}
+
+.bs-doc-table-selected {
+  box-shadow: 0 0 0 1px var(--brand-color-6);
+}
+
+/* 块级 atom（图片 / 表格）右侧光标槽：不占布局，偏移 1 的原生光标落在这里 */
+.bs-doc-block-caret {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 0;
+  line-height: 1.75;
+  white-space: pre;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.bs-doc-table-block {
+  max-width: 100%;
+}
+
+/* AI 改动提示：正文整体闪一下，不影响布局 */
+.bs-doc-ai-flash {
+  animation: bs-doc-ai-flash 1.6s ease-out;
+}
+
+@keyframes bs-doc-ai-flash {
+  0% {
+    background-color: color-mix(in srgb, var(--brand-color-6) 16%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}

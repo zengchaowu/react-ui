@@ -1,0 +1,49 @@
+/**
+ * 自研文档编辑器在 react-ui 内部的上下文。
+ *
+ * 宿主只注入一个 `BsDocumentEditorState`，组件树内部通过 React context 共享
+ * 控制器与只读开关，避免每层组件都重复声明 props。
+ */
+import { createContext, useContext } from 'react'
+import type { MutableRefObject } from 'react'
+import type { DocEditorState } from '@zengchaowu/shared/functions/editor/doc/docEditorState'
+import type { DocEditorController } from '@zengchaowu/shared/functions/editor/doc/createDocEditorController'
+import type {
+  BsDocumentCodeHighlighter,
+  BsDocumentImageUpload,
+} from '@zengchaowu/ui-shared/components/BsDocumentEditor/types'
+
+/** 编辑器内部上下文 */
+export interface BsDocumentEditorContextValue {
+  /** 宿主持有的控制器：所有编辑动作都通过它执行 */
+  controller: DocEditorController
+  /** 当前状态快照；根组件订阅控制器后传下来，子组件只读 */
+  state: DocEditorState
+  /** 只读：正文不可编辑，工具栏与原子节点操作全部隐藏 */
+  readonly: boolean
+  /** 空文档占位文案 */
+  placeholder: string
+  /** 代码高亮（宿主注入，组件库不依赖 highlight.js） */
+  highlightCode?: BsDocumentCodeHighlighter
+  /** 图片替换上传（宿主注入） */
+  uploadImage?: BsDocumentImageUpload
+  /** 正在输入法合成的块路径：合成期间该块不重新渲染，避免打断 IME */
+  composingKey: MutableRefObject<string | null>
+  /**
+   * 块的渲染 key：带版本号，提交浏览器直接改出来的内容（输入法 / 原生剪贴板）后
+   * 递增，强制重挂这一块，保证 DOM 与模型一致（等价 ProseMirror 的重绘该节点）。
+   */
+  blockRenderKey: (path: readonly number[]) => string
+}
+
+/** 上下文对象 */
+export const BsDocumentEditorContext = createContext<BsDocumentEditorContextValue | null>(null)
+
+/** 取上下文：只在 BsDocumentEditor 内部使用，缺失即用法错误 */
+export function useBsDocumentEditorContext(): BsDocumentEditorContextValue {
+  const context = useContext(BsDocumentEditorContext)
+  if (!context) {
+    throw new Error('[bs-document-editor] context is missing: render inside BsDocumentEditor')
+  }
+  return context
+}

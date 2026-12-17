@@ -52,6 +52,1278 @@
       "import": "./vite/fileIconStaticAssetsPlugin.js",
       "default": "./vite/fileIconStaticAssetsPlugin.js"
     },
+    "./BsAiChatAttachGridCell": {
+      "types": "./dist/components/BsAiChatAttachGridCell/index.d.ts",
+      "node": "./dist/components/BsAiChatAttachGridCell/index.js",
+      "import": "./dist/components/BsAiChatAttachGridCell/index.js",
+      "default": "./dist/components/BsAiChatAttachGridCell/index.js"
+    },
+    "./components/BsAiChatAttachGridCell": {
+      "types": "./dist/components/BsAiChatAttachGridCell/index.d.ts",
+      "node": "./dist/components/BsAiChatAttachGridCell/index.js",
+      "import": "./dist/components/BsAiChatAttachGridCell/index.js",
+      "default": "./dist/components/BsAiChatAttachGridCell/index.js"
+    },
+    "./BsAiChatAttachSheetBody": {
+      "types": "./dist/components/BsAiChatAttachSheetBody/index.d.ts",
+      "node": "./dist/components/BsAiChatAttachSheetBody/index.js",
+      "import": "./dist/components/BsAiChatAttachSheetBody/index.js",
+      "default": "./dist/components/BsAiChatAttachSheetBody/index.js"
+    },
+    "./components/BsAiChatAttachSheetBody": {
+      "types": "./dist/components/BsAiChatAttachSheetBody/index.d.ts",
+      "node": "./dist/components/BsAiChatAttachSheetBody/index.js",
+      "import": "./dist/components/BsAiChatAttachSheetBody/index.js",
+      "default": "./dist/components/BsAiChatAttachSheetBody/index.js"
+    },
+    "./BsAiChatBindPhoneDialog": {
+      "types": "./dist/components/BsAiChatBindPhoneDialog/index.d.ts",
+      "node": "./dist/components/BsAiChatBindPhoneDialog/index.js",
+      "import": "./dist/components/BsAiChatBindPhoneDialog/index.js",
+      "default": "./dist/components/BsAiChatBindPhoneDialog/index.js"
+    },
+    "./components/BsAiChatBindPhoneDialog": {
+      "types": "./dist/components/BsAiChatBindPhoneDialog/index.d.ts",
+      "node": "./dist/components/BsAiChatBindPhoneDialog/index.js",
+      "import": "./dist/components/BsAiChatBindPhoneDialog/index.js",
+      "default": "./dist/components/BsAiChatBindPhoneDialog/index.js"
+    },
+    "./BsAiChatBindWechatDialog": {
+      "types": "./dist/components/BsAiChatBindWechatDialog/index.d.ts",
+      "node": "./dist/components/BsAiChatBindWechatDialog/index.js",
+      "import": "./dist/components/BsAiChatBindWechatDialog/index.js",
+      "default": "./dist/components/BsAiChatBindWechatDialog/index.js"
+    },
+    "./components/BsAiChatBindWechatDialog": {
+      "types": "./dist/components/BsAiChatBindWechatDialog/index.d.ts",
+      "node": "./dist/components/BsAiChatBindWechatDialog/index.js",
+      "import": "./dist/components/BsAiChatBindWechatDialog/index.js",
+      "default": "./dist/components/BsAiChatBindWechatDialog/index.js"
+    },
+    "./BsAiChatComposerArea": {
+      "types": "./dist/components/BsAiChatComposerArea/index.d.ts",
+      "node": "./dist/components/BsAiChatComposerArea/index.js",
+      "import": "./dist/components/BsAiChatComposerArea/index.js",
+      "default": "./dist/components/BsAiChatComposerArea/index.js"
+    },
+    "./components/BsAiChatComposerArea": {
+      "types": "./dist/components/BsAiChatComposerArea/index.d.ts",
+      "node": "./dist/components/BsAiChatComposerArea/index.js",
+      "import": "./dist/components/BsAiChatComposerArea/index.js",
+      "default": "./dist/components/BsAiChatComposerArea/index.js"
+    },
+    "./BsAiChatComposerToolbar": {
+      "types": "./dist/components/BsAiChatComposerToolbar/index.d.ts",
+      "node": "./dist/components/BsAiChatComposerToolbar/index.js",
+      "import": "./dist/components/BsAiChatComposerToolbar/index.js",
+      "default": "./dist/components/BsAiChatComposerToolbar/index.js"
+    },
+    "./components/BsAiChatComposerToolbar": {
+      "types": "./dist/components/BsAiChatComposerToolbar/index.d.ts",
+      "node": "./dist/components/BsAiChatComposerToolbar/index.js",
+      "import": "./dist/components/BsAiChatComposerToolbar/index.js",
+      "default": "./dist/components/BsAiChatComposerToolbar/index.js"
+    },
+    "./BsAiChatEmptyWelcome": {
+      "types": "./dist/components/BsAiChatEmptyWelcome/index.d.ts",
+      "node": "./dist/components/BsAiChatEmptyWelcome/index.js",
+      "import": "./dist/components/BsAiChatEmptyWelcome/index.js",
+      "default": "./dist/components/BsAiChatEmptyWelcome/index.js"
+    },
+    "./components/BsAiChatEmptyWelcome": {
+      "types": "./dist/components/BsAiChatEmptyWelcome/index.d.ts",
+      "node": "./dist/components/BsAiChatEmptyWelcome/index.js",
+      "import": "./dist/components/BsAiChatEmptyWelcome/index.js",
+      "default": "./dist/components/BsAiChatEmptyWelcome/index.js"
+    },
+    "./BsAiChatHtmlPreview": {
+      "types": "./dist/components/BsAiChatHtmlPreview/index.d.ts",
+      "node": "./dist/components/BsAiChatHtmlPreview/index.js",
+      "import": "./dist/components/BsAiChatHtmlPreview/index.js",
+      "default": "./dist/components/BsAiChatHtmlPreview/index.js"
+    },
+    "./components/BsAiChatHtmlPreview": {
+      "types": "./dist/components/BsAiChatHtmlPreview/index.d.ts",
+      "node": "./dist/components/BsAiChatHtmlPreview/index.js",
+      "import": "./dist/components/BsAiChatHtmlPreview/index.js",
+      "default": "./dist/components/BsAiChatHtmlPreview/index.js"
+    },
+    "./BsAiChatHtmlPreviewPage": {
+      "types": "./dist/components/BsAiChatHtmlPreviewPage/index.d.ts",
+      "node": "./dist/components/BsAiChatHtmlPreviewPage/index.js",
+      "import": "./dist/components/BsAiChatHtmlPreviewPage/index.js",
+      "default": "./dist/components/BsAiChatHtmlPreviewPage/index.js"
+    },
+    "./components/BsAiChatHtmlPreviewPage": {
+      "types": "./dist/components/BsAiChatHtmlPreviewPage/index.d.ts",
+      "node": "./dist/components/BsAiChatHtmlPreviewPage/index.js",
+      "import": "./dist/components/BsAiChatHtmlPreviewPage/index.js",
+      "default": "./dist/components/BsAiChatHtmlPreviewPage/index.js"
+    },
+    "./BsAiChatHtmlPreviewPanel": {
+      "types": "./dist/components/BsAiChatHtmlPreviewPanel/index.d.ts",
+      "node": "./dist/components/BsAiChatHtmlPreviewPanel/index.js",
+      "import": "./dist/components/BsAiChatHtmlPreviewPanel/index.js",
+      "default": "./dist/components/BsAiChatHtmlPreviewPanel/index.js"
+    },
+    "./components/BsAiChatHtmlPreviewPanel": {
+      "types": "./dist/components/BsAiChatHtmlPreviewPanel/index.d.ts",
+      "node": "./dist/components/BsAiChatHtmlPreviewPanel/index.js",
+      "import": "./dist/components/BsAiChatHtmlPreviewPanel/index.js",
+      "default": "./dist/components/BsAiChatHtmlPreviewPanel/index.js"
+    },
+    "./BsAiChatKnowledgeDocumentPreviewBody": {
+      "types": "./dist/components/BsAiChatKnowledgeDocumentPreviewBody/index.d.ts",
+      "node": "./dist/components/BsAiChatKnowledgeDocumentPreviewBody/index.js",
+      "import": "./dist/components/BsAiChatKnowledgeDocumentPreviewBody/index.js",
+      "default": "./dist/components/BsAiChatKnowledgeDocumentPreviewBody/index.js"
+    },
+    "./components/BsAiChatKnowledgeDocumentPreviewBody": {
+      "types": "./dist/components/BsAiChatKnowledgeDocumentPreviewBody/index.d.ts",
+      "node": "./dist/components/BsAiChatKnowledgeDocumentPreviewBody/index.js",
+      "import": "./dist/components/BsAiChatKnowledgeDocumentPreviewBody/index.js",
+      "default": "./dist/components/BsAiChatKnowledgeDocumentPreviewBody/index.js"
+    },
+    "./BsAiChatKnowledgeDocumentPreviewPage": {
+      "types": "./dist/components/BsAiChatKnowledgeDocumentPreviewPage/index.d.ts",
+      "node": "./dist/components/BsAiChatKnowledgeDocumentPreviewPage/index.js",
+      "import": "./dist/components/BsAiChatKnowledgeDocumentPreviewPage/index.js",
+      "default": "./dist/components/BsAiChatKnowledgeDocumentPreviewPage/index.js"
+    },
+    "./components/BsAiChatKnowledgeDocumentPreviewPage": {
+      "types": "./dist/components/BsAiChatKnowledgeDocumentPreviewPage/index.d.ts",
+      "node": "./dist/components/BsAiChatKnowledgeDocumentPreviewPage/index.js",
+      "import": "./dist/components/BsAiChatKnowledgeDocumentPreviewPage/index.js",
+      "default": "./dist/components/BsAiChatKnowledgeDocumentPreviewPage/index.js"
+    },
+    "./BsAiChatKnowledgePicker": {
+      "types": "./dist/components/BsAiChatKnowledgePicker/index.d.ts",
+      "node": "./dist/components/BsAiChatKnowledgePicker/index.js",
+      "import": "./dist/components/BsAiChatKnowledgePicker/index.js",
+      "default": "./dist/components/BsAiChatKnowledgePicker/index.js"
+    },
+    "./components/BsAiChatKnowledgePicker": {
+      "types": "./dist/components/BsAiChatKnowledgePicker/index.d.ts",
+      "node": "./dist/components/BsAiChatKnowledgePicker/index.js",
+      "import": "./dist/components/BsAiChatKnowledgePicker/index.js",
+      "default": "./dist/components/BsAiChatKnowledgePicker/index.js"
+    },
+    "./BsAiChatKnowledgePickerPage": {
+      "types": "./dist/components/BsAiChatKnowledgePickerPage/index.d.ts",
+      "node": "./dist/components/BsAiChatKnowledgePickerPage/index.js",
+      "import": "./dist/components/BsAiChatKnowledgePickerPage/index.js",
+      "default": "./dist/components/BsAiChatKnowledgePickerPage/index.js"
+    },
+    "./components/BsAiChatKnowledgePickerPage": {
+      "types": "./dist/components/BsAiChatKnowledgePickerPage/index.d.ts",
+      "node": "./dist/components/BsAiChatKnowledgePickerPage/index.js",
+      "import": "./dist/components/BsAiChatKnowledgePickerPage/index.js",
+      "default": "./dist/components/BsAiChatKnowledgePickerPage/index.js"
+    },
+    "./BsAiChatKnowledgePickerSheetBody": {
+      "types": "./dist/components/BsAiChatKnowledgePickerSheetBody/index.d.ts",
+      "node": "./dist/components/BsAiChatKnowledgePickerSheetBody/index.js",
+      "import": "./dist/components/BsAiChatKnowledgePickerSheetBody/index.js",
+      "default": "./dist/components/BsAiChatKnowledgePickerSheetBody/index.js"
+    },
+    "./components/BsAiChatKnowledgePickerSheetBody": {
+      "types": "./dist/components/BsAiChatKnowledgePickerSheetBody/index.d.ts",
+      "node": "./dist/components/BsAiChatKnowledgePickerSheetBody/index.js",
+      "import": "./dist/components/BsAiChatKnowledgePickerSheetBody/index.js",
+      "default": "./dist/components/BsAiChatKnowledgePickerSheetBody/index.js"
+    },
+    "./BsAiChatMainPanel": {
+      "types": "./dist/components/BsAiChatMainPanel/index.d.ts",
+      "node": "./dist/components/BsAiChatMainPanel/index.js",
+      "import": "./dist/components/BsAiChatMainPanel/index.js",
+      "default": "./dist/components/BsAiChatMainPanel/index.js"
+    },
+    "./components/BsAiChatMainPanel": {
+      "types": "./dist/components/BsAiChatMainPanel/index.d.ts",
+      "node": "./dist/components/BsAiChatMainPanel/index.js",
+      "import": "./dist/components/BsAiChatMainPanel/index.js",
+      "default": "./dist/components/BsAiChatMainPanel/index.js"
+    },
+    "./BsAiChatMainPanelHeader": {
+      "types": "./dist/components/BsAiChatMainPanelHeader/index.d.ts",
+      "node": "./dist/components/BsAiChatMainPanelHeader/index.js",
+      "import": "./dist/components/BsAiChatMainPanelHeader/index.js",
+      "default": "./dist/components/BsAiChatMainPanelHeader/index.js"
+    },
+    "./components/BsAiChatMainPanelHeader": {
+      "types": "./dist/components/BsAiChatMainPanelHeader/index.d.ts",
+      "node": "./dist/components/BsAiChatMainPanelHeader/index.js",
+      "import": "./dist/components/BsAiChatMainPanelHeader/index.js",
+      "default": "./dist/components/BsAiChatMainPanelHeader/index.js"
+    },
+    "./BsAiChatModelPicker": {
+      "types": "./dist/components/BsAiChatModelPicker/index.d.ts",
+      "node": "./dist/components/BsAiChatModelPicker/index.js",
+      "import": "./dist/components/BsAiChatModelPicker/index.js",
+      "default": "./dist/components/BsAiChatModelPicker/index.js"
+    },
+    "./components/BsAiChatModelPicker": {
+      "types": "./dist/components/BsAiChatModelPicker/index.d.ts",
+      "node": "./dist/components/BsAiChatModelPicker/index.js",
+      "import": "./dist/components/BsAiChatModelPicker/index.js",
+      "default": "./dist/components/BsAiChatModelPicker/index.js"
+    },
+    "./BsAiChatModelSelectPage": {
+      "types": "./dist/components/BsAiChatModelSelectPage/index.d.ts",
+      "node": "./dist/components/BsAiChatModelSelectPage/index.js",
+      "import": "./dist/components/BsAiChatModelSelectPage/index.js",
+      "default": "./dist/components/BsAiChatModelSelectPage/index.js"
+    },
+    "./components/BsAiChatModelSelectPage": {
+      "types": "./dist/components/BsAiChatModelSelectPage/index.d.ts",
+      "node": "./dist/components/BsAiChatModelSelectPage/index.js",
+      "import": "./dist/components/BsAiChatModelSelectPage/index.js",
+      "default": "./dist/components/BsAiChatModelSelectPage/index.js"
+    },
+    "./BsAiChatModelSettingsPage": {
+      "types": "./dist/components/BsAiChatModelSettingsPage/index.d.ts",
+      "node": "./dist/components/BsAiChatModelSettingsPage/index.js",
+      "import": "./dist/components/BsAiChatModelSettingsPage/index.js",
+      "default": "./dist/components/BsAiChatModelSettingsPage/index.js"
+    },
+    "./components/BsAiChatModelSettingsPage": {
+      "types": "./dist/components/BsAiChatModelSettingsPage/index.d.ts",
+      "node": "./dist/components/BsAiChatModelSettingsPage/index.js",
+      "import": "./dist/components/BsAiChatModelSettingsPage/index.js",
+      "default": "./dist/components/BsAiChatModelSettingsPage/index.js"
+    },
+    "./BsAiChatModelSettingsSheetBody": {
+      "types": "./dist/components/BsAiChatModelSettingsSheetBody/index.d.ts",
+      "node": "./dist/components/BsAiChatModelSettingsSheetBody/index.js",
+      "import": "./dist/components/BsAiChatModelSettingsSheetBody/index.js",
+      "default": "./dist/components/BsAiChatModelSettingsSheetBody/index.js"
+    },
+    "./components/BsAiChatModelSettingsSheetBody": {
+      "types": "./dist/components/BsAiChatModelSettingsSheetBody/index.d.ts",
+      "node": "./dist/components/BsAiChatModelSettingsSheetBody/index.js",
+      "import": "./dist/components/BsAiChatModelSettingsSheetBody/index.js",
+      "default": "./dist/components/BsAiChatModelSettingsSheetBody/index.js"
+    },
+    "./BsAiChatNewSessionBar": {
+      "types": "./dist/components/BsAiChatNewSessionBar/index.d.ts",
+      "node": "./dist/components/BsAiChatNewSessionBar/index.js",
+      "import": "./dist/components/BsAiChatNewSessionBar/index.js",
+      "default": "./dist/components/BsAiChatNewSessionBar/index.js"
+    },
+    "./components/BsAiChatNewSessionBar": {
+      "types": "./dist/components/BsAiChatNewSessionBar/index.d.ts",
+      "node": "./dist/components/BsAiChatNewSessionBar/index.js",
+      "import": "./dist/components/BsAiChatNewSessionBar/index.js",
+      "default": "./dist/components/BsAiChatNewSessionBar/index.js"
+    },
+    "./BsAiChatOwnForkAction": {
+      "types": "./dist/components/BsAiChatOwnForkAction/index.d.ts",
+      "node": "./dist/components/BsAiChatOwnForkAction/index.js",
+      "import": "./dist/components/BsAiChatOwnForkAction/index.js",
+      "default": "./dist/components/BsAiChatOwnForkAction/index.js"
+    },
+    "./components/BsAiChatOwnForkAction": {
+      "types": "./dist/components/BsAiChatOwnForkAction/index.d.ts",
+      "node": "./dist/components/BsAiChatOwnForkAction/index.js",
+      "import": "./dist/components/BsAiChatOwnForkAction/index.js",
+      "default": "./dist/components/BsAiChatOwnForkAction/index.js"
+    },
+    "./BsAiChatPointsRechargeChip": {
+      "types": "./dist/components/BsAiChatPointsRechargeChip/index.d.ts",
+      "node": "./dist/components/BsAiChatPointsRechargeChip/index.js",
+      "import": "./dist/components/BsAiChatPointsRechargeChip/index.js",
+      "default": "./dist/components/BsAiChatPointsRechargeChip/index.js"
+    },
+    "./components/BsAiChatPointsRechargeChip": {
+      "types": "./dist/components/BsAiChatPointsRechargeChip/index.d.ts",
+      "node": "./dist/components/BsAiChatPointsRechargeChip/index.js",
+      "import": "./dist/components/BsAiChatPointsRechargeChip/index.js",
+      "default": "./dist/components/BsAiChatPointsRechargeChip/index.js"
+    },
+    "./BsAiChatPointsRechargeDialog": {
+      "types": "./dist/components/BsAiChatPointsRechargeDialog/index.d.ts",
+      "node": "./dist/components/BsAiChatPointsRechargeDialog/index.js",
+      "import": "./dist/components/BsAiChatPointsRechargeDialog/index.js",
+      "default": "./dist/components/BsAiChatPointsRechargeDialog/index.js"
+    },
+    "./components/BsAiChatPointsRechargeDialog": {
+      "types": "./dist/components/BsAiChatPointsRechargeDialog/index.d.ts",
+      "node": "./dist/components/BsAiChatPointsRechargeDialog/index.js",
+      "import": "./dist/components/BsAiChatPointsRechargeDialog/index.js",
+      "default": "./dist/components/BsAiChatPointsRechargeDialog/index.js"
+    },
+    "./BsAiChatRecordsDialog": {
+      "types": "./dist/components/BsAiChatRecordsDialog/index.d.ts",
+      "node": "./dist/components/BsAiChatRecordsDialog/index.js",
+      "import": "./dist/components/BsAiChatRecordsDialog/index.js",
+      "default": "./dist/components/BsAiChatRecordsDialog/index.js"
+    },
+    "./components/BsAiChatRecordsDialog": {
+      "types": "./dist/components/BsAiChatRecordsDialog/index.d.ts",
+      "node": "./dist/components/BsAiChatRecordsDialog/index.js",
+      "import": "./dist/components/BsAiChatRecordsDialog/index.js",
+      "default": "./dist/components/BsAiChatRecordsDialog/index.js"
+    },
+    "./BsAiChatSearchOverlayBody": {
+      "types": "./dist/components/BsAiChatSearchOverlayBody/index.d.ts",
+      "node": "./dist/components/BsAiChatSearchOverlayBody/index.js",
+      "import": "./dist/components/BsAiChatSearchOverlayBody/index.js",
+      "default": "./dist/components/BsAiChatSearchOverlayBody/index.js"
+    },
+    "./components/BsAiChatSearchOverlayBody": {
+      "types": "./dist/components/BsAiChatSearchOverlayBody/index.d.ts",
+      "node": "./dist/components/BsAiChatSearchOverlayBody/index.js",
+      "import": "./dist/components/BsAiChatSearchOverlayBody/index.js",
+      "default": "./dist/components/BsAiChatSearchOverlayBody/index.js"
+    },
+    "./BsAiChatSearchPage": {
+      "types": "./dist/components/BsAiChatSearchPage/index.d.ts",
+      "node": "./dist/components/BsAiChatSearchPage/index.js",
+      "import": "./dist/components/BsAiChatSearchPage/index.js",
+      "default": "./dist/components/BsAiChatSearchPage/index.js"
+    },
+    "./components/BsAiChatSearchPage": {
+      "types": "./dist/components/BsAiChatSearchPage/index.d.ts",
+      "node": "./dist/components/BsAiChatSearchPage/index.js",
+      "import": "./dist/components/BsAiChatSearchPage/index.js",
+      "default": "./dist/components/BsAiChatSearchPage/index.js"
+    },
+    "./BsAiChatSearchResults": {
+      "types": "./dist/components/BsAiChatSearchResults/index.d.ts",
+      "node": "./dist/components/BsAiChatSearchResults/index.js",
+      "import": "./dist/components/BsAiChatSearchResults/index.js",
+      "default": "./dist/components/BsAiChatSearchResults/index.js"
+    },
+    "./components/BsAiChatSearchResults": {
+      "types": "./dist/components/BsAiChatSearchResults/index.d.ts",
+      "node": "./dist/components/BsAiChatSearchResults/index.js",
+      "import": "./dist/components/BsAiChatSearchResults/index.js",
+      "default": "./dist/components/BsAiChatSearchResults/index.js"
+    },
+    "./BsAiChatSessionListFooter": {
+      "types": "./dist/components/BsAiChatSessionListFooter/index.d.ts",
+      "node": "./dist/components/BsAiChatSessionListFooter/index.js",
+      "import": "./dist/components/BsAiChatSessionListFooter/index.js",
+      "default": "./dist/components/BsAiChatSessionListFooter/index.js"
+    },
+    "./components/BsAiChatSessionListFooter": {
+      "types": "./dist/components/BsAiChatSessionListFooter/index.d.ts",
+      "node": "./dist/components/BsAiChatSessionListFooter/index.js",
+      "import": "./dist/components/BsAiChatSessionListFooter/index.js",
+      "default": "./dist/components/BsAiChatSessionListFooter/index.js"
+    },
+    "./BsAiChatSessionListHeader": {
+      "types": "./dist/components/BsAiChatSessionListHeader/index.d.ts",
+      "node": "./dist/components/BsAiChatSessionListHeader/index.js",
+      "import": "./dist/components/BsAiChatSessionListHeader/index.js",
+      "default": "./dist/components/BsAiChatSessionListHeader/index.js"
+    },
+    "./components/BsAiChatSessionListHeader": {
+      "types": "./dist/components/BsAiChatSessionListHeader/index.d.ts",
+      "node": "./dist/components/BsAiChatSessionListHeader/index.js",
+      "import": "./dist/components/BsAiChatSessionListHeader/index.js",
+      "default": "./dist/components/BsAiChatSessionListHeader/index.js"
+    },
+    "./BsAiChatSessionListPanel": {
+      "types": "./dist/components/BsAiChatSessionListPanel/index.d.ts",
+      "node": "./dist/components/BsAiChatSessionListPanel/index.js",
+      "import": "./dist/components/BsAiChatSessionListPanel/index.js",
+      "default": "./dist/components/BsAiChatSessionListPanel/index.js"
+    },
+    "./components/BsAiChatSessionListPanel": {
+      "types": "./dist/components/BsAiChatSessionListPanel/index.d.ts",
+      "node": "./dist/components/BsAiChatSessionListPanel/index.js",
+      "import": "./dist/components/BsAiChatSessionListPanel/index.js",
+      "default": "./dist/components/BsAiChatSessionListPanel/index.js"
+    },
+    "./BsAiChatSessionRenameDialog": {
+      "types": "./dist/components/BsAiChatSessionRenameDialog/index.d.ts",
+      "node": "./dist/components/BsAiChatSessionRenameDialog/index.js",
+      "import": "./dist/components/BsAiChatSessionRenameDialog/index.js",
+      "default": "./dist/components/BsAiChatSessionRenameDialog/index.js"
+    },
+    "./components/BsAiChatSessionRenameDialog": {
+      "types": "./dist/components/BsAiChatSessionRenameDialog/index.d.ts",
+      "node": "./dist/components/BsAiChatSessionRenameDialog/index.js",
+      "import": "./dist/components/BsAiChatSessionRenameDialog/index.js",
+      "default": "./dist/components/BsAiChatSessionRenameDialog/index.js"
+    },
+    "./BsAiChatShareImageDialog": {
+      "types": "./dist/components/BsAiChatShareImageDialog/index.d.ts",
+      "node": "./dist/components/BsAiChatShareImageDialog/index.js",
+      "import": "./dist/components/BsAiChatShareImageDialog/index.js",
+      "default": "./dist/components/BsAiChatShareImageDialog/index.js"
+    },
+    "./components/BsAiChatShareImageDialog": {
+      "types": "./dist/components/BsAiChatShareImageDialog/index.d.ts",
+      "node": "./dist/components/BsAiChatShareImageDialog/index.js",
+      "import": "./dist/components/BsAiChatShareImageDialog/index.js",
+      "default": "./dist/components/BsAiChatShareImageDialog/index.js"
+    },
+    "./BsAiChatSystemSettingsDialog": {
+      "types": "./dist/components/BsAiChatSystemSettingsDialog/index.d.ts",
+      "node": "./dist/components/BsAiChatSystemSettingsDialog/index.js",
+      "import": "./dist/components/BsAiChatSystemSettingsDialog/index.js",
+      "default": "./dist/components/BsAiChatSystemSettingsDialog/index.js"
+    },
+    "./components/BsAiChatSystemSettingsDialog": {
+      "types": "./dist/components/BsAiChatSystemSettingsDialog/index.d.ts",
+      "node": "./dist/components/BsAiChatSystemSettingsDialog/index.js",
+      "import": "./dist/components/BsAiChatSystemSettingsDialog/index.js",
+      "default": "./dist/components/BsAiChatSystemSettingsDialog/index.js"
+    },
+    "./BsAiChatVoiceCallOverlay": {
+      "types": "./dist/components/BsAiChatVoiceCallOverlay/index.d.ts",
+      "node": "./dist/components/BsAiChatVoiceCallOverlay/index.js",
+      "import": "./dist/components/BsAiChatVoiceCallOverlay/index.js",
+      "default": "./dist/components/BsAiChatVoiceCallOverlay/index.js"
+    },
+    "./components/BsAiChatVoiceCallOverlay": {
+      "types": "./dist/components/BsAiChatVoiceCallOverlay/index.d.ts",
+      "node": "./dist/components/BsAiChatVoiceCallOverlay/index.js",
+      "import": "./dist/components/BsAiChatVoiceCallOverlay/index.js",
+      "default": "./dist/components/BsAiChatVoiceCallOverlay/index.js"
+    },
+    "./BsAiChatWalletRechargeChip": {
+      "types": "./dist/components/BsAiChatWalletRechargeChip/index.d.ts",
+      "node": "./dist/components/BsAiChatWalletRechargeChip/index.js",
+      "import": "./dist/components/BsAiChatWalletRechargeChip/index.js",
+      "default": "./dist/components/BsAiChatWalletRechargeChip/index.js"
+    },
+    "./components/BsAiChatWalletRechargeChip": {
+      "types": "./dist/components/BsAiChatWalletRechargeChip/index.d.ts",
+      "node": "./dist/components/BsAiChatWalletRechargeChip/index.js",
+      "import": "./dist/components/BsAiChatWalletRechargeChip/index.js",
+      "default": "./dist/components/BsAiChatWalletRechargeChip/index.js"
+    },
+    "./BsAiChatWalletRechargeDialog": {
+      "types": "./dist/components/BsAiChatWalletRechargeDialog/index.d.ts",
+      "node": "./dist/components/BsAiChatWalletRechargeDialog/index.js",
+      "import": "./dist/components/BsAiChatWalletRechargeDialog/index.js",
+      "default": "./dist/components/BsAiChatWalletRechargeDialog/index.js"
+    },
+    "./components/BsAiChatWalletRechargeDialog": {
+      "types": "./dist/components/BsAiChatWalletRechargeDialog/index.d.ts",
+      "node": "./dist/components/BsAiChatWalletRechargeDialog/index.js",
+      "import": "./dist/components/BsAiChatWalletRechargeDialog/index.js",
+      "default": "./dist/components/BsAiChatWalletRechargeDialog/index.js"
+    },
+    "./BsAiChatWelfareCheckinDialog": {
+      "types": "./dist/components/BsAiChatWelfareCheckinDialog/index.d.ts",
+      "node": "./dist/components/BsAiChatWelfareCheckinDialog/index.js",
+      "import": "./dist/components/BsAiChatWelfareCheckinDialog/index.js",
+      "default": "./dist/components/BsAiChatWelfareCheckinDialog/index.js"
+    },
+    "./components/BsAiChatWelfareCheckinDialog": {
+      "types": "./dist/components/BsAiChatWelfareCheckinDialog/index.d.ts",
+      "node": "./dist/components/BsAiChatWelfareCheckinDialog/index.js",
+      "import": "./dist/components/BsAiChatWelfareCheckinDialog/index.js",
+      "default": "./dist/components/BsAiChatWelfareCheckinDialog/index.js"
+    },
+    "./BsAiChatWelfareDialog": {
+      "types": "./dist/components/BsAiChatWelfareDialog/index.d.ts",
+      "node": "./dist/components/BsAiChatWelfareDialog/index.js",
+      "import": "./dist/components/BsAiChatWelfareDialog/index.js",
+      "default": "./dist/components/BsAiChatWelfareDialog/index.js"
+    },
+    "./components/BsAiChatWelfareDialog": {
+      "types": "./dist/components/BsAiChatWelfareDialog/index.d.ts",
+      "node": "./dist/components/BsAiChatWelfareDialog/index.js",
+      "import": "./dist/components/BsAiChatWelfareDialog/index.js",
+      "default": "./dist/components/BsAiChatWelfareDialog/index.js"
+    },
+    "./BsBetChipPicker": {
+      "types": "./dist/components/BsBetChipPicker/index.d.ts",
+      "node": "./dist/components/BsBetChipPicker/index.js",
+      "import": "./dist/components/BsBetChipPicker/index.js",
+      "default": "./dist/components/BsBetChipPicker/index.js"
+    },
+    "./components/BsBetChipPicker": {
+      "types": "./dist/components/BsBetChipPicker/index.d.ts",
+      "node": "./dist/components/BsBetChipPicker/index.js",
+      "import": "./dist/components/BsBetChipPicker/index.js",
+      "default": "./dist/components/BsBetChipPicker/index.js"
+    },
+    "./BsBetChipStack": {
+      "types": "./dist/components/BsBetChipStack/index.d.ts",
+      "node": "./dist/components/BsBetChipStack/index.js",
+      "import": "./dist/components/BsBetChipStack/index.js",
+      "default": "./dist/components/BsBetChipStack/index.js"
+    },
+    "./components/BsBetChipStack": {
+      "types": "./dist/components/BsBetChipStack/index.d.ts",
+      "node": "./dist/components/BsBetChipStack/index.js",
+      "import": "./dist/components/BsBetChipStack/index.js",
+      "default": "./dist/components/BsBetChipStack/index.js"
+    },
+    "./BsCardHandRow": {
+      "types": "./dist/components/BsCardHandRow/index.d.ts",
+      "node": "./dist/components/BsCardHandRow/index.js",
+      "import": "./dist/components/BsCardHandRow/index.js",
+      "default": "./dist/components/BsCardHandRow/index.js"
+    },
+    "./components/BsCardHandRow": {
+      "types": "./dist/components/BsCardHandRow/index.d.ts",
+      "node": "./dist/components/BsCardHandRow/index.js",
+      "import": "./dist/components/BsCardHandRow/index.js",
+      "default": "./dist/components/BsCardHandRow/index.js"
+    },
+    "./BsChatImCallOverlay": {
+      "types": "./dist/components/BsChatImCallOverlay/index.d.ts",
+      "node": "./dist/components/BsChatImCallOverlay/index.js",
+      "import": "./dist/components/BsChatImCallOverlay/index.js",
+      "default": "./dist/components/BsChatImCallOverlay/index.js"
+    },
+    "./components/BsChatImCallOverlay": {
+      "types": "./dist/components/BsChatImCallOverlay/index.d.ts",
+      "node": "./dist/components/BsChatImCallOverlay/index.js",
+      "import": "./dist/components/BsChatImCallOverlay/index.js",
+      "default": "./dist/components/BsChatImCallOverlay/index.js"
+    },
+    "./BsChatImRemoteAssistOverlay": {
+      "types": "./dist/components/BsChatImRemoteAssistOverlay/index.d.ts",
+      "node": "./dist/components/BsChatImRemoteAssistOverlay/index.js",
+      "import": "./dist/components/BsChatImRemoteAssistOverlay/index.js",
+      "default": "./dist/components/BsChatImRemoteAssistOverlay/index.js"
+    },
+    "./components/BsChatImRemoteAssistOverlay": {
+      "types": "./dist/components/BsChatImRemoteAssistOverlay/index.d.ts",
+      "node": "./dist/components/BsChatImRemoteAssistOverlay/index.js",
+      "import": "./dist/components/BsChatImRemoteAssistOverlay/index.js",
+      "default": "./dist/components/BsChatImRemoteAssistOverlay/index.js"
+    },
+    "./BsChatRedEnvelopeClaimList": {
+      "types": "./dist/components/BsChatRedEnvelopeClaimList/index.d.ts",
+      "node": "./dist/components/BsChatRedEnvelopeClaimList/index.js",
+      "import": "./dist/components/BsChatRedEnvelopeClaimList/index.js",
+      "default": "./dist/components/BsChatRedEnvelopeClaimList/index.js"
+    },
+    "./components/BsChatRedEnvelopeClaimList": {
+      "types": "./dist/components/BsChatRedEnvelopeClaimList/index.d.ts",
+      "node": "./dist/components/BsChatRedEnvelopeClaimList/index.js",
+      "import": "./dist/components/BsChatRedEnvelopeClaimList/index.js",
+      "default": "./dist/components/BsChatRedEnvelopeClaimList/index.js"
+    },
+    "./BsChatRedEnvelopeDetailPanel": {
+      "types": "./dist/components/BsChatRedEnvelopeDetailPanel/index.d.ts",
+      "node": "./dist/components/BsChatRedEnvelopeDetailPanel/index.js",
+      "import": "./dist/components/BsChatRedEnvelopeDetailPanel/index.js",
+      "default": "./dist/components/BsChatRedEnvelopeDetailPanel/index.js"
+    },
+    "./components/BsChatRedEnvelopeDetailPanel": {
+      "types": "./dist/components/BsChatRedEnvelopeDetailPanel/index.d.ts",
+      "node": "./dist/components/BsChatRedEnvelopeDetailPanel/index.js",
+      "import": "./dist/components/BsChatRedEnvelopeDetailPanel/index.js",
+      "default": "./dist/components/BsChatRedEnvelopeDetailPanel/index.js"
+    },
+    "./BsChatRedEnvelopeOpenPanel": {
+      "types": "./dist/components/BsChatRedEnvelopeOpenPanel/index.d.ts",
+      "node": "./dist/components/BsChatRedEnvelopeOpenPanel/index.js",
+      "import": "./dist/components/BsChatRedEnvelopeOpenPanel/index.js",
+      "default": "./dist/components/BsChatRedEnvelopeOpenPanel/index.js"
+    },
+    "./components/BsChatRedEnvelopeOpenPanel": {
+      "types": "./dist/components/BsChatRedEnvelopeOpenPanel/index.d.ts",
+      "node": "./dist/components/BsChatRedEnvelopeOpenPanel/index.js",
+      "import": "./dist/components/BsChatRedEnvelopeOpenPanel/index.js",
+      "default": "./dist/components/BsChatRedEnvelopeOpenPanel/index.js"
+    },
+    "./BsChatRedEnvelopeOpenSealShape": {
+      "types": "./dist/components/BsChatRedEnvelopeOpenSealShape/index.d.ts",
+      "node": "./dist/components/BsChatRedEnvelopeOpenSealShape/index.js",
+      "import": "./dist/components/BsChatRedEnvelopeOpenSealShape/index.js",
+      "default": "./dist/components/BsChatRedEnvelopeOpenSealShape/index.js"
+    },
+    "./components/BsChatRedEnvelopeOpenSealShape": {
+      "types": "./dist/components/BsChatRedEnvelopeOpenSealShape/index.d.ts",
+      "node": "./dist/components/BsChatRedEnvelopeOpenSealShape/index.js",
+      "import": "./dist/components/BsChatRedEnvelopeOpenSealShape/index.js",
+      "default": "./dist/components/BsChatRedEnvelopeOpenSealShape/index.js"
+    },
+    "./BsChatRedEnvelopeSendNav": {
+      "types": "./dist/components/BsChatRedEnvelopeSendNav/index.d.ts",
+      "node": "./dist/components/BsChatRedEnvelopeSendNav/index.js",
+      "import": "./dist/components/BsChatRedEnvelopeSendNav/index.js",
+      "default": "./dist/components/BsChatRedEnvelopeSendNav/index.js"
+    },
+    "./components/BsChatRedEnvelopeSendNav": {
+      "types": "./dist/components/BsChatRedEnvelopeSendNav/index.d.ts",
+      "node": "./dist/components/BsChatRedEnvelopeSendNav/index.js",
+      "import": "./dist/components/BsChatRedEnvelopeSendNav/index.js",
+      "default": "./dist/components/BsChatRedEnvelopeSendNav/index.js"
+    },
+    "./BsChatRedEnvelopeSendPanel": {
+      "types": "./dist/components/BsChatRedEnvelopeSendPanel/index.d.ts",
+      "node": "./dist/components/BsChatRedEnvelopeSendPanel/index.js",
+      "import": "./dist/components/BsChatRedEnvelopeSendPanel/index.js",
+      "default": "./dist/components/BsChatRedEnvelopeSendPanel/index.js"
+    },
+    "./components/BsChatRedEnvelopeSendPanel": {
+      "types": "./dist/components/BsChatRedEnvelopeSendPanel/index.d.ts",
+      "node": "./dist/components/BsChatRedEnvelopeSendPanel/index.js",
+      "import": "./dist/components/BsChatRedEnvelopeSendPanel/index.js",
+      "default": "./dist/components/BsChatRedEnvelopeSendPanel/index.js"
+    },
+    "./BsChatStandaloneAppLayout": {
+      "types": "./dist/components/BsChatStandaloneAppLayout/index.d.ts",
+      "node": "./dist/components/BsChatStandaloneAppLayout/index.js",
+      "import": "./dist/components/BsChatStandaloneAppLayout/index.js",
+      "default": "./dist/components/BsChatStandaloneAppLayout/index.js"
+    },
+    "./components/BsChatStandaloneAppLayout": {
+      "types": "./dist/components/BsChatStandaloneAppLayout/index.d.ts",
+      "node": "./dist/components/BsChatStandaloneAppLayout/index.js",
+      "import": "./dist/components/BsChatStandaloneAppLayout/index.js",
+      "default": "./dist/components/BsChatStandaloneAppLayout/index.js"
+    },
+    "./BsChatTransferMemberPickerPanel": {
+      "types": "./dist/components/BsChatTransferMemberPickerPanel/index.d.ts",
+      "node": "./dist/components/BsChatTransferMemberPickerPanel/index.js",
+      "import": "./dist/components/BsChatTransferMemberPickerPanel/index.js",
+      "default": "./dist/components/BsChatTransferMemberPickerPanel/index.js"
+    },
+    "./components/BsChatTransferMemberPickerPanel": {
+      "types": "./dist/components/BsChatTransferMemberPickerPanel/index.d.ts",
+      "node": "./dist/components/BsChatTransferMemberPickerPanel/index.js",
+      "import": "./dist/components/BsChatTransferMemberPickerPanel/index.js",
+      "default": "./dist/components/BsChatTransferMemberPickerPanel/index.js"
+    },
+    "./BsChatTransferSendPanel": {
+      "types": "./dist/components/BsChatTransferSendPanel/index.d.ts",
+      "node": "./dist/components/BsChatTransferSendPanel/index.js",
+      "import": "./dist/components/BsChatTransferSendPanel/index.js",
+      "default": "./dist/components/BsChatTransferSendPanel/index.js"
+    },
+    "./components/BsChatTransferSendPanel": {
+      "types": "./dist/components/BsChatTransferSendPanel/index.d.ts",
+      "node": "./dist/components/BsChatTransferSendPanel/index.js",
+      "import": "./dist/components/BsChatTransferSendPanel/index.js",
+      "default": "./dist/components/BsChatTransferSendPanel/index.js"
+    },
+    "./BsChatWalletPayPasswordSetupStackPane": {
+      "types": "./dist/components/BsChatWalletPayPasswordSetupStackPane/index.d.ts",
+      "node": "./dist/components/BsChatWalletPayPasswordSetupStackPane/index.js",
+      "import": "./dist/components/BsChatWalletPayPasswordSetupStackPane/index.js",
+      "default": "./dist/components/BsChatWalletPayPasswordSetupStackPane/index.js"
+    },
+    "./components/BsChatWalletPayPasswordSetupStackPane": {
+      "types": "./dist/components/BsChatWalletPayPasswordSetupStackPane/index.d.ts",
+      "node": "./dist/components/BsChatWalletPayPasswordSetupStackPane/index.js",
+      "import": "./dist/components/BsChatWalletPayPasswordSetupStackPane/index.js",
+      "default": "./dist/components/BsChatWalletPayPasswordSetupStackPane/index.js"
+    },
+    "./BsChatWalletSendFlowHost": {
+      "types": "./dist/components/BsChatWalletSendFlowHost/index.d.ts",
+      "node": "./dist/components/BsChatWalletSendFlowHost/index.js",
+      "import": "./dist/components/BsChatWalletSendFlowHost/index.js",
+      "default": "./dist/components/BsChatWalletSendFlowHost/index.js"
+    },
+    "./components/BsChatWalletSendFlowHost": {
+      "types": "./dist/components/BsChatWalletSendFlowHost/index.d.ts",
+      "node": "./dist/components/BsChatWalletSendFlowHost/index.js",
+      "import": "./dist/components/BsChatWalletSendFlowHost/index.js",
+      "default": "./dist/components/BsChatWalletSendFlowHost/index.js"
+    },
+    "./BsCodeWorkspaceBindLocalBanner": {
+      "types": "./dist/components/BsCodeWorkspaceBindLocalBanner/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceBindLocalBanner/index.js",
+      "import": "./dist/components/BsCodeWorkspaceBindLocalBanner/index.js",
+      "default": "./dist/components/BsCodeWorkspaceBindLocalBanner/index.js"
+    },
+    "./components/BsCodeWorkspaceBindLocalBanner": {
+      "types": "./dist/components/BsCodeWorkspaceBindLocalBanner/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceBindLocalBanner/index.js",
+      "import": "./dist/components/BsCodeWorkspaceBindLocalBanner/index.js",
+      "default": "./dist/components/BsCodeWorkspaceBindLocalBanner/index.js"
+    },
+    "./BsCodeWorkspaceChatTabs": {
+      "types": "./dist/components/BsCodeWorkspaceChatTabs/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceChatTabs/index.js",
+      "import": "./dist/components/BsCodeWorkspaceChatTabs/index.js",
+      "default": "./dist/components/BsCodeWorkspaceChatTabs/index.js"
+    },
+    "./components/BsCodeWorkspaceChatTabs": {
+      "types": "./dist/components/BsCodeWorkspaceChatTabs/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceChatTabs/index.js",
+      "import": "./dist/components/BsCodeWorkspaceChatTabs/index.js",
+      "default": "./dist/components/BsCodeWorkspaceChatTabs/index.js"
+    },
+    "./BsCodeWorkspaceEditorTabs": {
+      "types": "./dist/components/BsCodeWorkspaceEditorTabs/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceEditorTabs/index.js",
+      "import": "./dist/components/BsCodeWorkspaceEditorTabs/index.js",
+      "default": "./dist/components/BsCodeWorkspaceEditorTabs/index.js"
+    },
+    "./components/BsCodeWorkspaceEditorTabs": {
+      "types": "./dist/components/BsCodeWorkspaceEditorTabs/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceEditorTabs/index.js",
+      "import": "./dist/components/BsCodeWorkspaceEditorTabs/index.js",
+      "default": "./dist/components/BsCodeWorkspaceEditorTabs/index.js"
+    },
+    "./BsCodeWorkspaceFileTreePanel": {
+      "types": "./dist/components/BsCodeWorkspaceFileTreePanel/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceFileTreePanel/index.js",
+      "import": "./dist/components/BsCodeWorkspaceFileTreePanel/index.js",
+      "default": "./dist/components/BsCodeWorkspaceFileTreePanel/index.js"
+    },
+    "./components/BsCodeWorkspaceFileTreePanel": {
+      "types": "./dist/components/BsCodeWorkspaceFileTreePanel/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceFileTreePanel/index.js",
+      "import": "./dist/components/BsCodeWorkspaceFileTreePanel/index.js",
+      "default": "./dist/components/BsCodeWorkspaceFileTreePanel/index.js"
+    },
+    "./BsCodeWorkspaceGitDiffEditor": {
+      "types": "./dist/components/BsCodeWorkspaceGitDiffEditor/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceGitDiffEditor/index.js",
+      "import": "./dist/components/BsCodeWorkspaceGitDiffEditor/index.js",
+      "default": "./dist/components/BsCodeWorkspaceGitDiffEditor/index.js"
+    },
+    "./components/BsCodeWorkspaceGitDiffEditor": {
+      "types": "./dist/components/BsCodeWorkspaceGitDiffEditor/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceGitDiffEditor/index.js",
+      "import": "./dist/components/BsCodeWorkspaceGitDiffEditor/index.js",
+      "default": "./dist/components/BsCodeWorkspaceGitDiffEditor/index.js"
+    },
+    "./BsCodeWorkspaceGitPanelGraphSection": {
+      "types": "./dist/components/BsCodeWorkspaceGitPanelGraphSection/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceGitPanelGraphSection/index.js",
+      "import": "./dist/components/BsCodeWorkspaceGitPanelGraphSection/index.js",
+      "default": "./dist/components/BsCodeWorkspaceGitPanelGraphSection/index.js"
+    },
+    "./components/BsCodeWorkspaceGitPanelGraphSection": {
+      "types": "./dist/components/BsCodeWorkspaceGitPanelGraphSection/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceGitPanelGraphSection/index.js",
+      "import": "./dist/components/BsCodeWorkspaceGitPanelGraphSection/index.js",
+      "default": "./dist/components/BsCodeWorkspaceGitPanelGraphSection/index.js"
+    },
+    "./BsCodeWorkspaceGitPanelHeader": {
+      "types": "./dist/components/BsCodeWorkspaceGitPanelHeader/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceGitPanelHeader/index.js",
+      "import": "./dist/components/BsCodeWorkspaceGitPanelHeader/index.js",
+      "default": "./dist/components/BsCodeWorkspaceGitPanelHeader/index.js"
+    },
+    "./components/BsCodeWorkspaceGitPanelHeader": {
+      "types": "./dist/components/BsCodeWorkspaceGitPanelHeader/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceGitPanelHeader/index.js",
+      "import": "./dist/components/BsCodeWorkspaceGitPanelHeader/index.js",
+      "default": "./dist/components/BsCodeWorkspaceGitPanelHeader/index.js"
+    },
+    "./BsCodeWorkspaceGitPanelTreeLabel": {
+      "types": "./dist/components/BsCodeWorkspaceGitPanelTreeLabel/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceGitPanelTreeLabel/index.js",
+      "import": "./dist/components/BsCodeWorkspaceGitPanelTreeLabel/index.js",
+      "default": "./dist/components/BsCodeWorkspaceGitPanelTreeLabel/index.js"
+    },
+    "./components/BsCodeWorkspaceGitPanelTreeLabel": {
+      "types": "./dist/components/BsCodeWorkspaceGitPanelTreeLabel/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceGitPanelTreeLabel/index.js",
+      "import": "./dist/components/BsCodeWorkspaceGitPanelTreeLabel/index.js",
+      "default": "./dist/components/BsCodeWorkspaceGitPanelTreeLabel/index.js"
+    },
+    "./BsCodeWorkspaceIdeLayout": {
+      "types": "./dist/components/BsCodeWorkspaceIdeLayout/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceIdeLayout/index.js",
+      "import": "./dist/components/BsCodeWorkspaceIdeLayout/index.js",
+      "default": "./dist/components/BsCodeWorkspaceIdeLayout/index.js"
+    },
+    "./components/BsCodeWorkspaceIdeLayout": {
+      "types": "./dist/components/BsCodeWorkspaceIdeLayout/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceIdeLayout/index.js",
+      "import": "./dist/components/BsCodeWorkspaceIdeLayout/index.js",
+      "default": "./dist/components/BsCodeWorkspaceIdeLayout/index.js"
+    },
+    "./BsCodeWorkspaceIdeMainRegion": {
+      "types": "./dist/components/BsCodeWorkspaceIdeMainRegion/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceIdeMainRegion/index.js",
+      "import": "./dist/components/BsCodeWorkspaceIdeMainRegion/index.js",
+      "default": "./dist/components/BsCodeWorkspaceIdeMainRegion/index.js"
+    },
+    "./components/BsCodeWorkspaceIdeMainRegion": {
+      "types": "./dist/components/BsCodeWorkspaceIdeMainRegion/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceIdeMainRegion/index.js",
+      "import": "./dist/components/BsCodeWorkspaceIdeMainRegion/index.js",
+      "default": "./dist/components/BsCodeWorkspaceIdeMainRegion/index.js"
+    },
+    "./BsCodeWorkspaceIdeSidebarViewTabs": {
+      "types": "./dist/components/BsCodeWorkspaceIdeSidebarViewTabs/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceIdeSidebarViewTabs/index.js",
+      "import": "./dist/components/BsCodeWorkspaceIdeSidebarViewTabs/index.js",
+      "default": "./dist/components/BsCodeWorkspaceIdeSidebarViewTabs/index.js"
+    },
+    "./components/BsCodeWorkspaceIdeSidebarViewTabs": {
+      "types": "./dist/components/BsCodeWorkspaceIdeSidebarViewTabs/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceIdeSidebarViewTabs/index.js",
+      "import": "./dist/components/BsCodeWorkspaceIdeSidebarViewTabs/index.js",
+      "default": "./dist/components/BsCodeWorkspaceIdeSidebarViewTabs/index.js"
+    },
+    "./BsCodeWorkspaceProjectRoomThree": {
+      "types": "./dist/components/BsCodeWorkspaceProjectRoomThree/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceProjectRoomThree/index.js",
+      "import": "./dist/components/BsCodeWorkspaceProjectRoomThree/index.js",
+      "default": "./dist/components/BsCodeWorkspaceProjectRoomThree/index.js"
+    },
+    "./components/BsCodeWorkspaceProjectRoomThree": {
+      "types": "./dist/components/BsCodeWorkspaceProjectRoomThree/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceProjectRoomThree/index.js",
+      "import": "./dist/components/BsCodeWorkspaceProjectRoomThree/index.js",
+      "default": "./dist/components/BsCodeWorkspaceProjectRoomThree/index.js"
+    },
+    "./BsCodeWorkspaceRoomLayout": {
+      "types": "./dist/components/BsCodeWorkspaceRoomLayout/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceRoomLayout/index.js",
+      "import": "./dist/components/BsCodeWorkspaceRoomLayout/index.js",
+      "default": "./dist/components/BsCodeWorkspaceRoomLayout/index.js"
+    },
+    "./components/BsCodeWorkspaceRoomLayout": {
+      "types": "./dist/components/BsCodeWorkspaceRoomLayout/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceRoomLayout/index.js",
+      "import": "./dist/components/BsCodeWorkspaceRoomLayout/index.js",
+      "default": "./dist/components/BsCodeWorkspaceRoomLayout/index.js"
+    },
+    "./BsCodeWorkspaceSearchPanel": {
+      "types": "./dist/components/BsCodeWorkspaceSearchPanel/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceSearchPanel/index.js",
+      "import": "./dist/components/BsCodeWorkspaceSearchPanel/index.js",
+      "default": "./dist/components/BsCodeWorkspaceSearchPanel/index.js"
+    },
+    "./components/BsCodeWorkspaceSearchPanel": {
+      "types": "./dist/components/BsCodeWorkspaceSearchPanel/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceSearchPanel/index.js",
+      "import": "./dist/components/BsCodeWorkspaceSearchPanel/index.js",
+      "default": "./dist/components/BsCodeWorkspaceSearchPanel/index.js"
+    },
+    "./BsCodeWorkspaceSettingsEditor": {
+      "types": "./dist/components/BsCodeWorkspaceSettingsEditor/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceSettingsEditor/index.js",
+      "import": "./dist/components/BsCodeWorkspaceSettingsEditor/index.js",
+      "default": "./dist/components/BsCodeWorkspaceSettingsEditor/index.js"
+    },
+    "./components/BsCodeWorkspaceSettingsEditor": {
+      "types": "./dist/components/BsCodeWorkspaceSettingsEditor/index.d.ts",
+      "node": "./dist/components/BsCodeWorkspaceSettingsEditor/index.js",
+      "import": "./dist/components/BsCodeWorkspaceSettingsEditor/index.js",
+      "default": "./dist/components/BsCodeWorkspaceSettingsEditor/index.js"
+    },
+    "./BsContactsMemberAddDialog": {
+      "types": "./dist/components/BsContactsMemberAddDialog/index.d.ts",
+      "node": "./dist/components/BsContactsMemberAddDialog/index.js",
+      "import": "./dist/components/BsContactsMemberAddDialog/index.js",
+      "default": "./dist/components/BsContactsMemberAddDialog/index.js"
+    },
+    "./components/BsContactsMemberAddDialog": {
+      "types": "./dist/components/BsContactsMemberAddDialog/index.d.ts",
+      "node": "./dist/components/BsContactsMemberAddDialog/index.js",
+      "import": "./dist/components/BsContactsMemberAddDialog/index.js",
+      "default": "./dist/components/BsContactsMemberAddDialog/index.js"
+    },
+    "./BsContactsMemberPickerDialog": {
+      "types": "./dist/components/BsContactsMemberPickerDialog/index.d.ts",
+      "node": "./dist/components/BsContactsMemberPickerDialog/index.js",
+      "import": "./dist/components/BsContactsMemberPickerDialog/index.js",
+      "default": "./dist/components/BsContactsMemberPickerDialog/index.js"
+    },
+    "./components/BsContactsMemberPickerDialog": {
+      "types": "./dist/components/BsContactsMemberPickerDialog/index.d.ts",
+      "node": "./dist/components/BsContactsMemberPickerDialog/index.js",
+      "import": "./dist/components/BsContactsMemberPickerDialog/index.js",
+      "default": "./dist/components/BsContactsMemberPickerDialog/index.js"
+    },
+    "./BsContactsViewContactRow": {
+      "types": "./dist/components/BsContactsViewContactRow/index.d.ts",
+      "node": "./dist/components/BsContactsViewContactRow/index.js",
+      "import": "./dist/components/BsContactsViewContactRow/index.js",
+      "default": "./dist/components/BsContactsViewContactRow/index.js"
+    },
+    "./components/BsContactsViewContactRow": {
+      "types": "./dist/components/BsContactsViewContactRow/index.d.ts",
+      "node": "./dist/components/BsContactsViewContactRow/index.js",
+      "import": "./dist/components/BsContactsViewContactRow/index.js",
+      "default": "./dist/components/BsContactsViewContactRow/index.js"
+    },
+    "./BsContactsViewIndexBar": {
+      "types": "./dist/components/BsContactsViewIndexBar/index.d.ts",
+      "node": "./dist/components/BsContactsViewIndexBar/index.js",
+      "import": "./dist/components/BsContactsViewIndexBar/index.js",
+      "default": "./dist/components/BsContactsViewIndexBar/index.js"
+    },
+    "./components/BsContactsViewIndexBar": {
+      "types": "./dist/components/BsContactsViewIndexBar/index.d.ts",
+      "node": "./dist/components/BsContactsViewIndexBar/index.js",
+      "import": "./dist/components/BsContactsViewIndexBar/index.js",
+      "default": "./dist/components/BsContactsViewIndexBar/index.js"
+    },
+    "./BsConversationManageSettingsBody": {
+      "types": "./dist/components/BsConversationManageSettingsBody/index.d.ts",
+      "node": "./dist/components/BsConversationManageSettingsBody/index.js",
+      "import": "./dist/components/BsConversationManageSettingsBody/index.js",
+      "default": "./dist/components/BsConversationManageSettingsBody/index.js"
+    },
+    "./components/BsConversationManageSettingsBody": {
+      "types": "./dist/components/BsConversationManageSettingsBody/index.d.ts",
+      "node": "./dist/components/BsConversationManageSettingsBody/index.js",
+      "import": "./dist/components/BsConversationManageSettingsBody/index.js",
+      "default": "./dist/components/BsConversationManageSettingsBody/index.js"
+    },
+    "./BsConversationManageSheet": {
+      "types": "./dist/components/BsConversationManageSheet/index.d.ts",
+      "node": "./dist/components/BsConversationManageSheet/index.js",
+      "import": "./dist/components/BsConversationManageSheet/index.js",
+      "default": "./dist/components/BsConversationManageSheet/index.js"
+    },
+    "./components/BsConversationManageSheet": {
+      "types": "./dist/components/BsConversationManageSheet/index.d.ts",
+      "node": "./dist/components/BsConversationManageSheet/index.js",
+      "import": "./dist/components/BsConversationManageSheet/index.js",
+      "default": "./dist/components/BsConversationManageSheet/index.js"
+    },
+    "./BsDistributeAppFormDialog": {
+      "types": "./dist/components/BsDistributeAppFormDialog/index.d.ts",
+      "node": "./dist/components/BsDistributeAppFormDialog/index.js",
+      "import": "./dist/components/BsDistributeAppFormDialog/index.js",
+      "default": "./dist/components/BsDistributeAppFormDialog/index.js"
+    },
+    "./components/BsDistributeAppFormDialog": {
+      "types": "./dist/components/BsDistributeAppFormDialog/index.d.ts",
+      "node": "./dist/components/BsDistributeAppFormDialog/index.js",
+      "import": "./dist/components/BsDistributeAppFormDialog/index.js",
+      "default": "./dist/components/BsDistributeAppFormDialog/index.js"
+    },
+    "./BsDocumentEditor": {
+      "types": "./dist/components/BsDocumentEditor/index.d.ts",
+      "node": "./dist/components/BsDocumentEditor/index.js",
+      "import": "./dist/components/BsDocumentEditor/index.js",
+      "default": "./dist/components/BsDocumentEditor/index.js"
+    },
+    "./components/BsDocumentEditor": {
+      "types": "./dist/components/BsDocumentEditor/index.d.ts",
+      "node": "./dist/components/BsDocumentEditor/index.js",
+      "import": "./dist/components/BsDocumentEditor/index.js",
+      "default": "./dist/components/BsDocumentEditor/index.js"
+    },
+    "./BsElectronAppUpdateFloater": {
+      "types": "./dist/components/BsElectronAppUpdateFloater/index.d.ts",
+      "node": "./dist/components/BsElectronAppUpdateFloater/index.js",
+      "import": "./dist/components/BsElectronAppUpdateFloater/index.js",
+      "default": "./dist/components/BsElectronAppUpdateFloater/index.js"
+    },
+    "./components/BsElectronAppUpdateFloater": {
+      "types": "./dist/components/BsElectronAppUpdateFloater/index.d.ts",
+      "node": "./dist/components/BsElectronAppUpdateFloater/index.js",
+      "import": "./dist/components/BsElectronAppUpdateFloater/index.js",
+      "default": "./dist/components/BsElectronAppUpdateFloater/index.js"
+    },
+    "./BsFileTreeNodeLabel": {
+      "types": "./dist/components/BsFileTreeNodeLabel/index.d.ts",
+      "node": "./dist/components/BsFileTreeNodeLabel/index.js",
+      "import": "./dist/components/BsFileTreeNodeLabel/index.js",
+      "default": "./dist/components/BsFileTreeNodeLabel/index.js"
+    },
+    "./components/BsFileTreeNodeLabel": {
+      "types": "./dist/components/BsFileTreeNodeLabel/index.d.ts",
+      "node": "./dist/components/BsFileTreeNodeLabel/index.js",
+      "import": "./dist/components/BsFileTreeNodeLabel/index.js",
+      "default": "./dist/components/BsFileTreeNodeLabel/index.js"
+    },
+    "./BsGameAmount": {
+      "types": "./dist/components/BsGameAmount/index.d.ts",
+      "node": "./dist/components/BsGameAmount/index.js",
+      "import": "./dist/components/BsGameAmount/index.js",
+      "default": "./dist/components/BsGameAmount/index.js"
+    },
+    "./components/BsGameAmount": {
+      "types": "./dist/components/BsGameAmount/index.d.ts",
+      "node": "./dist/components/BsGameAmount/index.js",
+      "import": "./dist/components/BsGameAmount/index.js",
+      "default": "./dist/components/BsGameAmount/index.js"
+    },
+    "./BsGameChipStepper": {
+      "types": "./dist/components/BsGameChipStepper/index.d.ts",
+      "node": "./dist/components/BsGameChipStepper/index.js",
+      "import": "./dist/components/BsGameChipStepper/index.js",
+      "default": "./dist/components/BsGameChipStepper/index.js"
+    },
+    "./components/BsGameChipStepper": {
+      "types": "./dist/components/BsGameChipStepper/index.d.ts",
+      "node": "./dist/components/BsGameChipStepper/index.js",
+      "import": "./dist/components/BsGameChipStepper/index.js",
+      "default": "./dist/components/BsGameChipStepper/index.js"
+    },
+    "./BsGameChipToken": {
+      "types": "./dist/components/BsGameChipToken/index.d.ts",
+      "node": "./dist/components/BsGameChipToken/index.js",
+      "import": "./dist/components/BsGameChipToken/index.js",
+      "default": "./dist/components/BsGameChipToken/index.js"
+    },
+    "./components/BsGameChipToken": {
+      "types": "./dist/components/BsGameChipToken/index.d.ts",
+      "node": "./dist/components/BsGameChipToken/index.js",
+      "import": "./dist/components/BsGameChipToken/index.js",
+      "default": "./dist/components/BsGameChipToken/index.js"
+    },
+    "./BsGameRaiseSheet": {
+      "types": "./dist/components/BsGameRaiseSheet/index.d.ts",
+      "node": "./dist/components/BsGameRaiseSheet/index.js",
+      "import": "./dist/components/BsGameRaiseSheet/index.js",
+      "default": "./dist/components/BsGameRaiseSheet/index.js"
+    },
+    "./components/BsGameRaiseSheet": {
+      "types": "./dist/components/BsGameRaiseSheet/index.d.ts",
+      "node": "./dist/components/BsGameRaiseSheet/index.js",
+      "import": "./dist/components/BsGameRaiseSheet/index.js",
+      "default": "./dist/components/BsGameRaiseSheet/index.js"
+    },
+    "./BsGameRoundActionBar": {
+      "types": "./dist/components/BsGameRoundActionBar/index.d.ts",
+      "node": "./dist/components/BsGameRoundActionBar/index.js",
+      "import": "./dist/components/BsGameRoundActionBar/index.js",
+      "default": "./dist/components/BsGameRoundActionBar/index.js"
+    },
+    "./components/BsGameRoundActionBar": {
+      "types": "./dist/components/BsGameRoundActionBar/index.d.ts",
+      "node": "./dist/components/BsGameRoundActionBar/index.js",
+      "import": "./dist/components/BsGameRoundActionBar/index.js",
+      "default": "./dist/components/BsGameRoundActionBar/index.js"
+    },
+    "./BsGameSettleOverlay": {
+      "types": "./dist/components/BsGameSettleOverlay/index.d.ts",
+      "node": "./dist/components/BsGameSettleOverlay/index.js",
+      "import": "./dist/components/BsGameSettleOverlay/index.js",
+      "default": "./dist/components/BsGameSettleOverlay/index.js"
+    },
+    "./components/BsGameSettleOverlay": {
+      "types": "./dist/components/BsGameSettleOverlay/index.d.ts",
+      "node": "./dist/components/BsGameSettleOverlay/index.js",
+      "import": "./dist/components/BsGameSettleOverlay/index.js",
+      "default": "./dist/components/BsGameSettleOverlay/index.js"
+    },
+    "./BsGameSoundToggle": {
+      "types": "./dist/components/BsGameSoundToggle/index.d.ts",
+      "node": "./dist/components/BsGameSoundToggle/index.js",
+      "import": "./dist/components/BsGameSoundToggle/index.js",
+      "default": "./dist/components/BsGameSoundToggle/index.js"
+    },
+    "./components/BsGameSoundToggle": {
+      "types": "./dist/components/BsGameSoundToggle/index.d.ts",
+      "node": "./dist/components/BsGameSoundToggle/index.js",
+      "import": "./dist/components/BsGameSoundToggle/index.js",
+      "default": "./dist/components/BsGameSoundToggle/index.js"
+    },
+    "./BsGameTableBoard": {
+      "types": "./dist/components/BsGameTableBoard/index.d.ts",
+      "node": "./dist/components/BsGameTableBoard/index.js",
+      "import": "./dist/components/BsGameTableBoard/index.js",
+      "default": "./dist/components/BsGameTableBoard/index.js"
+    },
+    "./components/BsGameTableBoard": {
+      "types": "./dist/components/BsGameTableBoard/index.d.ts",
+      "node": "./dist/components/BsGameTableBoard/index.js",
+      "import": "./dist/components/BsGameTableBoard/index.js",
+      "default": "./dist/components/BsGameTableBoard/index.js"
+    },
+    "./BsGameTableCardRow": {
+      "types": "./dist/components/BsGameTableCardRow/index.d.ts",
+      "node": "./dist/components/BsGameTableCardRow/index.js",
+      "import": "./dist/components/BsGameTableCardRow/index.js",
+      "default": "./dist/components/BsGameTableCardRow/index.js"
+    },
+    "./components/BsGameTableCardRow": {
+      "types": "./dist/components/BsGameTableCardRow/index.d.ts",
+      "node": "./dist/components/BsGameTableCardRow/index.js",
+      "import": "./dist/components/BsGameTableCardRow/index.js",
+      "default": "./dist/components/BsGameTableCardRow/index.js"
+    },
+    "./BsGameTableHandDock": {
+      "types": "./dist/components/BsGameTableHandDock/index.d.ts",
+      "node": "./dist/components/BsGameTableHandDock/index.js",
+      "import": "./dist/components/BsGameTableHandDock/index.js",
+      "default": "./dist/components/BsGameTableHandDock/index.js"
+    },
+    "./components/BsGameTableHandDock": {
+      "types": "./dist/components/BsGameTableHandDock/index.d.ts",
+      "node": "./dist/components/BsGameTableHandDock/index.js",
+      "import": "./dist/components/BsGameTableHandDock/index.js",
+      "default": "./dist/components/BsGameTableHandDock/index.js"
+    },
+    "./BsGameTableSeat": {
+      "types": "./dist/components/BsGameTableSeat/index.d.ts",
+      "node": "./dist/components/BsGameTableSeat/index.js",
+      "import": "./dist/components/BsGameTableSeat/index.js",
+      "default": "./dist/components/BsGameTableSeat/index.js"
+    },
+    "./components/BsGameTableSeat": {
+      "types": "./dist/components/BsGameTableSeat/index.d.ts",
+      "node": "./dist/components/BsGameTableSeat/index.js",
+      "import": "./dist/components/BsGameTableSeat/index.js",
+      "default": "./dist/components/BsGameTableSeat/index.js"
+    },
+    "./BsImPeerProfileDialog": {
+      "types": "./dist/components/BsImPeerProfileDialog/index.d.ts",
+      "node": "./dist/components/BsImPeerProfileDialog/index.js",
+      "import": "./dist/components/BsImPeerProfileDialog/index.js",
+      "default": "./dist/components/BsImPeerProfileDialog/index.js"
+    },
+    "./components/BsImPeerProfileDialog": {
+      "types": "./dist/components/BsImPeerProfileDialog/index.d.ts",
+      "node": "./dist/components/BsImPeerProfileDialog/index.js",
+      "import": "./dist/components/BsImPeerProfileDialog/index.js",
+      "default": "./dist/components/BsImPeerProfileDialog/index.js"
+    },
+    "./BsMachineBetCell": {
+      "types": "./dist/components/BsMachineBetCell/index.d.ts",
+      "node": "./dist/components/BsMachineBetCell/index.js",
+      "import": "./dist/components/BsMachineBetCell/index.js",
+      "default": "./dist/components/BsMachineBetCell/index.js"
+    },
+    "./components/BsMachineBetCell": {
+      "types": "./dist/components/BsMachineBetCell/index.d.ts",
+      "node": "./dist/components/BsMachineBetCell/index.js",
+      "import": "./dist/components/BsMachineBetCell/index.js",
+      "default": "./dist/components/BsMachineBetCell/index.js"
+    },
+    "./BsMachineBetSheet": {
+      "types": "./dist/components/BsMachineBetSheet/index.d.ts",
+      "node": "./dist/components/BsMachineBetSheet/index.js",
+      "import": "./dist/components/BsMachineBetSheet/index.js",
+      "default": "./dist/components/BsMachineBetSheet/index.js"
+    },
+    "./components/BsMachineBetSheet": {
+      "types": "./dist/components/BsMachineBetSheet/index.d.ts",
+      "node": "./dist/components/BsMachineBetSheet/index.js",
+      "import": "./dist/components/BsMachineBetSheet/index.js",
+      "default": "./dist/components/BsMachineBetSheet/index.js"
+    },
+    "./BsMachineBetTable": {
+      "types": "./dist/components/BsMachineBetTable/index.d.ts",
+      "node": "./dist/components/BsMachineBetTable/index.js",
+      "import": "./dist/components/BsMachineBetTable/index.js",
+      "default": "./dist/components/BsMachineBetTable/index.js"
+    },
+    "./components/BsMachineBetTable": {
+      "types": "./dist/components/BsMachineBetTable/index.d.ts",
+      "node": "./dist/components/BsMachineBetTable/index.js",
+      "import": "./dist/components/BsMachineBetTable/index.js",
+      "default": "./dist/components/BsMachineBetTable/index.js"
+    },
+    "./BsMachineChipDock": {
+      "types": "./dist/components/BsMachineChipDock/index.d.ts",
+      "node": "./dist/components/BsMachineChipDock/index.js",
+      "import": "./dist/components/BsMachineChipDock/index.js",
+      "default": "./dist/components/BsMachineChipDock/index.js"
+    },
+    "./components/BsMachineChipDock": {
+      "types": "./dist/components/BsMachineChipDock/index.d.ts",
+      "node": "./dist/components/BsMachineChipDock/index.js",
+      "import": "./dist/components/BsMachineChipDock/index.js",
+      "default": "./dist/components/BsMachineChipDock/index.js"
+    },
+    "./BsMachineRankBoard": {
+      "types": "./dist/components/BsMachineRankBoard/index.d.ts",
+      "node": "./dist/components/BsMachineRankBoard/index.js",
+      "import": "./dist/components/BsMachineRankBoard/index.js",
+      "default": "./dist/components/BsMachineRankBoard/index.js"
+    },
+    "./components/BsMachineRankBoard": {
+      "types": "./dist/components/BsMachineRankBoard/index.d.ts",
+      "node": "./dist/components/BsMachineRankBoard/index.js",
+      "import": "./dist/components/BsMachineRankBoard/index.js",
+      "default": "./dist/components/BsMachineRankBoard/index.js"
+    },
+    "./BsMachineStepperDock": {
+      "types": "./dist/components/BsMachineStepperDock/index.d.ts",
+      "node": "./dist/components/BsMachineStepperDock/index.js",
+      "import": "./dist/components/BsMachineStepperDock/index.js",
+      "default": "./dist/components/BsMachineStepperDock/index.js"
+    },
+    "./components/BsMachineStepperDock": {
+      "types": "./dist/components/BsMachineStepperDock/index.d.ts",
+      "node": "./dist/components/BsMachineStepperDock/index.js",
+      "import": "./dist/components/BsMachineStepperDock/index.js",
+      "default": "./dist/components/BsMachineStepperDock/index.js"
+    },
+    "./BsMachineTopBar": {
+      "types": "./dist/components/BsMachineTopBar/index.d.ts",
+      "node": "./dist/components/BsMachineTopBar/index.js",
+      "import": "./dist/components/BsMachineTopBar/index.js",
+      "default": "./dist/components/BsMachineTopBar/index.js"
+    },
+    "./components/BsMachineTopBar": {
+      "types": "./dist/components/BsMachineTopBar/index.d.ts",
+      "node": "./dist/components/BsMachineTopBar/index.js",
+      "import": "./dist/components/BsMachineTopBar/index.js",
+      "default": "./dist/components/BsMachineTopBar/index.js"
+    },
+    "./BsPlayingCard": {
+      "types": "./dist/components/BsPlayingCard/index.d.ts",
+      "node": "./dist/components/BsPlayingCard/index.js",
+      "import": "./dist/components/BsPlayingCard/index.js",
+      "default": "./dist/components/BsPlayingCard/index.js"
+    },
+    "./components/BsPlayingCard": {
+      "types": "./dist/components/BsPlayingCard/index.d.ts",
+      "node": "./dist/components/BsPlayingCard/index.js",
+      "import": "./dist/components/BsPlayingCard/index.js",
+      "default": "./dist/components/BsPlayingCard/index.js"
+    },
+    "./BsProjectLeadAgentPickerDialogContent": {
+      "types": "./dist/components/BsProjectLeadAgentPickerDialogContent/index.d.ts",
+      "node": "./dist/components/BsProjectLeadAgentPickerDialogContent/index.js",
+      "import": "./dist/components/BsProjectLeadAgentPickerDialogContent/index.js",
+      "default": "./dist/components/BsProjectLeadAgentPickerDialogContent/index.js"
+    },
+    "./components/BsProjectLeadAgentPickerDialogContent": {
+      "types": "./dist/components/BsProjectLeadAgentPickerDialogContent/index.d.ts",
+      "node": "./dist/components/BsProjectLeadAgentPickerDialogContent/index.js",
+      "import": "./dist/components/BsProjectLeadAgentPickerDialogContent/index.js",
+      "default": "./dist/components/BsProjectLeadAgentPickerDialogContent/index.js"
+    },
+    "./BsProjectMachineBindingRow": {
+      "types": "./dist/components/BsProjectMachineBindingRow/index.d.ts",
+      "node": "./dist/components/BsProjectMachineBindingRow/index.js",
+      "import": "./dist/components/BsProjectMachineBindingRow/index.js",
+      "default": "./dist/components/BsProjectMachineBindingRow/index.js"
+    },
+    "./components/BsProjectMachineBindingRow": {
+      "types": "./dist/components/BsProjectMachineBindingRow/index.d.ts",
+      "node": "./dist/components/BsProjectMachineBindingRow/index.js",
+      "import": "./dist/components/BsProjectMachineBindingRow/index.js",
+      "default": "./dist/components/BsProjectMachineBindingRow/index.js"
+    },
+    "./BsRemoteAssistTargetMachineSheetContent": {
+      "types": "./dist/components/BsRemoteAssistTargetMachineSheetContent/index.d.ts",
+      "node": "./dist/components/BsRemoteAssistTargetMachineSheetContent/index.js",
+      "import": "./dist/components/BsRemoteAssistTargetMachineSheetContent/index.js",
+      "default": "./dist/components/BsRemoteAssistTargetMachineSheetContent/index.js"
+    },
+    "./components/BsRemoteAssistTargetMachineSheetContent": {
+      "types": "./dist/components/BsRemoteAssistTargetMachineSheetContent/index.d.ts",
+      "node": "./dist/components/BsRemoteAssistTargetMachineSheetContent/index.js",
+      "import": "./dist/components/BsRemoteAssistTargetMachineSheetContent/index.js",
+      "default": "./dist/components/BsRemoteAssistTargetMachineSheetContent/index.js"
+    },
+    "./BsRemoteAssistTypeSheetContent": {
+      "types": "./dist/components/BsRemoteAssistTypeSheetContent/index.d.ts",
+      "node": "./dist/components/BsRemoteAssistTypeSheetContent/index.js",
+      "import": "./dist/components/BsRemoteAssistTypeSheetContent/index.js",
+      "default": "./dist/components/BsRemoteAssistTypeSheetContent/index.js"
+    },
+    "./components/BsRemoteAssistTypeSheetContent": {
+      "types": "./dist/components/BsRemoteAssistTypeSheetContent/index.d.ts",
+      "node": "./dist/components/BsRemoteAssistTypeSheetContent/index.js",
+      "import": "./dist/components/BsRemoteAssistTypeSheetContent/index.js",
+      "default": "./dist/components/BsRemoteAssistTypeSheetContent/index.js"
+    },
+    "./BsYjsSheetEditor": {
+      "types": "./dist/components/BsYjsSheetEditor/index.d.ts",
+      "node": "./dist/components/BsYjsSheetEditor/index.js",
+      "import": "./dist/components/BsYjsSheetEditor/index.js",
+      "default": "./dist/components/BsYjsSheetEditor/index.js"
+    },
+    "./components/BsYjsSheetEditor": {
+      "types": "./dist/components/BsYjsSheetEditor/index.d.ts",
+      "node": "./dist/components/BsYjsSheetEditor/index.js",
+      "import": "./dist/components/BsYjsSheetEditor/index.js",
+      "default": "./dist/components/BsYjsSheetEditor/index.js"
+    },
     "./CwAiChatComposer": {
       "types": "./dist/components/CwAiChatComposer/index.d.ts",
       "node": "./dist/components/CwAiChatComposer/index.js",
@@ -3112,13 +4384,14 @@
     "sync:package-exports": "node scripts/sync-package-exports.mjs",
     "sync-asset": "node scripts/sync-asset-from-vue-ui.mjs",
     "check:component-parity": "node scripts/check-component-parity.mjs",
+    "check:table-contract": "node scripts/check-table-contract.mjs",
     "check:export-parity": "node scripts/check-export-parity.mjs",
     "check:chat-export-parity": "node scripts/check-chat-export-parity.mjs",
     "check:stories": "node scripts/check-stories.mjs",
     "check:i18n": "node scripts/check-i18n.mjs",
     "check:publish-manifest": "node ../../scripts/verify-publish-manifest.mjs --cwd=.",
     "check:tp-subpath": "node scripts/check-tp-subpath-imports.mjs",
-    "check": "pnpm run check:i18n && pnpm run check:stories && pnpm run check:tp-subpath && pnpm run check:export-parity && pnpm run check:chat-export-parity && pnpm run check:publish-manifest",
+    "check": "pnpm run check:i18n && pnpm run check:stories && pnpm run check:tp-subpath && pnpm run check:export-parity && pnpm run check:chat-export-parity && pnpm run check:table-contract && pnpm run check:publish-manifest",
     "build": "pnpm run check:i18n && pnpm run check:stories && pnpm run check:tp-subpath && pnpm run check:export-parity && pnpm run check:chat-export-parity && pnpm run sync-asset && vite build --mode lib && node scripts/sync-package-exports.mjs",
     "build:fast": "pnpm run sync-asset && vite build --mode lib-fast && node scripts/sync-package-exports.mjs",
     "storybook": "pnpm run sync-asset && storybook dev -p 6007",

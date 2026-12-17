@@ -1,0 +1,62 @@
+/**
+ * 文档内嵌表格的视觉：格线、表头底色、单元格输入框。
+ *
+ * 类名在 vue-ui 与 react-ui 两端完全一致，渲染出来的标记可以逐行对照；
+ * 颜色全部走主题 token，与正文边框、行列控制条共用一套。
+ * 列宽、行高、对齐由组件按数据写成行内样式，这里只管与尺寸无关的部分。
+ */
+
+.bs-doc-table-host {
+  /* 宽度全部由 CSS 决定：不读 DOM 量宽度，列宽只来自数据或固定基准。
+     表格比正文栏宽时，这里收住并横向滚动，不会顶出正文栏被外层容器裁掉。 */
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.bs-doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  max-width: none;
+  color: var(--text-color-primary);
+  background-color: var(--bg-color-container);
+}
+
+.bs-doc-table-cell {
+  box-sizing: border-box;
+  padding: 0 0.5rem;
+  border: 1px solid var(--border-color);
+  vertical-align: middle;
+  font-size: inherit;
+  line-height: 1.5;
+  word-break: break-word;
+  overflow: hidden;
+}
+
+.bs-doc-table-header-row,
+.bs-doc-table-header-col {
+  background-color: var(--bg-color-secondarycontainer);
+  font-weight: 500;
+}
+
+.bs-doc-table-text {
+  display: block;
+  white-space: pre-wrap;
+  min-height: 1.5em;
+}
+
+/* 单元格输入框：去掉边框与内边距，与展示态的文字排版完全一致 */
+.bs-doc-table-input {
+  display: block;
+  width: 100%;
+  border: 0;
+  outline: none;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: inherit;
+}

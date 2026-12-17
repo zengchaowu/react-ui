@@ -8,4 +8,4 @@ export {
   collectExpandableTreeKeys,
   getTreeRowMeta,
   groupRowsByFieldAsTree,
-} from '@zengchaowu/ui-shared/components/CwDataTable/functions/treeUtils'
+} from '@zengchaowu/shared/functions/data-table/dataTableTree'

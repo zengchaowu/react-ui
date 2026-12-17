@@ -6,8 +6,8 @@ import {
   cellCss,
   sumWidths,
   visibleMergeBorders,
-} from '@zengchaowu/ui-shared/components/CwEditableTable/functions/sheetMetrics'
-import { formatCell } from '@zengchaowu/ui-shared/components/CwEditableTable/functions/workbook'
+} from '@zengchaowu/shared/functions/editable-table/editableTableSheetMetrics'
+import { formatCell } from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
 import { useMirroredState } from './useMirroredState'
 
 /**

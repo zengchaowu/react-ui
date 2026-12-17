@@ -66,7 +66,7 @@ export function useSyncColumnWidthsFromBody(options: UseSyncColumnWidthsFromBody
     const row = getFirstBodyDataRow(body)
     if (!row) return
     const observer = new ResizeObserver(() => scheduleWidthSyncRef.current())
-    observer.observe(row)
+    observer.observe(row as unknown as Element)
     firstRowObserverRef.current = observer
   }, [bodyElRef, enabled])
 

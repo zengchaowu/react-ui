@@ -8,14 +8,22 @@ import type {
 } from '@zengchaowu/ui-shared/components/CwEditableTable/types'
 import {
   COL_WIDTH,
-  GUTTER_WIDTH,
   MIN_ROW_HEIGHT,
   SHEET_ROW_HEIGHT,
   columnIndexFromKey,
   fitRowHeight,
-  sumWidths,
-} from '@zengchaowu/ui-shared/components/CwEditableTable/functions/sheetMetrics'
-import { cloneWorkbook } from '@zengchaowu/ui-shared/components/CwEditableTable/functions/workbook'
+} from '@zengchaowu/shared/functions/editable-table/editableTableSheetMetrics'
+import {
+  committedColumnWidth,
+  committedRowHeight,
+  isGridTooLargeToMeasure,
+  layoutColumnLeft,
+  layoutColumnWidth,
+  rowSpanHeight,
+  rowTopOffset,
+  shiftMetricValues,
+  writeSheetMetricValue,
+} from '@zengchaowu/shared/functions/editable-table/editableTableLayoutMetrics'
 import { useMirroredState } from './useMirroredState'
 
 export type EditableCellPosition = { row: number; col: number }
@@ -61,25 +69,21 @@ export function useEditableGridMetrics(options: UseEditableGridMetricsOptions) {
   )
 
   function committedWidth(col: number) {
-    const width = committedWidthsRef.current[col]
-    return width && width > 0 ? width : COL_WIDTH
+    return committedColumnWidth(committedWidthsRef.current, col)
   }
 
   function layoutWidth(col: number) {
-    const drag = dragWidthRef.current
-    if (drag && drag.col === col) return drag.width
-    return committedWidth(col)
+    return layoutColumnWidth(committedWidthsRef.current, dragWidthRef.current, col)
   }
 
   function layoutLeft(col: number) {
-    return GUTTER_WIDTH + sumWidths(0, col, layoutWidth)
+    return layoutColumnLeft(committedWidthsRef.current, dragWidthRef.current, col)
   }
 
   function layoutHeight(row: number) {
     const drag = dragRowRef.current
     if (drag && drag.row === row) return drag.height
-    const heights = committedRowHeightsRef.current
-    const height = row < heights.length ? heights[row]! : 0
+    const height = committedRowHeight(committedRowHeightsRef.current, row)
     if (height && height > 0) return height
     // 大表逐格量行高会在进入页面时卡死。没单独设过行高就用默认行高。
     if (sheetTooLargeToMeasure()) return SHEET_ROW_HEIGHT
@@ -96,22 +100,15 @@ export function useEditableGridMetrics(options: UseEditableGridMetricsOptions) {
   }
 
   function sheetTooLargeToMeasure() {
-    const sheet = optionsRef.current.getActiveSheet()
-    const rows = sheet?.cells.length ?? 0
-    const cols = sheet?.cells[0]?.length ?? 0
-    return rows * Math.max(cols, 1) > 40_000
+    return isGridTooLargeToMeasure(optionsRef.current.getActiveSheet())
   }
 
   function layoutRowTop(sheetRow: number, bodyStart: number) {
-    let top = 0
-    for (let row = bodyStart; row < sheetRow; row += 1) top += layoutHeight(row)
-    return top
+    return rowTopOffset(bodyStart, sheetRow, layoutHeight)
   }
 
   function layoutRowSpanHeight(row: number, span: number) {
-    let height = 0
-    for (let index = 0; index < span; index += 1) height += layoutHeight(row + index)
-    return height
+    return rowSpanHeight(row, span, layoutHeight)
   }
 
   function resetColumnWidths() {
@@ -124,31 +121,22 @@ export function useEditableGridMetrics(options: UseEditableGridMetricsOptions) {
 
   function writeSheetMetric(kind: 'col' | 'row', index: number, value: number) {
     const current = optionsRef.current
-    const next = cloneWorkbook(current.getWorkbook())
-    const sheet = next.sheets[0]
-    if (!sheet) return
-    const source = (kind === 'col' ? sheet.colWidths : sheet.rowHeights) ?? []
-    const metrics = source.slice()
-    while (metrics.length <= index) metrics.push(0)
-    metrics[index] = value
-    if (kind === 'col') sheet.colWidths = metrics
-    else sheet.rowHeights = metrics
+    const next = writeSheetMetricValue(current.getWorkbook(), 0, kind, index, value)
+    if (!next) return
     current.publish(next)
   }
 
   function shiftRowHeights(at: number, count: number, insert: boolean) {
-    const next = committedRowHeightsRef.current.slice()
-    if (insert) next.splice(at, 0, ...Array(count).fill(SHEET_ROW_HEIGHT))
-    else next.splice(at, count)
-    setCommittedRowHeights(next)
+    setCommittedRowHeights(
+      shiftMetricValues(committedRowHeightsRef.current, at, count, insert, SHEET_ROW_HEIGHT),
+    )
     setDragRow(null)
   }
 
   function shiftColumnWidths(at: number, count: number, insert: boolean) {
-    const next = committedWidthsRef.current.slice()
-    if (insert) next.splice(at, 0, ...Array(count).fill(COL_WIDTH))
-    else next.splice(at, count)
-    setCommittedWidths(next)
+    setCommittedWidths(
+      shiftMetricValues(committedWidthsRef.current, at, count, insert, COL_WIDTH),
+    )
     setDragWidth(null)
   }
 

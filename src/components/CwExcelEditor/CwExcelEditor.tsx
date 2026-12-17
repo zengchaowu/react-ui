@@ -24,7 +24,7 @@ import {
   cloneWorkbook,
   createBlankWorkbook,
   normalizeWorkbook,
-} from '@zengchaowu/ui-shared/components/CwExcelEditor/functions/workbook'
+} from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
 import {
   attachExcelSource,
   carryExcelSource,

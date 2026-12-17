@@ -7,7 +7,7 @@ import {
   duplicateSheetAt,
   insertSheetAt,
   renameSheetAt,
-} from '@zengchaowu/ui-shared/components/CwExcelEditor/functions/sheetEdits'
+} from '@zengchaowu/shared/functions/editable-table/editableTableSheetEdits'
 import type { CwExcelEditorTexts, CwExcelWorkbook } from '@zengchaowu/ui-shared/components/CwExcelEditor/types'
 
 /**

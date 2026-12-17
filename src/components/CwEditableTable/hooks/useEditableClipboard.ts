@@ -1,6 +1,6 @@
 import type { MutableRefObject, RefObject } from 'react'
-import { applyClipboardGrid } from '@zengchaowu/ui-shared/components/CwEditableTable/functions/sheetEdits'
-import { cloneWorkbook } from '@zengchaowu/ui-shared/components/CwEditableTable/functions/workbook'
+import { applyClipboardGrid } from '@zengchaowu/shared/functions/editable-table/editableTableSheetEdits'
+import { cloneWorkbook } from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
 import type { CwEditableWorkbook } from '@zengchaowu/ui-shared/components/CwEditableTable/types'
 import type { EditableCommitMove } from '../types'
 import type { EditableCellPosition } from './useEditableGridMetrics'

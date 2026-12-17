@@ -6,7 +6,7 @@ import {
   insertSheetColumn,
   insertSheetRow,
   mergeCovering,
-} from '@zengchaowu/ui-shared/components/CwEditableTable/functions/workbook'
+} from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
 import type {
   CwEditableMerge,
   CwEditableSheet,

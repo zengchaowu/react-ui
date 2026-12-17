@@ -79,7 +79,6 @@ import { BsMachineRankBoard } from '../BsMachineRankBoard'
 import { BsMachineStepperDock } from '../BsMachineStepperDock'
 import { BsMachineTopBar } from '../BsMachineTopBar'
 import { BsPlayingCard } from '../BsPlayingCard'
-import { BsYjsDocumentEditor } from '../BsYjsDocumentEditor'
 import { BsYjsSheetEditor } from '../BsYjsSheetEditor'
 import { CwAiChatComposer } from '../CwAiChatComposer'
 import { CwAttachmentGallery } from '../CwAttachmentGallery'
@@ -346,7 +345,6 @@ export const generatedReactMap: Record<string, ComponentType<any>> = {
   BsMachineStepperDock,
   BsMachineTopBar,
   BsPlayingCard,
-  BsYjsDocumentEditor,
   BsYjsSheetEditor,
   CwAiChatComposer,
   CwAttachmentGallery,

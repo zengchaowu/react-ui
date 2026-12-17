@@ -1,76 +1,76 @@
-/* Markdown fenced code: highlight.js tokens mapped to design tokens */
-.cw-markdown .hljs {
+/* Markdown fenced code + 文档编辑器代码块：highlight.js tokens mapped to design tokens */
+:is(.cw-markdown, .bs-doc-code-block) .hljs {
   color: var(--text-color-primary);
   background: transparent;
 }
 
-.cw-markdown .hljs-comment,
-.cw-markdown .hljs-quote {
+:is(.cw-markdown, .bs-doc-code-block) .hljs-comment,
+:is(.cw-markdown, .bs-doc-code-block) .hljs-quote {
   color: var(--text-color-placeholder);
   font-style: italic;
 }
 
-.cw-markdown .hljs-keyword,
-.cw-markdown .hljs-selector-tag,
-.cw-markdown .hljs-addition {
+:is(.cw-markdown, .bs-doc-code-block) .hljs-keyword,
+:is(.cw-markdown, .bs-doc-code-block) .hljs-selector-tag,
+:is(.cw-markdown, .bs-doc-code-block) .hljs-addition {
   color: var(--brand-color-6);
 }
 
-.cw-markdown .hljs-string,
-.cw-markdown .hljs-meta .hljs-string,
-.cw-markdown .hljs-doctag {
+:is(.cw-markdown, .bs-doc-code-block) .hljs-string,
+:is(.cw-markdown, .bs-doc-code-block) .hljs-meta .hljs-string,
+:is(.cw-markdown, .bs-doc-code-block) .hljs-doctag {
   color: var(--success-color-active);
 }
 
-.cw-markdown .hljs-number,
-.cw-markdown .hljs-literal,
-.cw-markdown .hljs-bullet,
-.cw-markdown .hljs-symbol {
+:is(.cw-markdown, .bs-doc-code-block) .hljs-number,
+:is(.cw-markdown, .bs-doc-code-block) .hljs-literal,
+:is(.cw-markdown, .bs-doc-code-block) .hljs-bullet,
+:is(.cw-markdown, .bs-doc-code-block) .hljs-symbol {
   color: var(--warning-color-active);
 }
 
-.cw-markdown .hljs-built_in,
-.cw-markdown .hljs-type,
-.cw-markdown .hljs-params {
+:is(.cw-markdown, .bs-doc-code-block) .hljs-built_in,
+:is(.cw-markdown, .bs-doc-code-block) .hljs-type,
+:is(.cw-markdown, .bs-doc-code-block) .hljs-params {
   color: var(--brand-color-active);
 }
 
-.cw-markdown .hljs-title,
-.cw-markdown .hljs-title.class_,
-.cw-markdown .hljs-title.function_,
-.cw-markdown .hljs-section,
-.cw-markdown .hljs-name {
+:is(.cw-markdown, .bs-doc-code-block) .hljs-title,
+:is(.cw-markdown, .bs-doc-code-block) .hljs-title.class_,
+:is(.cw-markdown, .bs-doc-code-block) .hljs-title.function_,
+:is(.cw-markdown, .bs-doc-code-block) .hljs-section,
+:is(.cw-markdown, .bs-doc-code-block) .hljs-name {
   color: var(--error-color-active);
 }
 
-.cw-markdown .hljs-attr,
-.cw-markdown .hljs-attribute,
-.cw-markdown .hljs-property {
+:is(.cw-markdown, .bs-doc-code-block) .hljs-attr,
+:is(.cw-markdown, .bs-doc-code-block) .hljs-attribute,
+:is(.cw-markdown, .bs-doc-code-block) .hljs-property {
   color: var(--warning-color-6);
 }
 
-.cw-markdown .hljs-variable,
-.cw-markdown .hljs-template-variable,
-.cw-markdown .hljs-selector-attr,
-.cw-markdown .hljs-selector-pseudo,
-.cw-markdown .hljs-deletion {
+:is(.cw-markdown, .bs-doc-code-block) .hljs-variable,
+:is(.cw-markdown, .bs-doc-code-block) .hljs-template-variable,
+:is(.cw-markdown, .bs-doc-code-block) .hljs-selector-attr,
+:is(.cw-markdown, .bs-doc-code-block) .hljs-selector-pseudo,
+:is(.cw-markdown, .bs-doc-code-block) .hljs-deletion {
   color: var(--error-color-6);
 }
 
-.cw-markdown .hljs-regexp,
-.cw-markdown .hljs-link {
+:is(.cw-markdown, .bs-doc-code-block) .hljs-regexp,
+:is(.cw-markdown, .bs-doc-code-block) .hljs-link {
   color: var(--brand-color-6);
 }
 
-.cw-markdown .hljs-meta,
-.cw-markdown .hljs-subst {
+:is(.cw-markdown, .bs-doc-code-block) .hljs-meta,
+:is(.cw-markdown, .bs-doc-code-block) .hljs-subst {
   color: var(--text-color-secondary);
 }
 
-.cw-markdown .hljs-emphasis {
+:is(.cw-markdown, .bs-doc-code-block) .hljs-emphasis {
   font-style: italic;
 }
 
-.cw-markdown .hljs-strong {
+:is(.cw-markdown, .bs-doc-code-block) .hljs-strong {
   font-weight: 600;
 }

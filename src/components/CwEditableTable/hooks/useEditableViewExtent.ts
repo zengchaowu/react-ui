@@ -6,7 +6,12 @@ import type {
 import {
   MIN_SHEET_COLS,
   MIN_SHEET_ROWS,
-} from '@zengchaowu/ui-shared/components/CwEditableTable/functions/sheetMetrics'
+} from '@zengchaowu/shared/functions/editable-table/editableTableSheetMetrics'
+import {
+  contentExtentOfGrid,
+  growViewExtentTo,
+  renderedColumnCount,
+} from '@zengchaowu/shared/functions/editable-table/editableTableViewExtent'
 import { useMirroredState } from './useMirroredState'
 
 /**
@@ -28,23 +33,13 @@ export function useEditableViewExtent(opts: {
   const [viewRows, setViewRows, viewRowsRef] = useMirroredState(1)
   const [viewCols, setViewCols, viewColsRef] = useMirroredState(1)
 
-  function contentExtent(cells: CwEditableCellValue[][], merges: CwEditableMerge[]) {
-    let rows = cells.length
-    let cols = cells[0]?.length ?? 1
-    for (const merge of merges) {
-      rows = Math.max(rows, merge.row + merge.rowspan)
-      cols = Math.max(cols, merge.col + merge.colspan)
-    }
-    return { rows: Math.max(rows, 1), cols: Math.max(cols, 1) }
-  }
-
   function syncViewExtent(
     cells: CwEditableCellValue[][],
     merges: CwEditableMerge[],
     content: boolean,
     remount = false,
   ) {
-    const extent = contentExtent(cells, merges)
+    const extent = contentExtentOfGrid(cells, merges)
     setViewRows(content ? extent.rows : Math.max(extent.rows, MIN_SHEET_ROWS))
     setViewCols(content ? extent.cols : Math.max(extent.cols, MIN_SHEET_COLS))
     opts.setWindowStart(0)
@@ -54,12 +49,18 @@ export function useEditableViewExtent(opts: {
 
   function ensureViewCovers(row: number, col: number, content: boolean) {
     if (content) return
-    if (row >= viewRowsRef.current) setViewRows(row + 1 + 40)
-    if (col >= viewColsRef.current) setViewCols(col + 1 + 8)
+    const next = growViewExtentTo(
+      { rows: viewRowsRef.current, cols: viewColsRef.current },
+      row,
+      col,
+    )
+    if (!next) return
+    setViewRows(next.rows)
+    setViewCols(next.cols)
   }
 
   function sheetColCount(cells: CwEditableCellValue[][] | undefined, content: boolean) {
-    return Math.max(content ? 1 : viewColsRef.current, cells?.[0]?.length ?? 1)
+    return renderedColumnCount(content ? 1 : viewColsRef.current, cells)
   }
 
   return {

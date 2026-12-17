@@ -1,5 +1,5 @@
 import type { MutableRefObject } from 'react'
-import { stepFromMerge } from '@zengchaowu/ui-shared/components/CwEditableTable/functions/workbook'
+import { stepFromMerge } from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
 import type { CwEditableSheet } from '@zengchaowu/ui-shared/components/CwEditableTable/types'
 import type { EditableCommitMove } from '../types'
 import type { EditableCellPosition } from './useEditableGridMetrics'

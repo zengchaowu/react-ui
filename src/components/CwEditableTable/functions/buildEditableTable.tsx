@@ -12,7 +12,7 @@ import type {
 import {
   columnLetter,
   formatCell,
-} from '@zengchaowu/ui-shared/components/CwEditableTable/functions/workbook'
+} from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
 import {
   GUTTER_WIDTH,
   MIN_COL_WIDTH,
@@ -20,7 +20,7 @@ import {
   cellCss,
   sumWidths,
   visibleCellBorders,
-} from '@zengchaowu/ui-shared/components/CwEditableTable/functions/sheetMetrics'
+} from '@zengchaowu/shared/functions/editable-table/editableTableSheetMetrics'
 import type { EditableCommitMove, EditableDraftStore, EditableRemoteBadge } from '../types'
 
 export interface EditableTableContext {
