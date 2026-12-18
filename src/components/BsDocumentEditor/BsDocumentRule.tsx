@@ -1,5 +1,5 @@
 import type { DocNode } from '@zengchaowu/shared/functions/editor/doc/docTypes'
-import { docPathKey } from './useDocEditorDom'
+import { docPathKey } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomMapping'
 
 export interface BsDocumentRuleProps {
   node: DocNode

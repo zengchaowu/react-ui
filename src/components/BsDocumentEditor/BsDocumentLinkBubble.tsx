@@ -11,6 +11,7 @@ import { createPosition } from '@zengchaowu/ui-shared/components/CwPopup/plugins
 import { createOffset } from '@zengchaowu/ui-shared/components/CwPopup/plugins/offset'
 import { createPreventOverflow } from '@zengchaowu/ui-shared/components/CwPopup/plugins/prevent-overflow'
 import {
+  CW_GLASS_FROSTED_MENU_CHROME_CLASS,
   CW_GLASS_FROSTED_MENU_ITEM_CLASS,
   CW_GLASS_FROSTED_MENU_ITEM_HOVER_CLASS,
 } from '@zengchaowu/ui-shared/components/CwContextMenu/styles'
@@ -70,7 +71,7 @@ export function BsDocumentLinkBubble({
       placement="top"
       trigger="manual"
       plugins={plugins}
-      popupClass="rounded-md border border-[var(--border-color)] bg-[var(--bg-color-container)] p-1 ![box-shadow:var(--shadow-2)]"
+      popupClass={`${CW_GLASS_FROSTED_MENU_CHROME_CLASS} ![overflow:visible] p-1 ![box-shadow:var(--shadow-2)]`}
       triggerClass=""
       closeOnClickOutside
       onUpdateModelValue={onChange}
@@ -151,7 +152,7 @@ export function BsDocumentLinkBubble({
                 <CwIcon name="common--dir--arrow-down-filled" prefix="icon" size={0.375} />
               </button>
               {styleMenuOpen ? (
-                <div className="absolute right-0 top-full z-[var(--z-index-float)] mt-1 w-32 rounded-md border border-[var(--border-color)] bg-[var(--bg-color-container)] p-1 ![box-shadow:var(--shadow-2)]">
+                <div className={`${CW_GLASS_FROSTED_MENU_CHROME_CLASS} absolute right-0 top-full z-[var(--z-index-float)] mt-1 w-32 p-1 ![box-shadow:var(--shadow-2)]`}>
                   <div
                     className={`${CW_GLASS_FROSTED_MENU_ITEM_CLASS} ${CW_GLASS_FROSTED_MENU_ITEM_HOVER_CLASS}`}
                     onMouseDown={(event) => {

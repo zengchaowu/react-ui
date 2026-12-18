@@ -1,32 +1,40 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
-import type { BsDocumentTableData } from '@zengchaowu/ui-shared/components/BsDocumentEditor/types'
-import { resolveWorkDocTableRenderModel } from '@zengchaowu/shared/functions/work/workDocTable'
-import { focusTextInputAtEnd } from '@zengchaowu/shared/functions/dom/focusTextInputAtEnd'
+import type {
+  BsDocumentEditorState,
+  BsDocumentTableData,
+} from '@zengchaowu/ui-shared/components/BsDocumentEditor/types'
+import { createDocEditorController, type DocEditorController } from '@zengchaowu/shared/functions/editor/doc/createDocEditorController'
+import { docPointAtEnd } from '@zengchaowu/shared/functions/editor/doc/docPoint'
+import { docToHtml } from '@zengchaowu/shared/functions/editor/doc/docHtmlWriter'
+import type { DocDocument } from '@zengchaowu/shared/functions/editor/doc/docTypes'
 import {
-  type WorkDocTableCellEditingState,
-  type WorkDocTableCellMove,
-  beginWorkDocTableCellEditing,
-  cancelWorkDocTableCellEditing,
-  commitWorkDocTableCellEditing,
-  idleWorkDocTableCellEditing,
-  isWorkDocTableClickGesture,
-  moveWorkDocTableCellEditing,
-  updateWorkDocTableCellDraft,
-} from '@zengchaowu/shared/functions/work/workDocTableCellEditing'
+  moveWorkDocTableCell,
+  resolveWorkDocTableRenderModel,
+  setWorkDocTableCellBlocks,
+  workDocTableCellBlocks,
+  workDocTableColumnCount,
+} from '@zengchaowu/shared/functions/work/workDocTable'
+import { isWorkDocTableClickGesture } from '@zengchaowu/shared/functions/work/workDocTableCellEditing'
+import { BsDocumentEditorContext } from './context'
 import './bs-document-table.css'
+
+// 异步加载避免 BsDocumentTable ↔ BsDocumentEditor → BsDocumentNode → nodeViews 的循环依赖
+const LazyBsDocumentEditor = lazy(() =>
+  import('./BsDocumentEditor').then((module) => ({ default: module.BsDocumentEditor })),
+)
 
 /**
  * 文档内嵌表格（React 版）。
  *
- * 与 Vue 版共用同一份行为：点击 / 拖选判定、进编辑、提交、Tab / Enter 换格、
- * 只读退出全部来自 `@zengchaowu/shared/functions/work/workDocTableCellEditing`，
- * 本组件只负责渲染与把 DOM 事件转成状态机输入。
- * 行列增删、列宽行高拖拽、表头开关由宿主的 `BsDocumentTableAxisControls` /
- * `BsDocumentTableToolbar` 负责，这里只画格子与编辑文本。
+ * 单元格支持块级内容（段落 / 标题 / 列表 / 引用 / 图片 / 代码块等，禁止嵌套表格）：
+ * 展示态用 shared 的 `docToHtml` 渲染只读 HTML；点击进入编辑时在格子里挂一个
+ * `embedded` 模式的迷你 `BsDocumentEditor`，复用同一套输入 / 插件 / 斜杠菜单。
+ * 行列增删、列宽行高拖拽、表头开关以及右键菜单由宿主的 `BsDocumentTableAxisControls`
+ * / `BsDocumentTableToolbar` 负责。
  */
 export interface BsDocumentTableProps {
-  /** 受控数据：行优先的纯文本单元格 */
+  /** 受控数据：行优先的单元格（纯文本或块节点数组） */
   modelValue: BsDocumentTableData
   /** 第一行是否作为表头（加底、加粗），只影响视觉 */
   headerRow?: boolean
@@ -34,7 +42,7 @@ export interface BsDocumentTableProps {
   headerColumn?: boolean
   /** 只读：不进入编辑，用于文档预览与导出截图 */
   readonly?: boolean
-  /** 单元格文本变化 */
+  /** 表格数据变化 */
   onChange?: (data: BsDocumentTableData) => void
 }
 
@@ -45,11 +53,21 @@ export function BsDocumentTable({
   readonly = false,
   onChange,
 }: BsDocumentTableProps) {
-  const inputRef = useRef<HTMLInputElement | null>(null)
+  const editorContext = useContext(BsDocumentEditorContext)
+  const rootRef = useRef<HTMLDivElement | null>(null)
   /** 本次在单元格上按下的起点：抬起时用位移区分点击与拖选 */
   const pressStartRef = useRef<{ row: number; col: number; x: number; y: number } | null>(null)
-  /** 单元格编辑状态：纯数据，规则全在 shared 的状态机里 */
-  const [editor, setEditor] = useState<WorkDocTableCellEditingState>(idleWorkDocTableCellEditing)
+  /** 最新的表格数据：连续输入时 props 回流有延迟，回写以这里为准 */
+  const latestDataRef = useRef(modelValue)
+  latestDataRef.current = modelValue
+  const onChangeRef = useRef(onChange)
+  onChangeRef.current = onChange
+  const editorContextRef = useRef(editorContext)
+  editorContextRef.current = editorContext
+
+  const [activeCell, setActiveCell] = useState<{ row: number; col: number } | null>(null)
+  const [cellEditorState, setCellEditorState] = useState<BsDocumentEditorState | null>(null)
+  const activeControllerRef = useRef<DocEditorController | null>(null)
 
   /**
    * 渲染派生值（列宽、列宽百分比、行高、对齐、行列数）一次算齐。
@@ -60,129 +78,217 @@ export function BsDocumentTable({
    */
   const model = useMemo(() => resolveWorkDocTableRenderModel(modelValue), [modelValue])
 
-  /** 状态机返回新数据就回写；引用相同说明没改字，不产生协同记录 */
-  const applyResult = useCallback(
-    (result: { state: WorkDocTableCellEditingState; data: BsDocumentTableData }) => {
-      setEditor(result.state)
-      if (result.data !== modelValue) onChange?.(result.data)
+  const endCellEditing = useCallback(() => {
+    activeControllerRef.current?.destroy()
+    activeControllerRef.current = null
+    setCellEditorState(null)
+    setActiveCell(null)
+  }, [])
+
+  /** 进入编辑：为这一格创建独立控制器，文档变更实时写回表格数据 */
+  const beginCell = useCallback(
+    (row: number, col: number) => {
+      if (readonly) return
+      const data = latestDataRef.current
+      if (row < 0 || row >= data.rows.length || col < 0 || col >= workDocTableColumnCount(data)) return
+      if (activeControllerRef.current && activeCell?.row === row && activeCell?.col === col) return
+      endCellEditing()
+      const doc: DocDocument = {
+        type: 'doc',
+        content: workDocTableCellBlocks(data, row, col),
+      }
+      const controller = createDocEditorController({
+        doc,
+        onChange: (next, previous) => {
+          if (next.doc === previous.doc) return
+          const current = latestDataRef.current
+          const updated = setWorkDocTableCellBlocks(current, row, col, next.doc.content)
+          if (updated === current) return
+          latestDataRef.current = updated
+          onChangeRef.current?.(updated)
+        },
+      })
+      // 点进单元格默认把光标放到内容末尾（与旧输入框行为一致）
+      const end = docPointAtEnd(doc)
+      controller.execute({ type: 'setSelection', selection: { anchor: end, head: end } })
+      activeControllerRef.current = controller
+      const context = editorContextRef.current
+      setCellEditorState({
+        controller,
+        readonly,
+        uploadImage: context?.uploadImage,
+        highlightCode: context?.highlightCode,
+      })
+      setActiveCell({ row, col })
     },
-    [modelValue, onChange],
+    [activeCell, endCellEditing, readonly],
   )
 
-  /** 进入编辑；`data` 用于取草稿初始文本（提交后立刻换格时要传最新数据） */
-  const begin = useCallback(
-    (row: number, col: number, data: BsDocumentTableData = modelValue) => {
-      if (readonly || row < 0 || row >= model.rowCount || col < 0 || col >= model.colCount) return
-      setEditor((current) => beginWorkDocTableCellEditing(current, { row, col }, data))
+  useEffect(
+    () => () => {
+      activeControllerRef.current?.destroy()
+      activeControllerRef.current = null
     },
-    [model, modelValue, readonly],
+    [],
   )
 
-  const commit = useCallback(() => {
-    applyResult(commitWorkDocTableCellEditing(editor, modelValue))
-  }, [applyResult, editor, modelValue])
+  useEffect(() => {
+    if (readonly) endCellEditing()
+  }, [endCellEditing, readonly])
 
-  /** 提交并移动到下一格；已经走出表格时只提交并退出编辑 */
-  const moveBy = useCallback(
-    (direction: WorkDocTableCellMove) => {
-      const result = moveWorkDocTableCellEditing(editor, modelValue, direction, model.rowCount, model.colCount)
-      applyResult(result)
-      if (result.focus) begin(result.focus.row, result.focus.col, result.data)
-    },
-    [applyResult, begin, editor, model, modelValue],
-  )
+  useEffect(() => {
+    const at = activeCell
+    if (at && (at.row >= model.rowCount || at.col >= model.colCount)) endCellEditing()
+  }, [activeCell, endCellEditing, model.colCount, model.rowCount])
 
-  const onKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
-    // 单元格内的按键不冒泡到正文：方向键、退格都只作用于这个输入框
-    event.stopPropagation()
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      setEditor(cancelWorkDocTableCellEditing)
-      return
+  /** 点击正文其它区域时退出单元格编辑（斜杠菜单等弹层挂在正文外，不会误退出） */
+  useEffect(() => {
+    if (!activeCell) return
+    const onDocumentPointerDown = (event: PointerEvent) => {
+      const target = event.target
+      if (!(target instanceof Element)) return
+      if (target.closest('[data-cw-doc-cell-editor]')) return
+      const cell = target.closest('[data-cw-doc-cell]')
+      if (cell && rootRef.current?.contains(cell)) return
+      if (target.closest('.bs-doc-body')) endCellEditing()
     }
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      moveBy(event.shiftKey ? 'up' : 'down')
-      return
-    }
-    if (event.key === 'Tab') {
-      event.preventDefault()
-      moveBy(event.shiftKey ? 'left' : 'right')
-    }
+    document.addEventListener('pointerdown', onDocumentPointerDown, true)
+    return () => document.removeEventListener('pointerdown', onDocumentPointerDown, true)
+  }, [activeCell, endCellEditing])
+
+  /** 单元格展示态 HTML：段落 / 标题 / 列表 / 图片 / 代码块都由 shared 统一输出 */
+  function cellHtml(row: number, col: number): string {
+    const blocks = workDocTableCellBlocks(latestDataRef.current, row, col)
+    return docToHtml({ type: 'doc', content: blocks })
   }
 
-  const onCellPointerDown = (event: ReactPointerEvent<HTMLTableCellElement>, row: number, col: number) => {
+  function onCellPointerDown(event: ReactPointerEvent<HTMLTableCellElement>, row: number, col: number) {
+    // 不让外层正文编辑器把表格里的点击当成正文定位
+    event.stopPropagation()
     pressStartRef.current = null
-    if (readonly) return
-    // 点的是自己的输入框：交给浏览器放置光标与拖选
-    if ((event.target as HTMLElement).closest('input')) return
-    // 只记录起点：抬起时没拖动才进入编辑，从这里开始的拖选不会被取消
+    if (event.button !== 0 || readonly) return
+    const target = event.target
+    // 点的是正在编辑的内嵌编辑器：交给它自己处理光标
+    if (target instanceof Element && target.closest('[data-cw-doc-cell-editor]')) return
     pressStartRef.current = { row, col, x: event.clientX, y: event.clientY }
   }
 
   /** 抬起且位移在容差内才算点击，否则视为拖选，不抢选区 */
-  const onCellPointerUp = (event: ReactPointerEvent<HTMLTableCellElement>) => {
+  function onCellPointerUp(event: ReactPointerEvent<HTMLTableCellElement>) {
     const start = pressStartRef.current
     pressStartRef.current = null
-    if (!start || readonly) return
-    if (!isWorkDocTableClickGesture(
-      { x: start.x, y: start.y },
-      { x: event.clientX, y: event.clientY },
-    )) return
-    begin(start.row, start.col)
+    if (readonly || !start) return
+    if (
+      !isWorkDocTableClickGesture(
+        { x: start.x, y: start.y },
+        { x: event.clientX, y: event.clientY },
+      )
+    ) return
+    beginCell(start.row, start.col)
   }
 
-  // 进入编辑后聚焦输入框，并把光标放到末尾
-  useEffect(() => {
-    if (!editor.editing) return
-    focusTextInputAtEnd(inputRef.current)
-  }, [editor.editing])
+  /** 阻止内嵌编辑器的 DOM 事件冒泡到外层正文编辑器 */
+  function stopEditorEvent(event: { stopPropagation: () => void }) {
+    event.stopPropagation()
+  }
 
-  // 切到只读（查看模式 / 权限变化）时立刻退出编辑，不留下一个可输入的格子
-  useEffect(() => {
-    if (readonly) setEditor(cancelWorkDocTableCellEditing)
-  }, [readonly])
+  /**
+   * Tab 必须在捕获阶段拦下：内嵌编辑器自身会先处理 Tab 并插入全角空格，
+   * 冒泡到单元格时已经多了一个字符。
+   */
+  function onCellEditorKeydownCapture(event: ReactKeyboardEvent<HTMLDivElement>) {
+    if (event.key !== 'Tab') return
+    event.preventDefault()
+    event.stopPropagation()
+    const at = activeCell
+    if (!at) return
+    const data = latestDataRef.current
+    const next = moveWorkDocTableCell(
+      at,
+      event.shiftKey ? 'left' : 'right',
+      data.rows.length,
+      workDocTableColumnCount(data),
+    )
+    if (next) beginCell(next.row, next.col)
+    else endCellEditing()
+  }
+
+  /** 单元格内嵌编辑器的快捷键：Esc 退出；其余交给编辑器自身 */
+  function onCellEditorKeydown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    event.stopPropagation()
+    if (event.key === 'Escape' && !event.defaultPrevented) {
+      event.preventDefault()
+      event.stopPropagation()
+      endCellEditing()
+    }
+  }
 
   return (
-    <div className="bs-doc-table-host" contentEditable={false}>
-      <table className="bs-doc-table" style={{ width: '100%' }}>
+    <div
+      ref={rootRef}
+      className="bs-doc-table-host"
+      contentEditable={false}
+      onContextMenuCapture={() => endCellEditing()}
+    >
+      <table className="bs-doc-table">
         <colgroup>
-          {model.percents.map((percent, index) => (
-            <col key={`col-${index}`} style={{ width: `${percent}%` }} />
+          {model.percents.map((width, index) => (
+            <col key={`col-${index}`} style={{ width: `${width}%` }} />
           ))}
         </colgroup>
         <tbody>
           {modelValue.rows.map((row, rowIndex) => (
             <tr key={`row-${rowIndex}`}>
-              {row.map((cell, colIndex) => (
+              {row.map((_, colIndex) => (
                 <td
                   key={`cell-${rowIndex}-${colIndex}`}
-                  data-cw-doc-cell=""
+                  data-cw-doc-cell
                   data-cw-doc-row={rowIndex}
                   data-cw-doc-col={colIndex}
                   className={[
                     'bs-doc-table-cell',
                     headerRow && rowIndex === 0 ? 'bs-doc-table-header-row' : '',
                     headerColumn && colIndex === 0 ? 'bs-doc-table-header-col' : '',
-                  ].join(' ')}
-                  style={{
-                    height: `${model.heights[rowIndex]}px`,
-                    textAlign: model.aligns[colIndex],
-                  }}
+                  ].filter(Boolean).join(' ')}
+                  style={{ height: `${model.heights[rowIndex]}px`, textAlign: model.aligns[colIndex] }}
                   onPointerDown={(event) => onCellPointerDown(event, rowIndex, colIndex)}
                   onPointerUp={onCellPointerUp}
                 >
-                  {editor.editing?.row === rowIndex && editor.editing.col === colIndex ? (
-                    <input
-                      ref={inputRef}
-                      className="bs-doc-table-input"
-                      value={editor.draft}
-                      onChange={(event) => setEditor((current) => updateWorkDocTableCellDraft(current, event.target.value))}
-                      onKeyDown={onKeyDown}
-                      onBlur={commit}
-                    />
+                  {activeCell?.row === rowIndex && activeCell?.col === colIndex && cellEditorState ? (
+                    <div
+                      className="bs-doc-table-cell-editor"
+                      data-cw-doc-cell-editor
+                      onPointerDown={(event) => event.stopPropagation()}
+                      onKeyDownCapture={onCellEditorKeydownCapture}
+                      onKeyDown={onCellEditorKeydown}
+                      onBeforeInput={stopEditorEvent}
+                      onInput={stopEditorEvent}
+                      onPaste={stopEditorEvent}
+                      onCopy={stopEditorEvent}
+                      onCut={stopEditorEvent}
+                      onDrop={stopEditorEvent}
+                      onCompositionStart={stopEditorEvent}
+                      onCompositionEnd={stopEditorEvent}
+                      onDoubleClick={stopEditorEvent}
+                      onMouseOver={stopEditorEvent}
+                      onMouseOut={stopEditorEvent}
+                    >
+                      <Suspense
+                        fallback={(
+                          <div
+                            className="bs-doc-table-text bs-doc-body"
+                            dangerouslySetInnerHTML={{ __html: cellHtml(rowIndex, colIndex) }}
+                          />
+                        )}
+                      >
+                        <LazyBsDocumentEditor state={cellEditorState} embedded />
+                      </Suspense>
+                    </div>
                   ) : (
-                    <span className="bs-doc-table-text">{cell}</span>
+                    <div
+                      className="bs-doc-table-text bs-doc-body"
+                      dangerouslySetInnerHTML={{ __html: cellHtml(rowIndex, colIndex) }}
+                    />
                   )}
                 </td>
               ))}
@@ -193,5 +299,3 @@ export function BsDocumentTable({
     </div>
   )
 }
-
-export default BsDocumentTable

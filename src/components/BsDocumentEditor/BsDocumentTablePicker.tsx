@@ -11,6 +11,7 @@ import { createFlip } from '@zengchaowu/ui-shared/components/CwPopup/plugins/fli
 import { createPosition } from '@zengchaowu/ui-shared/components/CwPopup/plugins/position'
 import { createOffset } from '@zengchaowu/ui-shared/components/CwPopup/plugins/offset'
 import { createPreventOverflow } from '@zengchaowu/ui-shared/components/CwPopup/plugins/prevent-overflow'
+import { CW_GLASS_FROSTED_MENU_CHROME_CLASS } from '@zengchaowu/ui-shared/components/CwContextMenu/styles'
 import {
   WORK_DOC_TABLE_PICKER_INITIAL_HOVER,
   WORK_DOC_TABLE_PICKER_SIZES,
@@ -29,8 +30,7 @@ const plugins: PopupPluginFunction[] = [
   createPreventOverflow({ padding: 8 }),
 ]
 
-const POPUP_CLASS =
-  'rounded-lg border border-[var(--border-color)] bg-[var(--bg-color-container)] p-2 ![box-shadow:var(--shadow-2)]'
+const POPUP_CLASS = `${CW_GLASS_FROSTED_MENU_CHROME_CLASS} p-2 ![box-shadow:var(--shadow-2)]`
 
 export interface BsDocumentTablePickerProps {
   modelValue?: boolean

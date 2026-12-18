@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+﻿import { useEffect, useRef } from 'react'
 import { CwPopup } from '../CwPopup/CwPopup'
 import { CwButton } from '../CwButton/CwButton'
 import { CwInput } from '../CwInput/CwInput'
@@ -13,9 +13,10 @@ import { createFlip } from '@zengchaowu/ui-shared/components/CwPopup/plugins/fli
 import { createPosition } from '@zengchaowu/ui-shared/components/CwPopup/plugins/position'
 import { createOffset } from '@zengchaowu/ui-shared/components/CwPopup/plugins/offset'
 import { createPreventOverflow } from '@zengchaowu/ui-shared/components/CwPopup/plugins/prevent-overflow'
+import { CW_GLASS_FROSTED_MENU_CHROME_CLASS } from '@zengchaowu/ui-shared/components/CwContextMenu/styles'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
 import { DocToolbarIcon } from './DocToolbarIcon'
-import type { BsDocumentLinkStyle } from './linkStyle'
+import type { BsDocumentLinkStyle } from '@zengchaowu/ui-shared/components/BsDocumentEditor/linkStyle'
 
 const plugins: PopupPluginFunction[] = [
   createDimensions(),
@@ -76,7 +77,7 @@ export function BsDocumentLinkPopup({
       placement="top-start"
       trigger="manual"
       plugins={plugins}
-      popupClass="w-[26rem] rounded-xl border border-[var(--border-color)] bg-[var(--bg-color-container)] p-4 ![box-shadow:var(--shadow-2)]"
+      popupClass={`${CW_GLASS_FROSTED_MENU_CHROME_CLASS} w-[26rem] p-4 ![box-shadow:var(--shadow-2)]`}
       triggerClass=""
       closeOnClickOutside
       dismissGraceMs={250}

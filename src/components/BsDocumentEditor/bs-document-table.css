@@ -32,6 +32,8 @@
   line-height: 1.5;
   word-break: break-word;
   overflow: hidden;
+  /* 单元格本身可点击进入文本编辑，悬停时使用输入光标 */
+  cursor: text;
 }
 
 .bs-doc-table-header-row,
@@ -42,21 +44,89 @@
 
 .bs-doc-table-text {
   display: block;
-  white-space: pre-wrap;
   min-height: 1.5em;
 }
 
-/* 单元格输入框：去掉边框与内边距，与展示态的文字排版完全一致 */
-.bs-doc-table-input {
-  display: block;
+/* 单元格里的富内容（展示态 HTML / 编辑态内嵌小编辑器）统一用紧凑排版 */
+.bs-doc-table-cell .bs-doc-body {
+  min-height: 1.5em;
+  font-size: inherit;
+  line-height: 1.5;
+  white-space: normal;
+  word-break: break-word;
+  caret-color: var(--brand-color-6);
+}
+
+/* 覆盖光标激活时隐藏原生 1px caret：表格内层选择器优先级更高，必须显式压过上面的 caret-color */
+.bs-doc-table-cell .bs-doc-body.bs-doc-edge-caret-active {
+  caret-color: transparent;
+}
+
+.bs-doc-table-cell .bs-doc-body p {
+  margin: 0.2em 0;
+}
+
+.bs-doc-table-cell .bs-doc-body > :first-child {
+  margin-top: 0;
+}
+
+.bs-doc-table-cell .bs-doc-body > :last-child {
+  margin-bottom: 0;
+}
+
+.bs-doc-table-cell .bs-doc-body h1,
+.bs-doc-table-cell .bs-doc-body h2,
+.bs-doc-table-cell .bs-doc-body h3,
+.bs-doc-table-cell .bs-doc-body h4,
+.bs-doc-table-cell .bs-doc-body h5,
+.bs-doc-table-cell .bs-doc-body h6 {
+  margin: 0.3em 0;
+  line-height: 1.4;
+}
+
+.bs-doc-table-cell .bs-doc-body h1 { font-size: 1.25rem; }
+.bs-doc-table-cell .bs-doc-body h2 { font-size: 1.15rem; }
+.bs-doc-table-cell .bs-doc-body h3 { font-size: 1.05rem; }
+.bs-doc-table-cell .bs-doc-body h4,
+.bs-doc-table-cell .bs-doc-body h5,
+.bs-doc-table-cell .bs-doc-body h6 { font-size: 1rem; }
+
+.bs-doc-table-cell .bs-doc-body ul,
+.bs-doc-table-cell .bs-doc-body ol {
+  padding-left: 1.25rem;
+  margin: 0.2em 0;
+}
+
+.bs-doc-table-cell .bs-doc-body blockquote {
+  margin: 0.25em 0;
+  padding-left: 0.6rem;
+}
+
+.bs-doc-table-cell .bs-doc-body .bs-doc-code-block,
+.bs-doc-table-cell .bs-doc-body pre {
+  margin: 0.25em 0;
+}
+
+.bs-doc-table-cell .bs-doc-body img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* 单元格编辑态：内嵌小编辑器（隐藏页面壳，只留正文编辑区） */
+.bs-doc-table-cell-editor {
   width: 100%;
-  border: 0;
+  cursor: text;
+}
+
+.bs-doc-cell-editor-root {
+  width: 100%;
+}
+
+.bs-doc-cell-scroll,
+.bs-doc-cell-inner {
+  width: 100%;
+}
+
+.bs-doc-cell-editor-root .bs-doc-body {
   outline: none;
-  padding: 0;
-  margin: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  line-height: inherit;
-  text-align: inherit;
 }

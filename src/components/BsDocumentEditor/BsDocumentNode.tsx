@@ -1,4 +1,4 @@
-import type { ComponentType, CSSProperties, ReactNode } from 'react'
+﻿import type { ComponentType, CSSProperties, ReactNode } from 'react'
 import {
   DOC_HARD_BREAK_NODE,
   type DocNode,
@@ -23,8 +23,8 @@ import {
 import type { DocNodeViewProps } from '@zengchaowu/ui-shared/components/BsDocumentEditor/plugins'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
 import { useBsDocumentEditorContext } from './context'
-import { buildDocInlineItems, type DocInlineItem } from './inlineItems'
-import { docPathKey } from './useDocEditorDom'
+import { buildDocInlineItems, type DocInlineItem } from '@zengchaowu/ui-shared/components/BsDocumentEditor/inlineItems'
+import { docPathKey } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomMapping'
 import { resolveDocAtomView, resolveDocNodeView } from './nodeViews'
 
 export interface BsDocumentNodeProps {
@@ -75,7 +75,7 @@ interface DocInlineRenderItem extends Omit<DocInlineItem, 'kind'> {
  * 复杂节点（代码块 / 分割线 / 图片 / 表格）走 `nodeViews` 注册表；
  * 这里只剩两件事：文本块渲染行内内容、容器递归渲染子块。
  *
- * `data-doc-path` / `data-doc-offset` 与光标映射约定见 `useDocEditorDom.ts`：
+ * `data-doc-path` / `data-doc-offset` 与光标映射约定见 `@zengchaowu/ui-shared/components/BsDocumentEditor/dom`：
  * 文本块带路径、文字片段与行内 atom 带偏移，
  * 于是「文档点 ↔ DOM 位置」可以在不知道渲染细节的情况下互转。
  */
@@ -230,9 +230,9 @@ export function BsDocumentNode({ node, path }: BsDocumentNodeProps) {
             </span>
           )
         })}
-        {/* 空块补一个占位 <br>：没有它这一块就没有行盒，
-            上下方向键永远进不来（鼠标点击却可以） */}
-        {inlineRenderItems.length === 0 ? <br /> : null}
+        {/* 空块 / 硬换行结尾补占位 <br>：没有它这一块（或换行后的新行）就没有行盒，
+            上下方向键进不来，光标也落不下去 */}
+        {inlineRenderItems.length === 0 || inlineRenderItems[inlineRenderItems.length - 1]?.kind === 'break' ? <br /> : null}
       </TextTag>
     )
   }

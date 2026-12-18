@@ -54,25 +54,22 @@
 }
 
 /*
- * 光标用浏览器原生的那一个。
+ * 正文光标：统一由 2px 叠加层绘制，绘制期间隐藏原生 caret。
  *
- * 早期版本用绝对定位的 2px 元素自绘光标，为了不被浏览器光标盖住还要
- * `caret-color: transparent`；代价是每一帧都得跟着模型量位置、算闪烁，
- * 而且光标画在可编辑流之外会干扰浏览器的上下方向键目标计算。
- * 现在选区只由模型持有，原生光标就是模型选区的正确投影。
+ * 原生 caret 宽度由浏览器决定（通常 1px），无法通过 CSS 调粗；
+ * 叠加层在折叠选区时按模型落点量出位置，展开选区 / 失焦 / 输入法合成时移除并恢复原生 caret。
  */
 .bs-doc-body {
   caret-color: var(--brand-color-6);
 }
 
-/* 右侧交互区点在折行文本的行尾时，隐藏原生 caret，改用行尾视觉光标 */
 .bs-doc-body.bs-doc-edge-caret-active {
   caret-color: transparent;
 }
 
 .bs-doc-edge-caret {
   position: absolute;
-  width: 1px;
+  width: 2px;
   background-color: var(--brand-color-6);
   pointer-events: none;
   animation: bs-doc-edge-caret-blink 1.06s steps(1) infinite;
@@ -136,42 +133,42 @@
 .bs-doc-body h1 {
   margin: 1.1em 0 0.35em;
   font-size: 1.5625rem;
-  font-weight: 650;
+  font-weight: normal;
   line-height: 1.4;
 }
 
 .bs-doc-body h2 {
   margin: 1em 0 0.3em;
   font-size: 1.3125rem;
-  font-weight: 650;
+  font-weight: normal;
   line-height: 1.4;
 }
 
 .bs-doc-body h3 {
   margin: 0.9em 0 0.25em;
   font-size: 1.125rem;
-  font-weight: 650;
+  font-weight: normal;
   line-height: 1.45;
 }
 
 .bs-doc-body h4 {
   margin: 0.85em 0 0.2em;
   font-size: 1.0625rem;
-  font-weight: 650;
+  font-weight: normal;
   line-height: 1.5;
 }
 
 .bs-doc-body h5 {
   margin: 0.8em 0 0.2em;
   font-size: 1rem;
-  font-weight: 650;
+  font-weight: normal;
   line-height: 1.5;
 }
 
 .bs-doc-body h6 {
   margin: 0.8em 0 0.2em;
   font-size: 0.9375rem;
-  font-weight: 650;
+  font-weight: normal;
   line-height: 1.5;
   color: var(--text-color-secondary);
 }
@@ -188,6 +185,47 @@
 
 .bs-doc-body li > p {
   margin: 0;
+}
+
+/* 列表项里放标题（如「标题1 的有序列表」）：去掉标题块级外边距，序号尺寸跟随标题 */
+.bs-doc-body li > :is(h1, h2, h3, h4, h5, h6) {
+  margin: 0;
+}
+
+.bs-doc-body li:has(> h1:only-child) {
+  font-size: 1.5625rem;
+  font-weight: normal;
+  line-height: 1.4;
+}
+
+.bs-doc-body li:has(> h2:only-child) {
+  font-size: 1.3125rem;
+  font-weight: normal;
+  line-height: 1.4;
+}
+
+.bs-doc-body li:has(> h3:only-child) {
+  font-size: 1.125rem;
+  font-weight: normal;
+  line-height: 1.45;
+}
+
+.bs-doc-body li:has(> h4:only-child) {
+  font-size: 1.0625rem;
+  font-weight: normal;
+  line-height: 1.5;
+}
+
+.bs-doc-body li:has(> h5:only-child) {
+  font-size: 1rem;
+  font-weight: normal;
+  line-height: 1.5;
+}
+
+.bs-doc-body li:has(> h6:only-child) {
+  font-size: 0.9375rem;
+  font-weight: normal;
+  line-height: 1.5;
 }
 
 .bs-doc-body blockquote {
@@ -313,11 +351,10 @@
 .bs-doc-block-caret {
   position: absolute;
   right: 0;
-  top: 50%;
+  bottom: 0;
   width: 0;
   line-height: 1.75;
   white-space: pre;
-  transform: translateY(-50%);
   pointer-events: none;
 }
 

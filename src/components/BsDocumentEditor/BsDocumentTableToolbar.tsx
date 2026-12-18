@@ -3,6 +3,7 @@ import type {
   BsDocumentTableToolbarActions,
   BsDocumentTableToolbarState,
 } from '@zengchaowu/ui-shared/components/BsDocumentEditor/types'
+import { CW_GLASS_FROSTED_MENU_CHROME_CLASS } from '@zengchaowu/ui-shared/components/CwContextMenu/styles'
 import { CwDropdown } from '../CwDropdown/CwDropdown'
 import { CwIcon } from '../CwIcon/CwIcon'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
@@ -27,7 +28,7 @@ export function BsDocumentTableToolbar({ state, actions }: BsDocumentTableToolba
 
   return (
     <div
-      className={`absolute -top-14 left-1/2 z-[var(--z-index-float)] flex w-auto -translate-x-1/2 items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-color-container)] p-1 text-xs shadow-[0_8px_24px_rgba(0,0,0,0.12)] transition-opacity ${state.focused || menuOpen ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+      className={`${CW_GLASS_FROSTED_MENU_CHROME_CLASS} absolute -top-14 left-1/2 z-[var(--z-index-float)] flex w-auto -translate-x-1/2 items-center p-1 text-xs ![box-shadow:var(--shadow-2)] transition-opacity ${state.focused || menuOpen ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
       data-selectionbar-target="table"
       data-selection-bar="true"
       contentEditable={false}

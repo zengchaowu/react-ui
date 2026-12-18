@@ -2,11 +2,13 @@ import { useRef, useState } from 'react'
 import type { MouseEvent as ReactMouseEvent } from 'react'
 import type { DocEditorState } from '@zengchaowu/shared/functions/editor/doc/docEditorState'
 import type { DocEditorCommand } from '@zengchaowu/shared/functions/editor/doc/docEditorCommands'
-import type { DocBlockType, DocListKind } from '@zengchaowu/shared/functions/editor/doc/docTypes'
-import { docActiveMarkTypes, docMarkAttrs } from '@zengchaowu/shared/functions/editor/doc/docMarks'
-import { canRedoDocHistory, canUndoDocHistory } from '@zengchaowu/shared/functions/editor/doc/docHistory'
-import { getDocNode } from '@zengchaowu/shared/functions/editor/doc/docTree'
-import { compareDocPoints } from '@zengchaowu/shared/functions/editor/doc/docPoint'
+import type { DocListKind } from '@zengchaowu/shared/functions/editor/doc/docTypes'
+import {
+  createDocAlignCommand,
+  createDocBlockTypeCommand,
+  createDocColorCommand,
+  resolveDocToolbarSnapshot,
+} from '@zengchaowu/shared/functions/editor/doc/docToolbarState'
 import { DOC_HIGHLIGHT_COLORS, DOC_TEXT_COLORS } from '@zengchaowu/ui-shared/components/BsDocumentEditor/docColorPalettes'
 import {
   CW_GLASS_FROSTED_MENU_CHROME_CLASS,
@@ -77,35 +79,14 @@ export function BsDocumentToolbar({
   const [lastHighlightColor, setLastHighlightColor] = useState<string | null>(null)
 
   /**
-   * 焦点不在正文时，用一份最小文档状态推导所有控件。
+   * 按钮的激活状态全部来自快照。
    *
-   * 正文选区这时根本没变，直接跟着它走会让工具栏停留在上一行的块类型与格式；
-   * 换成空段落 + 折叠到文首的选区，按钮状态自然回到默认（段落、无格式、左对齐）。
-   * 撤销 / 重做可用性仍看真实 history。
+   * 焦点不在正文时由快照回落默认态（段落、无格式、左对齐）：正文选区这时没变，
+   * 直接跟着它走会让工具栏停留在上一行的块类型与格式。撤销 / 重做仍看真实 history。
    */
-  const view: DocEditorState = active === false
-    ? {
-        ...state,
-        doc: { type: 'doc', content: [{ type: 'paragraph' }] },
-        selection: { anchor: { path: [0], offset: 0 }, head: { path: [0], offset: 0 } },
-        storedMarks: [],
-      }
-    : state
+  const snapshot = resolveDocToolbarSnapshot(state, { active })
 
-  /**
-   * 块属性看「选区起点」所在的块。
-   *
-   * 跨块选区的 head 可能停在下一块开头（浏览器双击 / 三击空白时就是这样），
-   * 按 head 取块类型会把「选中整段正文」显示成下一行的标题。
-   */
-  const blockPath = compareDocPoints(view.selection.anchor, view.selection.head) <= 0
-    ? view.selection.anchor.path
-    : view.selection.head.path
-
-  const caretNode = getDocNode(view.doc, blockPath)
-  const blockType = caretNode?.type === 'heading'
-    ? `h${Number(caretNode.attrs?.level ?? 1)}`
-    : 'paragraph'
+  const blockType = snapshot.blockType
 
   const blockTypes: Array<{ value: string; icon: DocToolbarIconName; label: string }> = [
     { value: 'paragraph', icon: 'block-paragraph', label: t('commonDocEditor.paragraph') },
@@ -118,52 +99,24 @@ export function BsDocumentToolbar({
   ]
   const blockTypeLabel = blockTypes.find((item) => item.value === blockType)?.label ?? ''
 
-  /** 折叠光标时用「待输入格式」，有选区时用选区内文字的实际格式 */
-  const { anchor, head } = view.selection
-  const collapsed = anchor.path.join(',') === head.path.join(',') && anchor.offset === head.offset
-  const activeMarkTypes = collapsed
-    ? new Set((view.storedMarks ?? []).map((mark) => mark.type))
-    : new Set(docActiveMarkTypes(view.doc, view.selection))
-
-  const isMarkActive = (type: string) => activeMarkTypes.has(type)
+  const isMarkActive = (type: string) => snapshot.markTypes.includes(type)
 
   /** 当前块是否在指定列表里 */
   function isListActive(kind: DocListKind): boolean {
-    const itemPath = blockPath.slice(0, -1)
-    const listPath = blockPath.slice(0, -2)
-    const list = getDocNode(view.doc, listPath)
-    if (!list || list.type !== kind) return false
-    const item = getDocNode(view.doc, itemPath)
-    return item?.type === 'listItem' || item?.type === 'taskItem'
+    return snapshot.listKind === kind
   }
 
-  const isBlockquoteActive = () => getDocNode(view.doc, blockPath.slice(0, -1))?.type === 'blockquote'
-  const isCodeBlockActive = () => getDocNode(view.doc, blockPath)?.type === 'codeBlock'
+  const isBlockquoteActive = () => snapshot.blockquote
+  const isCodeBlockActive = () => snapshot.codeBlock
 
   function isAlignActive(align: 'left' | 'center' | 'right'): boolean {
-    const value = getDocNode(view.doc, blockPath)?.attrs?.textAlign
-    if (align === 'left') return value !== 'center' && value !== 'right'
-    return value === align
+    return snapshot.align === align
   }
 
-  const canUndo = canUndoDocHistory(state.history)
-  const canRedo = canRedoDocHistory(state.history)
-  /**
-   * 某个标记当前的属性：折叠光标看待输入格式，有选区看选区内文字的实际标记。
-   *
-   * 只查选区文字不够：折叠光标下点颜色只是记进 `storedMarks`，还没有落到任何文字上，
-   * 按文字查永远是 null，色板就永远显示不出选中态。
-   */
-  const currentMarkAttrs = (type: string): Record<string, unknown> | null => {
-    if (active === false) return null
-    if (collapsed) {
-      return (view.storedMarks ?? []).find((mark) => mark.type === type)?.attrs ?? null
-    }
-    return docMarkAttrs(view.doc, view.selection, type)
-  }
-
-  const currentFontColor = (currentMarkAttrs('textStyle')?.color as string) ?? null
-  const currentHighlight = (currentMarkAttrs('highlight')?.color as string) ?? null
+  const canUndo = snapshot.canUndo
+  const canRedo = snapshot.canRedo
+  const currentFontColor = snapshot.fontColor
+  const currentHighlight = snapshot.highlight
 
   function execute(command: DocEditorCommand) {
     if (readonly) return
@@ -172,32 +125,24 @@ export function BsDocumentToolbar({
 
   function setBlockType(value: string) {
     setBlockTypeOpen(false)
-    if (value === 'paragraph') {
-      execute({ type: 'setBlockType', blockType: { type: 'paragraph' } })
-      return
-    }
-    const level = Number(value.slice(1))
-    if (!Number.isInteger(level) || level < 1 || level > 6) return
-    const blockTypeCommand: DocBlockType = { type: 'heading', level: level as 1 | 2 | 3 | 4 | 5 | 6 }
-    execute({ type: 'setBlockType', blockType: blockTypeCommand })
+    const command = createDocBlockTypeCommand(value)
+    if (command) execute(command)
   }
 
   function applyFontColor(color: string | null) {
     setFontColorOpen(false)
     setLastFontColor(color)
-    if (color) execute({ type: 'setMark', mark: { type: 'textStyle', attrs: { color } } })
-    else execute({ type: 'unsetMark', markType: 'textStyle' })
+    execute(createDocColorCommand('textStyle', color))
   }
 
   function applyHighlight(color: string | null) {
     setHighlightOpen(false)
     setLastHighlightColor(color)
-    if (color) execute({ type: 'setMark', mark: { type: 'highlight', attrs: { color } } })
-    else execute({ type: 'unsetMark', markType: 'highlight' })
+    execute(createDocColorCommand('highlight', color))
   }
 
   function setAlign(align: 'left' | 'center' | 'right') {
-    execute({ type: 'setNodeAttrs', path: [...head.path], attrs: { textAlign: align } })
+    execute(createDocAlignCommand(snapshot.headPath, align))
   }
 
   /** 行内格式按钮：文案走 i18n，图标名与标记类型一一对应 */

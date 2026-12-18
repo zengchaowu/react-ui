@@ -1,15 +1,29 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  appendWorkDocTableCellBlocks,
   applyWorkDocTableColumnWidths,
+  clearWorkDocTableCell,
   deleteWorkDocTableColumns,
   deleteWorkDocTableRows,
   insertWorkDocTableColumnFitted,
   insertWorkDocTableRow,
+  setWorkDocTableCellBlocks,
+  setWorkDocTableCellText,
+  workDocTableCellBlocks,
+  workDocTableCellText,
   workDocTableColumnCount,
   resizeWorkDocTableColumn,
   resizeWorkDocTableRow,
   type WorkDocTableData,
 } from '@zengchaowu/shared/functions/work/workDocTable'
+import { copyHtmlAndPlainToClipboard } from '@zengchaowu/shared/functions/dom/copyHtmlAndPlainToClipboard'
+import {
+  readHtmlAndPlainFromClipboard,
+  readTextFromClipboard,
+} from '@zengchaowu/shared/functions/dom/copyTextToClipboard'
+import { readDocHtml } from '@zengchaowu/shared/functions/editor/doc/docHtmlReader'
+import { docToHtml } from '@zengchaowu/shared/functions/editor/doc/docHtmlWriter'
+import { pickImageFiles } from '@zengchaowu/shared/functions/dom/pickImageFiles'
 import {
   type WorkDocTableInteractivityState,
   createWorkDocTableInteractivity,
@@ -19,7 +33,7 @@ import { docBlockEndPoint, docBlockStartPoint } from '@zengchaowu/shared/functio
 import type { DocNode } from '@zengchaowu/shared/functions/editor/doc/docTypes'
 import type { BsDocumentTableToolbarActions } from '@zengchaowu/ui-shared/components/BsDocumentEditor/types'
 import { useBsDocumentEditorContext } from './context'
-import { docPathKey } from './useDocEditorDom'
+import { docPathKey } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomMapping'
 import { BsDocumentTable } from './BsDocumentTable'
 import { BsDocumentTableToolbar } from './BsDocumentTableToolbar'
 import { BsDocumentTableAxisControls } from './BsDocumentTableAxisControls'
@@ -48,7 +62,7 @@ export function BsDocumentTableBlock({
   atomStart = 0,
   selected = false,
 }: BsDocumentTableBlockProps) {
-  const { controller, state, readonly } = useBsDocumentEditorContext()
+  const { controller, state, readonly, uploadImage } = useBsDocumentEditorContext()
   const hostRef = useRef<HTMLSpanElement | null>(null)
   /**
    * 表格的悬停 / 聚焦状态：事件监听、点到外部收起、状态去重都在 shared，
@@ -58,6 +72,8 @@ export function BsDocumentTableBlock({
   const focused = interactivity.focused
 
   const data = readDocTableData(node)
+  const latestDataRef = useRef(data)
+  latestDataRef.current = data
   const header = readDocTableHeader(node)
   const rowCount = data?.rows.length ?? 0
   const colCount = data ? workDocTableColumnCount(data) : 0
@@ -161,6 +177,76 @@ export function BsDocumentTableBlock({
     writeData(resizeWorkDocTableRow(data, index, height))
   }
 
+  function cellRichHtml(table: WorkDocTableData, row: number, col: number): string {
+    return docToHtml({ type: 'doc', content: workDocTableCellBlocks(table, row, col) })
+  }
+
+  function copyCell(row: number, col: number) {
+    if (!data) return
+    const plain = workDocTableCellText(data, row, col)
+    void copyHtmlAndPlainToClipboard(cellRichHtml(data, row, col), plain)
+  }
+
+  function clearCell(row: number, col: number) {
+    if (!data) return
+    writeData(clearWorkDocTableCell(data, row, col))
+  }
+
+  function insertCellText(row: number, col: number) {
+    if (!data) return
+    writeData(appendWorkDocTableCellBlocks(data, row, col, [{ type: 'paragraph' }]))
+  }
+
+  function insertCellCode(row: number, col: number) {
+    if (!data) return
+    writeData(appendWorkDocTableCellBlocks(data, row, col, [{ type: 'codeBlock' }]))
+  }
+
+  async function insertCellImage(row: number, col: number) {
+    if (!latestDataRef.current || !uploadImage) return
+    const files = (await pickImageFiles()) as unknown as File[]
+    if (!files.length) return
+    const nodes: DocNode[] = []
+    for (const file of files) {
+      const result = await uploadImage(file)
+      nodes.push({ type: 'image', attrs: { src: result.publicUrl, alt: file.name } })
+    }
+    const current = latestDataRef.current
+    if (!nodes.length || !current) return
+    writeData(appendWorkDocTableCellBlocks(current, row, col, nodes))
+  }
+
+  function cutCell(row: number, col: number) {
+    if (!data) return
+    const plain = workDocTableCellText(data, row, col)
+    void copyHtmlAndPlainToClipboard(cellRichHtml(data, row, col), plain).then((ok) => {
+      const current = latestDataRef.current
+      if (ok && current) writeData(clearWorkDocTableCell(current, row, col))
+    })
+  }
+
+  async function pasteCell(row: number, col: number) {
+    if (!data) return
+    const payload = await readHtmlAndPlainFromClipboard()
+    const current = latestDataRef.current
+    if (!current) return
+    if (payload?.html) {
+      const blocks = readDocHtml(payload.html).content
+      if (blocks.length) {
+        writeData(setWorkDocTableCellBlocks(current, row, col, blocks))
+        return
+      }
+    }
+    if (payload?.text) {
+      writeData(setWorkDocTableCellText(current, row, col, payload.text))
+      return
+    }
+    const text = await readTextFromClipboard()
+    const latest = latestDataRef.current
+    if (text === null || !latest) return
+    writeData(setWorkDocTableCellText(latest, row, col, text))
+  }
+
   const toolbarState = { focused: focused || selected === true, headerRow: header.headerRow, headerColumn: header.headerColumn }
   const toolbarActions: BsDocumentTableToolbarActions = {
     fitWidth,
@@ -208,10 +294,18 @@ export function BsDocumentTableBlock({
           rowCount={rowCount}
           colCount={colCount}
           controlsVisible={toolbarState.focused}
+          canInsertImage={Boolean(uploadImage)}
           onInsertRow={insertRow}
           onDeleteRow={deleteRow}
           onInsertColumn={insertColumn}
           onDeleteColumn={deleteColumn}
+          onCopyCell={copyCell}
+          onCutCell={cutCell}
+          onPasteCell={pasteCell}
+          onClearCell={clearCell}
+          onInsertCellText={insertCellText}
+          onInsertCellCode={insertCellCode}
+          onInsertCellImage={insertCellImage}
           onResizeColumn={resizeColumn}
           onResizeRow={resizeRow}
         />

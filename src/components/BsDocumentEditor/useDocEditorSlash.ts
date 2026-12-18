@@ -1,28 +1,38 @@
 /**
- * 「/」斜杠菜单：查询解析、弹层定位与键盘选择。
+ * 「/」斜杠菜单（React 绑定）：查询解析、弹层定位与键盘选择。
  *
- * 条目与命中规则来自 shared（`createDocSlashItems` + `findDocSlashQuery` +
- * `resolveDocSlashKeydown`），这里只维护 React 侧的弹层状态与锚点位置。
+ * 条目与命中规则来自 shared（`createDocSlashItems` / `resolveDocSlashKeydown`）与
+ * ui-shared 的 `slash/docSlash`，这里只维护 React 侧的弹层状态与锚点位置。
  */
 import { useMemo, useRef, useState } from 'react'
 import type { MutableRefObject } from 'react'
 import type { DocEditorController } from '@zengchaowu/shared/functions/editor/doc/createDocEditorController'
 import type { DocEditorState } from '@zengchaowu/shared/functions/editor/doc/docEditorState'
-import { docInlineText, getDocNode, sliceDocInline } from '@zengchaowu/shared/functions/editor/doc/docTree'
-import { findDocSlashQuery } from '@zengchaowu/shared/functions/editor/findDocSlashQuery'
-import { filterDocMenuItems } from '@zengchaowu/shared/functions/editor/filterDocMenuItems'
 import { resolveDocSlashKeydown } from '@zengchaowu/shared/functions/editor/resolveDocSlashKeydown'
-import { createDocSlashItems } from '@zengchaowu/shared/functions/editor/doc/docMenuItems'
+import { filterDocMenuItems } from '@zengchaowu/shared/functions/editor/filterDocMenuItems'
+import {
+  createDocSlashItems,
+  type DocMenuItemAction,
+} from '@zengchaowu/shared/functions/editor/doc/docMenuItems'
 import type { VirtualElement } from '@zengchaowu/ui-shared/components/CwPopup/types/state'
 import type { DocEditorPlugin } from '@zengchaowu/ui-shared/components/BsDocumentEditor/plugins'
+import {
+  applyDocSlashItem,
+  resolveDocSlashMenu,
+  type DocSlashQueryRange,
+} from '@zengchaowu/ui-shared/components/BsDocumentEditor/slash/docSlash'
+import { docAnchorAtPoint } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomAnchor'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
-import { domFromDocPoint } from './useDocEditorDom'
 
 /** 斜杠菜单依赖 */
 export interface DocEditorSlashOptions {
   bodyRef: MutableRefObject<HTMLElement | null>
   controller: DocEditorController
   readonly: boolean
+  /** 宿主是否有图片上传能力：有则在斜杠菜单里显示图片条目 */
+  hasImage?: boolean
+  /** 条目需要宿主能力（如图片上传）时回调 */
+  onAction?: (action: DocMenuItemAction) => void
 }
 
 /** 斜杠菜单状态与动作 */
@@ -34,29 +44,18 @@ export function useDocEditorSlash(options: DocEditorSlashOptions) {
   const [activeIndex, setActiveIndex] = useState(0)
   const [reference, setReference] = useState<VirtualElement | undefined>(undefined)
   /** 查询覆盖的块内字符区间：执行条目时先把这段删掉 */
-  const queryRangeRef = useRef<{ path: number[]; from: number; to: number } | null>(null)
+  const queryRangeRef = useRef<DocSlashQueryRange | null>(null)
 
-  const allItems = useMemo(() => createDocSlashItems(t), [t])
+  const allItems = useMemo(
+    () => createDocSlashItems(t, { hasImage: options.hasImage }),
+    [options.hasImage, t],
+  )
   const items = useMemo(() => filterDocMenuItems(allItems, query), [allItems, query])
 
   /** 用光标位置给弹层做锚点 */
   function positionMenu(state: DocEditorState) {
-    const root = bodyRef.current
-    const point = state.selection.head
-    if (!root) return
-    const dom = domFromDocPoint(root, point)
-    if (!dom) return
-    const range = document.createRange()
-    try {
-      range.setStart(dom.node, dom.offset)
-      range.setEnd(dom.node, dom.offset)
-    } catch {
-      return
-    }
-    const rect = range.getBoundingClientRect()
-    setReference({
-      getBoundingClientRect: () => new DOMRect(rect.left, rect.bottom, rect.width, 0),
-    })
+    const anchor = docAnchorAtPoint(bodyRef.current, state.selection.head)
+    if (anchor) setReference(anchor)
   }
 
   /** 每次状态变化后重新判定是否需要展开菜单 */
@@ -65,34 +64,13 @@ export function useDocEditorSlash(options: DocEditorSlashOptions) {
       setOpen(false)
       return
     }
-    const { doc, selection } = state
-    const { anchor, head } = selection
-    if (anchor.path.join(',') !== head.path.join(',') || anchor.offset !== head.offset) {
+    const match = resolveDocSlashMenu(state.doc, state.selection, allItems)
+    if (!match) {
       setOpen(false)
       return
     }
-    const node = getDocNode(doc, head.path)
-    if (!node) {
-      setOpen(false)
-      return
-    }
-    const before = docInlineText(sliceDocInline(node.content, 0, head.offset))
-    const hit = findDocSlashQuery(before)
-    if (!hit) {
-      setOpen(false)
-      return
-    }
-    const matched = filterDocMenuItems(allItems, hit.query)
-    if (!matched.length) {
-      setOpen(false)
-      return
-    }
-    setQuery(hit.query)
-    queryRangeRef.current = {
-      path: [...head.path],
-      from: head.offset - (before.length - hit.start),
-      to: head.offset,
-    }
+    setQuery(match.query)
+    queryRangeRef.current = match.range
     positionMenu(state)
     setOpen(true)
     setActiveIndex(0)
@@ -105,16 +83,7 @@ export function useDocEditorSlash(options: DocEditorSlashOptions) {
     setOpen(false)
     const range = queryRangeRef.current
     queryRangeRef.current = null
-    if (range) {
-      controller.execute({
-        type: 'deleteRange',
-        selection: {
-          anchor: { path: range.path, offset: range.from },
-          head: { path: range.path, offset: range.to },
-        },
-      })
-    }
-    if (item.command) controller.execute(item.command)
+    applyDocSlashItem({ controller, item, range, onAction: options.onAction })
   }
 
   /** 上下键 / 回车 / Esc；返回是否消费了该按键 */

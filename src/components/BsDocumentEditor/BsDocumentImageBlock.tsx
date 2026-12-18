@@ -1,20 +1,27 @@
 import { useRef, useState } from 'react'
 import type { ChangeEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react'
-import {
-  clampWorkDocImageWidth,
-  resolveWorkDocImageResizeOffset,
-} from '@zengchaowu/shared/functions/work/clampWorkDocImageWidth'
-import { resolveWorkDocImageBox } from '@zengchaowu/shared/functions/work/resolveWorkDocImageBox'
-import { docBlockEndPoint, docBlockStartPoint } from '@zengchaowu/shared/functions/editor/doc/docPoint'
-import { getDocNode } from '@zengchaowu/shared/functions/editor/doc/docTree'
-import type { DocNode } from '@zengchaowu/shared/functions/editor/doc/docTypes'
 import { downloadInBrowserResolved } from '@zengchaowu/shared/functions/download/downloadInBrowserResolved'
 import { createBrowserDownloadDepsFromGlobalThis } from '@zengchaowu/shared/functions/download/createBrowserDownloadDepsFromGlobalThis'
+import { CW_GLASS_FROSTED_MENU_CHROME_CLASS } from '@zengchaowu/ui-shared/components/CwContextMenu/styles'
+import {
+  createDocImageAlignCommands,
+  createDocImageReplaceAttrs,
+  createDocImageResizeAttrs,
+  readDocImageNodeView,
+  resolveDocImageContainerWidth,
+  resolveDocImageDisplayBox,
+  resolveDocImageNaturalSize,
+  resolveDocImageResizeStep,
+  resolveDocImageSelection,
+  resolveDocImageWrapperStyle,
+} from '@zengchaowu/ui-shared/components/BsDocumentEditor/image/docImageBlock'
+import type { DocNode } from '@zengchaowu/shared/functions/editor/doc/docTypes'
 import { CwDropdown } from '../CwDropdown/CwDropdown'
 import { CwIcon } from '../CwIcon/CwIcon'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
 import { useBsDocumentEditorContext } from './context'
-import { docPathKey } from './useDocEditorDom'
+import { docPathKey } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomMapping'
+import type { DocImageAlign } from '@zengchaowu/ui-shared/components/BsDocumentEditor/image/docImageBlock'
 
 export interface BsDocumentImageBlockProps {
   node: DocNode
@@ -37,8 +44,8 @@ const handleClass =
  * 文档图片：既可以是顶层图片块，也可以是段落文字之间的行内图片。
  *
  * 选中后显示浮动工具条（下载 / 替换 / 对齐 / 删除）与四角缩放手柄；
- * 尺寸换算与裁剪规则在 shared 的 `resolveWorkDocImageBox` / `clampWorkDocImageWidth`，
- * 这里只负责测量、拖动与把结果写回节点属性。
+ * 节点状态换算、尺寸与缩放位移、对齐写回、点选选区全部来自
+ * `@zengchaowu/ui-shared` 的 `image/docImageBlock`，这里只做测量与事件绑定。
  */
 export function BsDocumentImageBlock({
   node,
@@ -52,6 +59,7 @@ export function BsDocumentImageBlock({
 
   const imgRef = useRef<HTMLImageElement | null>(null)
   const fileRef = useRef<HTMLInputElement | null>(null)
+  /** 拖拽中的临时宽度与位移；松手时才写回节点属性 */
   const [dragWidth, setDragWidth] = useState<number | null>(null)
   const [dragOffset, setDragOffset] = useState(0)
   const [natural, setNatural] = useState({ width: 0, height: 0 })
@@ -65,79 +73,30 @@ export function BsDocumentImageBlock({
     direction: 1 as 1 | -1,
   })
 
-  const src = (node.attrs?.src as string | null) ?? ''
-  const alt = (node.attrs?.alt as string | null) ?? ''
-  const rawWidth = node.attrs?.width
-  const nodeWidth = typeof rawWidth === 'number' && rawWidth > 0 ? rawWidth : null
-  let rawAlign: unknown
-  if (inline) {
-    // 行内图片的对齐由所在文本块的 textAlign 决定（与顶部工具栏一致）
-    const blockPath = path.slice(0, -1)
-    const block = blockPath.length ? getDocNode(state.doc, blockPath) : null
-    rawAlign = block?.attrs?.textAlign
-  } else {
-    // 顶层图片块：优先 textAlign（顶部工具栏写入），兼容图片自身的 align 属性
-    rawAlign = node.attrs?.textAlign ?? node.attrs?.align
-  }
-  const align: 'left' | 'center' | 'right' =
-    rawAlign === 'center' || rawAlign === 'right' ? rawAlign : 'left'
-  const displayWidth = dragWidth ?? nodeWidth
-  const rawOffsetX = node.attrs?.offsetX
-  const nodeOffsetX =
-    typeof rawOffsetX === 'number' && Number.isFinite(rawOffsetX) ? rawOffsetX : 0
-  const displayOffset = dragWidth != null ? dragOffset : nodeOffsetX
+  const view = readDocImageNodeView({ node, path, doc: state.doc, inline })
 
   /** 展示宽高：按原图比例换算，并受正文栏宽度约束 */
-  const box = resolveWorkDocImageBox({
-    width: displayWidth,
+  const box = resolveDocImageDisplayBox({
+    width: dragWidth ?? view.width,
     naturalWidth: natural.width,
     naturalHeight: natural.height,
     containerWidth,
-    minHeight: 24,
   })
 
-  /** 可用宽度应取排版容器宽度：行内图片在 atom 包裹层里，不能量它自己的宽度 */
-  function resolveContainerWidth(): number {
-    const host = imgRef.current?.closest<HTMLElement>('[data-doc-image]')
-    if (!host) return containerWidth
-    const inlineBlock = host
-      .closest<HTMLElement>('[data-doc-atom]')
-      ?.closest<HTMLElement>('[data-doc-path]')
-    const parent = inlineBlock ?? host.parentElement
-    return parent instanceof HTMLElement && parent.clientWidth
-      ? parent.clientWidth
-      : containerWidth
-  }
+  const wrapperStyle = resolveDocImageWrapperStyle({
+    width: box.width,
+    offsetX: dragWidth != null ? dragOffset : view.offsetX,
+    inline,
+    align: view.align,
+  })
 
   function measure() {
     const img = imgRef.current
     if (!img) return
-    if (!natural.width && img.naturalWidth) {
-      setNatural({ width: img.naturalWidth, height: img.naturalHeight })
-    }
-    const nextWidth = resolveContainerWidth()
+    const nextNatural = resolveDocImageNaturalSize(img, natural)
+    if (nextNatural !== natural) setNatural(nextNatural)
+    const nextWidth = resolveDocImageContainerWidth(img.closest('[data-doc-image]'), containerWidth)
     if (nextWidth && nextWidth !== containerWidth) setContainerWidth(nextWidth)
-  }
-
-  const wrapperStyle: Record<string, string> = {}
-  if (box.width) wrapperStyle.width = `${box.width}px`
-  if (displayOffset) wrapperStyle.transform = `translateX(${Math.round(displayOffset)}px)`
-  if (inline) {
-    wrapperStyle.verticalAlign = 'bottom'
-    wrapperStyle.display = 'inline-block'
-    wrapperStyle.maxWidth = 'calc(100% - 4px)'
-  } else {
-    wrapperStyle.display = 'block'
-    if (align === 'center') {
-      wrapperStyle.marginLeft = 'auto'
-      wrapperStyle.marginRight = 'auto'
-    } else if (align === 'right') {
-      wrapperStyle.marginLeft = 'auto'
-      wrapperStyle.marginRight = '0'
-    } else {
-      wrapperStyle.marginLeft = '0'
-      wrapperStyle.marginRight = 'auto'
-    }
   }
 
   /** 写回节点属性：走控制器，标脏与协同同步由宿主负责 */
@@ -147,24 +106,9 @@ export function BsDocumentImageBlock({
 
   /** 把选区设成「整块 / 整个行内 atom」 */
   function selectRange() {
-    if (inline) {
-      const blockPath = path.slice(0, -1)
-      const offset = atomStart
-      controller.execute({
-        type: 'setSelection',
-        selection: {
-          anchor: blockPath.length ? { path: blockPath, offset } : { path, offset: 0 },
-          head: blockPath.length ? { path: blockPath, offset: offset + 1 } : { path, offset: 1 },
-        },
-      })
-      return
-    }
     controller.execute({
       type: 'setSelection',
-      selection: {
-        anchor: docBlockStartPoint(path),
-        head: docBlockEndPoint(state.doc, path),
-      },
+      selection: resolveDocImageSelection({ doc: state.doc, path, inline, atomStart }),
     })
   }
 
@@ -175,25 +119,10 @@ export function BsDocumentImageBlock({
     selectRange()
   }
 
-  function setAlign(next: 'left' | 'center' | 'right') {
-    if (inline) {
-      // 行内图片改所在文本块的对齐方式，和顶部工具栏走同一份属性
-      const blockPath = path.slice(0, -1)
-      if (!blockPath.length) return
-      controller.execute({
-        type: 'setNodeAttrs',
-        path: blockPath,
-        attrs: { textAlign: next === 'left' ? null : next },
-      })
-      updateAttrs({ offsetX: null })
-      return
+  function setAlign(next: DocImageAlign) {
+    for (const command of createDocImageAlignCommands(next, { path, inline })) {
+      controller.execute(command)
     }
-    // 切换对齐回到按对齐方式排版，清掉拖拽留下的水平偏移
-    updateAttrs({
-      align: next === 'left' ? null : next,
-      textAlign: next === 'left' ? null : next,
-      offsetX: null,
-    })
   }
 
   function removeImage() {
@@ -202,9 +131,9 @@ export function BsDocumentImageBlock({
   }
 
   async function downloadImage() {
-    if (!src) return
+    if (!view.src) return
     await downloadInBrowserResolved(
-      { url: src, filename: alt || 'image' },
+      { url: view.src, filename: view.alt || 'image' },
       createBrowserDownloadDepsFromGlobalThis(),
     )
   }
@@ -216,38 +145,34 @@ export function BsDocumentImageBlock({
     if (!file || !uploadImage) return
     try {
       const result = await uploadImage(file)
-      updateAttrs({ src: result.publicUrl, alt: file.name })
+      updateAttrs(createDocImageReplaceAttrs(result, file))
     } catch (error) {
       console.warn('[bs-document-image] replace failed', error)
     }
   }
 
   /** 拖拽过程中把当前宽度与水平位移写进本地 state，松手时才写回节点属性 */
-  function onResizeMove(event: ReactPointerEvent<HTMLSpanElement>) {
+  function resolveStep(event: ReactPointerEvent<HTMLSpanElement>) {
     const session = resizeRef.current
-    if (event.pointerId !== session.pointerId) return
-    const rawDelta = event.clientX - session.startX
-    // 居中图片：宽度按指针位移的 2 倍变化，左右两边各伸缩一半，拖动边贴住指针且始终保持居中
-    const deltaX = align === 'center' ? rawDelta * 2 : rawDelta
-    const nextWidth = clampWorkDocImageWidth(
-      session.startWidth,
-      deltaX,
-      session.direction,
-      resolveContainerWidth(),
-    )
-    setDragWidth(nextWidth)
-    // 被拖的角始终贴住指针：按对齐方式算平移，拖左边时锚定右边缘
-    setDragOffset(
-      align === 'center'
-        ? 0
-        : resolveWorkDocImageResizeOffset(
-            align,
-            session.direction,
-            session.startWidth,
-            nextWidth,
-            session.startOffset,
-          ),
-    )
+    return resolveDocImageResizeStep({
+      align: view.align,
+      direction: session.direction,
+      startWidth: session.startWidth,
+      startOffset: session.startOffset,
+      startX: session.startX,
+      clientX: event.clientX,
+      containerWidth: resolveDocImageContainerWidth(
+        imgRef.current?.closest('[data-doc-image]') ?? null,
+        containerWidth,
+      ),
+    })
+  }
+
+  function onResizeMove(event: ReactPointerEvent<HTMLSpanElement>) {
+    if (event.pointerId !== resizeRef.current.pointerId) return
+    const step = resolveStep(event)
+    setDragWidth(step.width)
+    setDragOffset(step.offsetX)
   }
 
   function stopResize(event: ReactPointerEvent<HTMLSpanElement>) {
@@ -255,16 +180,7 @@ export function BsDocumentImageBlock({
     if (event.pointerId !== session.pointerId) return
     const handle = event.currentTarget
     if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId)
-    const rawDelta = event.clientX - session.startX
-    const deltaX = align === 'center' ? rawDelta * 2 : rawDelta
-    const nextWidth = clampWorkDocImageWidth(
-      session.startWidth,
-      deltaX,
-      session.direction,
-      resolveContainerWidth(),
-    )
-    // 只持久化宽度：松手后回到原对齐方式（左 / 居中 / 右），不保留拖拽时的临时水平偏移
-    updateAttrs({ width: nextWidth, offsetX: null })
+    updateAttrs(createDocImageResizeAttrs(resolveStep(event).width))
     session.pointerId = null
     setDragWidth(null)
     setDragOffset(0)
@@ -280,18 +196,18 @@ export function BsDocumentImageBlock({
       pointerId: event.pointerId,
       startX: event.clientX,
       startWidth: img.getBoundingClientRect().width,
-      startOffset: nodeOffsetX,
+      startOffset: view.offsetX,
       direction: corner.includes('w') ? -1 : 1,
     }
     setDragWidth(Math.round(resizeRef.current.startWidth))
-    setDragOffset(nodeOffsetX)
+    setDragOffset(view.offsetX)
     event.currentTarget.setPointerCapture(event.pointerId)
   }
 
   const alignItems = [
-    { value: 'left', label: t('commonDocEditor.imageAlignLeft'), selected: align === 'left' },
-    { value: 'center', label: t('commonDocEditor.imageAlignCenter'), selected: align === 'center' },
-    { value: 'right', label: t('commonDocEditor.imageAlignRight'), selected: align === 'right' },
+    { value: 'left', label: t('commonDocEditor.imageAlignLeft'), selected: view.align === 'left' },
+    { value: 'center', label: t('commonDocEditor.imageAlignCenter'), selected: view.align === 'center' },
+    { value: 'right', label: t('commonDocEditor.imageAlignRight'), selected: view.align === 'right' },
   ]
 
   return (
@@ -308,8 +224,8 @@ export function BsDocumentImageBlock({
     >
       <img
         ref={imgRef}
-        src={src}
-        alt={alt}
+        src={view.src}
+        alt={view.alt}
         className="block h-auto max-w-full select-none"
         draggable={false}
         style={{ width: '100%' }}
@@ -321,7 +237,7 @@ export function BsDocumentImageBlock({
 
       {selected && !readonly ? (
         <span
-          className="absolute left-1/2 top-[-44px] flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-lg border border-[var(--border-color)] bg-[var(--bg-color-container)] px-1.5 py-1 ![box-shadow:var(--shadow-2)]"
+          className={`${CW_GLASS_FROSTED_MENU_CHROME_CLASS} absolute left-1/2 top-[-44px] flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap px-1.5 py-1 ![box-shadow:var(--shadow-2)]`}
           onMouseDown={(event) => event.preventDefault()}
         >
           <button
@@ -359,7 +275,7 @@ export function BsDocumentImageBlock({
                   toggle()
                 }}
               >
-                <CwIcon name={`common--doc--align-${align}-line`} prefix="icon" size={1} />
+                <CwIcon name={`common--doc--align-${view.align}-line`} prefix="icon" size={1} />
                 <CwIcon
                   name="common--dir--arrow-down-line"
                   prefix="icon"

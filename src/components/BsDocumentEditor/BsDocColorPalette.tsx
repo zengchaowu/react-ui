@@ -1,3 +1,4 @@
+import { CW_GLASS_FROSTED_MENU_CHROME_CLASS } from '@zengchaowu/ui-shared/components/CwContextMenu/styles'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
 import { CwIcon } from '../CwIcon/CwIcon'
 
@@ -24,7 +25,7 @@ export function BsDocColorPalette({
   const t = useCommonDocEditorText()
 
   return (
-    <div className="w-[17rem] rounded-xl border border-[var(--border-color)] bg-[var(--bg-color-container)] p-3 shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
+    <div className={`${CW_GLASS_FROSTED_MENU_CHROME_CLASS} w-[17rem] p-3 ![box-shadow:var(--shadow-2)]`}>
       <div className="mb-3 flex items-center justify-between">
         <button
           type="button"

@@ -18,7 +18,7 @@ export { BsDocumentMemberPopup } from './BsDocumentMemberPopup'
 export { DocToolbarIcon } from './DocToolbarIcon'
 export type { DocToolbarIconProps } from './DocToolbarIcon'
 /** 插件运行时与节点视图注册表：宿主可扩展现有能力 */
-export { useDocEditorPlugins } from './useDocEditorPlugins'
+export { createDocEditorPlugins } from '@zengchaowu/ui-shared/components/BsDocumentEditor/pluginRuntime'
 export { registerDocAtomView, registerDocNodeView } from './nodeViews'
 export type { DocNodeViewEntry } from './nodeViews'
 export type { DocEditorPlugin, DocEditorPluginContext, DocNodeViewProps } from '@zengchaowu/ui-shared/components/BsDocumentEditor/plugins'

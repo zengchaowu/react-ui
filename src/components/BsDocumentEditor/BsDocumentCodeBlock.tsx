@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+﻿import { useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { copyTextToClipboard } from '@zengchaowu/shared/functions/dom/copyTextToClipboard'
 import { clampDocumentCodeBlockHeight } from '@zengchaowu/shared/functions/editor/clampDocumentCodeBlockHeight'
@@ -19,8 +19,8 @@ import { useSharedUiText } from '../../i18n/domains/sharedUi'
 import { showMessage } from '../../utils/appMessage'
 import '../CwMarkdown/blocks/cw-markdown-code-highlight.css'
 import { useBsDocumentEditorContext } from './context'
-import { buildDocCodeSegments } from './inlineItems'
-import { docPathKey } from './useDocEditorDom'
+import { buildDocCodeSegments } from '@zengchaowu/ui-shared/components/BsDocumentEditor/inlineItems'
+import { docPathKey } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomMapping'
 
 export interface BsDocumentCodeBlockProps {
   node: DocNode
@@ -57,7 +57,10 @@ export function BsDocumentCodeBlock({ node, path }: BsDocumentCodeBlockProps) {
   const from = compareDocPoints(anchor, head) <= 0 ? anchor : head
   const to = from === anchor ? head : anchor
   /** 边框高亮：整块被选中或光标位于代码块内部 */
+  // 右侧光标槽在代码块外面，不算代码块处于编辑状态
   const highlighted =
+    anchor.affinity !== 'block-right' &&
+    head.affinity !== 'block-right' &&
     compareDocPoints(to, docBlockStartPoint(path)) >= 0 &&
     compareDocPoints(from, docBlockEndPoint(state.doc, path)) <= 0
 
@@ -152,6 +155,7 @@ export function BsDocumentCodeBlock({ node, path }: BsDocumentCodeBlockProps) {
     <div
       ref={hostRef}
       className="bs-doc-code-block group relative my-[0.65em]"
+      data-doc-code-block=""
       data-doc-code={language || null}
     >
       <CwMarkdownCodeBlockFrame
@@ -200,7 +204,7 @@ export function BsDocumentCodeBlock({ node, path }: BsDocumentCodeBlockProps) {
                 {segment.text}
               </span>
             ))}
-            {segments.length === 0 ? <br /> : null}
+            {segments.length === 0 || code.endsWith('\n') ? <br /> : null}
           </code>
         </pre>
       </CwMarkdownCodeBlockFrame>

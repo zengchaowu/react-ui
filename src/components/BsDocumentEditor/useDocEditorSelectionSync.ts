@@ -1,0 +1,150 @@
+/**
+ * 选区投影与指针手势（React 绑定）。
+ *
+ * 模型是选区的唯一来源：状态一变就把选区投影回 DOM；拖选期间例外，
+ * 由指针手势接管，松手后一次性采纳 DOM 选区。
+ * 手势状态机与滚动计算都在 ui-shared，这里只做 React 生命周期与 ref 绑定。
+ */
+import { useEffect, useRef, useState } from 'react'
+import type { FocusEvent as ReactFocusEvent, PointerEvent as ReactPointerEvent } from 'react'
+import type { DocEditorCommand } from '@zengchaowu/shared/functions/editor/doc/docEditorCommands'
+import type { DocEditorState } from '@zengchaowu/shared/functions/editor/doc/docEditorState'
+import { docPointAtStart } from '@zengchaowu/shared/functions/editor/doc/docPoint'
+import { docCaretMetrics } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomCaret'
+import {
+  isDocFormControlTarget,
+  isNestedDocCellEditorTarget,
+} from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomFocus'
+import { keepDocCaretVisible } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomScroll'
+import { createDocPointerGesture } from '@zengchaowu/ui-shared/components/BsDocumentEditor/input/createDocPointerGesture'
+import type { useDocEditorInput } from './useDocEditorInput'
+
+/** 选区同步依赖 */
+export interface DocEditorSelectionSyncOptions {
+  bodyRef: { current: HTMLElement | null }
+  /** 正文外层滚动容器：光标越界时由它负责滚动 */
+  scrollRef: { current: HTMLElement | null }
+  state: DocEditorState
+  readonly: boolean
+  input: ReturnType<typeof useDocEditorInput>
+  execute: (command: DocEditorCommand) => void
+}
+
+/** 选区投影：焦点状态、指针手势、光标滚动 */
+export function useDocEditorSelectionSync(options: DocEditorSelectionSyncOptions) {
+  const { bodyRef, scrollRef, input } = options
+  const [bodyFocused, setBodyFocused] = useState(false)
+
+  // 全局监听只注册一次，回调里通过 ref 取最新一次渲染的依赖
+  const latest = useRef({ state: options.state, readonly: options.readonly, input, execute: options.execute })
+  latest.current = { state: options.state, readonly: options.readonly, input, execute: options.execute }
+
+  const [gesture] = useState(() =>
+    createDocPointerGesture({
+      target: {
+        beginPointerGesture: () => latest.current.input.beginPointerGesture(),
+        commitSelectionFromDom: () => latest.current.input.commitSelectionFromDom(),
+        syncPointerGestureSelection: () => latest.current.input.syncPointerGestureSelection(),
+        syncSelectionToDom: () => latest.current.input.syncSelectionToDom(),
+      },
+      afterRender: (run) => requestAnimationFrame(run),
+    }),
+  )
+
+  function isNestedTarget(target: EventTarget | null): boolean {
+    return isNestedDocCellEditorTarget(target, bodyRef.current)
+  }
+
+  /** 光标跑出可视区域时把编辑区滚回来 */
+  function scrollCaretIntoView(): void {
+    const root = bodyRef.current
+    if (!root || latest.current.readonly) return
+    const active = document.activeElement
+    if (!active || !root.contains(active)) return
+    keepDocCaretVisible(scrollRef.current, docCaretMetrics(root, latest.current.state.selection))
+  }
+
+  /** 状态变化后的投影：写回 DOM 选区、滚动光标，并在落帧后补量一次 */
+  function projectSelection(): void {
+    latest.current.input.syncSelectionToDom()
+    scrollCaretIntoView()
+    // 新块插入 / 字体回流会让行盒高度在下一帧才稳定，落帧后再量一次
+    requestAnimationFrame(() => scrollCaretIntoView())
+  }
+
+  function syncSelectionToDom(): void {
+    latest.current.input.syncSelectionToDom()
+  }
+
+  function onBodyFocus(event: ReactFocusEvent<HTMLElement>) {
+    // 表格单元格里嵌了独立的小编辑器：外层既不画光标也不接管焦点
+    if (isNestedTarget(event.target)) {
+      setBodyFocused(false)
+      latest.current.input.clearEdgeCaretOnBlur()
+      return
+    }
+    setBodyFocused(true)
+    // 表格单元格的输入框也在正文容器里：它自己画原生光标，不能覆盖自定义叠加光标
+    if (isDocFormControlTarget(event.target)) {
+      latest.current.input.clearEdgeCaretOnBlur()
+      return
+    }
+    requestAnimationFrame(() => latest.current.input.syncSelectionToDom())
+  }
+
+  function onBodyBlur(event: ReactFocusEvent<HTMLElement>) {
+    const next = event.relatedTarget
+    if (isNestedTarget(next) || isDocFormControlTarget(next)) {
+      latest.current.input.clearEdgeCaretOnBlur()
+      setBodyFocused(false)
+      return
+    }
+    if (next instanceof Node && bodyRef.current?.contains(next)) return
+    latest.current.input.clearEdgeCaretOnBlur()
+    setBodyFocused(false)
+  }
+
+  /** 正文 pointerdown：先记手势，再让输入内核处理空白区落点 */
+  function onPointerDown(event: ReactPointerEvent<HTMLElement>) {
+    gesture.begin(event.nativeEvent)
+    latest.current.input.onBodyPointerDown(event.nativeEvent)
+  }
+
+  /** 从标题进入正文：光标落到正文第一块开头，并把焦点交给正文容器 */
+  function focusBodyStart() {
+    const point = docPointAtStart(latest.current.state.doc)
+    latest.current.execute({ type: 'setSelection', selection: { anchor: point, head: point } })
+    // 先聚焦再投影：选区投影要求焦点已经在正文里
+    requestAnimationFrame(() => {
+      bodyRef.current?.focus()
+      latest.current.input.syncSelectionToDom()
+    })
+  }
+
+  useEffect(() => {
+    const onWindowPointerUp = () => gesture.end()
+    const onWindowPointerMove = (event: PointerEvent) => gesture.syncDuringMove(event)
+    const onWindowResize = () => latest.current.input.syncSelectionToDom()
+    window.addEventListener('pointerup', onWindowPointerUp, true)
+    window.addEventListener('pointermove', onWindowPointerMove, true)
+    window.addEventListener('resize', onWindowResize)
+    return () => {
+      window.removeEventListener('pointerup', onWindowPointerUp, true)
+      window.removeEventListener('pointermove', onWindowPointerMove, true)
+      window.removeEventListener('resize', onWindowResize)
+      gesture.destroy()
+    }
+  }, [gesture])
+
+  return {
+    bodyFocused,
+    isSelecting: gesture.isSelecting,
+    isNestedTarget,
+    projectSelection,
+    syncSelectionToDom,
+    onBodyFocus,
+    onBodyBlur,
+    onPointerDown,
+    focusBodyStart,
+  }
+}
