@@ -274,6 +274,7 @@ export function BsDocumentTableBlock({
         inline ? 'inline-block w-full align-bottom' : 'block',
         selected && !readonly ? 'bs-doc-table-selected' : '',
       ].join(' ')}
+      data-doc-table
       data-doc-path={inline ? undefined : docPathKey(path)}
       contentEditable={inline ? false : undefined}
       data-doc-atom={inline ? 'workDocTable' : undefined}

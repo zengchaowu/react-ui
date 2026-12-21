@@ -13,6 +13,7 @@ import { docPointAtStart } from '@zengchaowu/shared/functions/editor/doc/docPoin
 import { docCaretMetrics, type DocCaretRect } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomCaret'
 import {
   isDocFormControlTarget,
+  isDocTableTarget,
   isNestedDocCellEditorTarget,
 } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomFocus'
 import { keepDocCaretVisible } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomScroll'
@@ -34,6 +35,16 @@ export interface DocEditorSelectionSyncOptions {
 export function useDocEditorSelectionSync(options: DocEditorSelectionSyncOptions) {
   const { bodyRef, scrollRef, input } = options
   const [bodyFocused, setBodyFocused] = useState(false)
+  /**
+   * 最近一次 pointerdown 是否落在表格界面里。
+   *
+   * 表格是正文容器内的不可编辑区域：点它时浏览器仍会把焦点落回外层正文容器，
+   * 若照常把 `bodyFocused` 置真，工具栏会先按上一次正文选区（例如文首标题）显示一下，
+   * 等 pointerup 进入单元格编辑后才切到单元格状态。
+   */
+  const pointerDownInsideTableRef = useRef(false)
+  /** 抬起后复位表格按下标记的定时器 */
+  const pointerResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // 全局监听只注册一次，回调里通过 ref 取最新一次渲染的依赖
   const latest = useRef({ state: options.state, readonly: options.readonly, input, execute: options.execute })
@@ -61,6 +72,15 @@ export function useDocEditorSelectionSync(options: DocEditorSelectionSyncOptions
     if (!root || latest.current.readonly) return false
     const active = document.activeElement
     if (!active || !root.contains(active)) return false
+    // 焦点在内嵌单元格编辑器 / 表格界面里时，滚动的是它自己的容器，
+    // 外层正文不能拿自己那份过期选区（经常还停在文首）把整篇文档滚回顶部
+    if (
+      isNestedDocCellEditorTarget(active, root)
+      || isDocFormControlTarget(active)
+      || isDocTableTarget(active, root)
+    ) {
+      return false
+    }
     const caret = metrics === undefined
       ? docCaretMetrics(root, latest.current.state.selection)
       : metrics
@@ -85,6 +105,15 @@ export function useDocEditorSelectionSync(options: DocEditorSelectionSyncOptions
       latest.current.input.clearEdgeCaretOnBlur()
       return
     }
+    // 表格界面（单元格 / 行列操作条 / 表格工具栏）的焦点不属于正文文字选区
+    if (
+      pointerDownInsideTableRef.current ||
+      isDocTableTarget(event.target, bodyRef.current)
+    ) {
+      setBodyFocused(false)
+      latest.current.input.clearEdgeCaretOnBlur()
+      return
+    }
     setBodyFocused(true)
     // 表格单元格的输入框也在正文容器里：它自己画原生光标，不能覆盖自定义叠加光标
     if (isDocFormControlTarget(event.target)) {
@@ -101,6 +130,12 @@ export function useDocEditorSelectionSync(options: DocEditorSelectionSyncOptions
       setBodyFocused(false)
       return
     }
+    // 焦点移到表格工具栏 / 行列操作条这类表格界面元素：同样不算在正文里
+    if (isDocTableTarget(next, bodyRef.current)) {
+      latest.current.input.clearEdgeCaretOnBlur()
+      setBodyFocused(false)
+      return
+    }
     if (next instanceof Node && bodyRef.current?.contains(next)) return
     latest.current.input.clearEdgeCaretOnBlur()
     setBodyFocused(false)
@@ -108,6 +143,9 @@ export function useDocEditorSelectionSync(options: DocEditorSelectionSyncOptions
 
   /** 正文 pointerdown：先记手势，再让输入内核处理空白区落点 */
   function onPointerDown(event: ReactPointerEvent<HTMLElement>) {
+    // 表格界面上的点击（单元格自己会进入单元格编辑，操作条按钮由表格自己处理）
+    // 不启动正文手势，否则 pointerup 会把浏览器落在正文开头的 DOM 选区写回模型
+    if (isDocTableTarget(event.target, bodyRef.current)) return
     gesture.begin(event.nativeEvent)
     latest.current.input.onBodyPointerDown(event.nativeEvent)
   }
@@ -124,13 +162,36 @@ export function useDocEditorSelectionSync(options: DocEditorSelectionSyncOptions
   }
 
   useEffect(() => {
-    const onWindowPointerUp = () => gesture.end()
+    const clearPointerResetTimer = () => {
+      if (pointerResetTimerRef.current != null) {
+        clearTimeout(pointerResetTimerRef.current)
+        pointerResetTimerRef.current = null
+      }
+    }
+    // 捕获阶段记录按下目标：早于表格自己的 stopPropagation
+    const onWindowPointerDown = (event: PointerEvent) => {
+      clearPointerResetTimer()
+      pointerDownInsideTableRef.current = isDocTableTarget(event.target, bodyRef.current)
+    }
+    const onWindowPointerUp = () => {
+      gesture.end()
+      // 等这一轮事件（含 click 与可能的聚焦）走完再复位，
+      // 避免聚焦恰好发生在抬起之后、标记已经被清掉
+      clearPointerResetTimer()
+      pointerResetTimerRef.current = setTimeout(() => {
+        pointerResetTimerRef.current = null
+        pointerDownInsideTableRef.current = false
+      }, 0)
+    }
     const onWindowPointerMove = (event: PointerEvent) => gesture.syncDuringMove(event)
     const onWindowResize = () => latest.current.input.syncSelectionToDom()
+    window.addEventListener('pointerdown', onWindowPointerDown, true)
     window.addEventListener('pointerup', onWindowPointerUp, true)
     window.addEventListener('pointermove', onWindowPointerMove, true)
     window.addEventListener('resize', onWindowResize)
     return () => {
+      clearPointerResetTimer()
+      window.removeEventListener('pointerdown', onWindowPointerDown, true)
       window.removeEventListener('pointerup', onWindowPointerUp, true)
       window.removeEventListener('pointermove', onWindowPointerMove, true)
       window.removeEventListener('resize', onWindowResize)
