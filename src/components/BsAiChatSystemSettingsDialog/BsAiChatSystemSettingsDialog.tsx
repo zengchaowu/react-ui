@@ -79,12 +79,12 @@ export const BsAiChatSystemSettingsDialog = forwardRef<
     }>
   >(
     () => [
-      { value: 'light', label: t('aiChatUser.settings.themeLight'), icon: 'theme--light-mode-filled' },
-      { value: 'dark', label: t('aiChatUser.settings.themeDark'), icon: 'theme--dark-mode-filled' },
+      { value: 'light', label: t('aiChatUser.settings.themeLight'), icon: 'theme--light-mode' },
+      { value: 'dark', label: t('aiChatUser.settings.themeDark'), icon: 'theme--dark-mode' },
       {
         value: 'system',
         label: t('aiChatUser.settings.themeSystem'),
-        icon: 'theme--follow-system-line',
+        icon: 'theme--follow-system',
       },
     ],
     [t],

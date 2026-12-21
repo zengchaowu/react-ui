@@ -295,8 +295,8 @@ export function CwDesignLayersPanel({
           <CwIcon
             name={
               node.layerVisible === false
-                ? 'common--action--eye-off-line'
-                : 'common--action--eye-line'
+                ? 'common--action--invisible-line'
+                : 'common--action--visible-line'
             }
             prefix="icon"
             mode="symbol"

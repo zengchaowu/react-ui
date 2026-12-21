@@ -67,7 +67,7 @@ export default function BsChatImCallOverlay() {
   }, [phase, durationSec, statusText])
 
   const acceptIcon =
-    media === 'video' ? 'common--media--camera-filled' : 'common--user--phone-line-circle-line'
+    media === 'video' ? 'common--media--camera-filled' : 'common--user--phone-circle-line'
 
   const remoteVideoClass = mainView === 'remote' ? FULL_SCREEN_VIDEO_CLASS : PIP_VIDEO_CLASS
   const localVideoClass = mainView === 'local' ? FULL_SCREEN_VIDEO_CLASS : PIP_VIDEO_CLASS

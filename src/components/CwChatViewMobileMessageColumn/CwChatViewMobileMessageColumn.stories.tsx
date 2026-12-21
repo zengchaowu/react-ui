@@ -45,7 +45,7 @@ const meta: Meta<typeof CwChatViewMobileMessageColumn> = {
     currentConversation: conversation,
     displayMessages: [],
     loading: false,
-    iconChevronLeft: 'common--arrow--left-line',
+    iconChevronLeft: 'common--dir--arrow-left-line',
     chatHeaderClass: imChatClass.chatHeader,
     chatMessagesClass: imChatClass.chatMessages,
     chatMessagesContentClass: imChatClass.chatMessagesContent,

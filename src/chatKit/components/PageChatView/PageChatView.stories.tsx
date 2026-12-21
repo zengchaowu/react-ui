@@ -49,7 +49,7 @@ const baseState: ChatPageState = {
   mobileMessageStackLayer: 'list',
   myUserId: 'u-me',
   activeConversationHistoryContext: { messages: [], actions: chatReadonlyMessageActions },
-  iconChevronLeft: 'common--arrow--left-line',
+  iconChevronLeft: 'common--dir--arrow-left-line',
 }
 
 /** 全部动作置空：story 只验证布局与 props 契约 */
