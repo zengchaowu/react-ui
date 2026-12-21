@@ -27,6 +27,7 @@ import { BsDocumentSlashPanel } from './BsDocumentSlashPanel'
 import { BsDocumentInsertPanel } from './BsDocumentInsertPanel'
 import { BsDocumentLinkPopup } from './BsDocumentLinkPopup'
 import { BsDocumentLinkBubble } from './BsDocumentLinkBubble'
+import { BsDocumentOutline } from './BsDocumentOutline'
 import { useDocEditorInput } from './useDocEditorInput'
 import { useDocEditorSlash } from './useDocEditorSlash'
 import { useDocEditorLink } from './useDocEditorLink'
@@ -34,11 +35,13 @@ import { useDocEditorSelectionSync } from './useDocEditorSelectionSync'
 import { useDocEditorToolbarLayout } from './useDocEditorToolbarLayout'
 import { useDocEditorInsertPanel } from './useDocEditorInsertPanel'
 import { useDocEditorOverlay } from './useDocEditorOverlay'
+import { useDocEditorOutline } from './useDocEditorOutline'
 import { useDocEditorWindowShortcuts } from './useDocEditorWindowShortcuts'
 import { createDocEditorPlugins } from '@zengchaowu/ui-shared/components/BsDocumentEditor/pluginRuntime'
 import type { DocEditorPluginContext } from '@zengchaowu/ui-shared/components/BsDocumentEditor/plugins'
 import { docSelectionRect } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomCaret'
 import { docPathKey, findDocBlockElement } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomMapping'
+import { scrollDocBlockIntoView } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomScroll'
 import './bs-document-body.css'
 
 export interface BsDocumentEditorProps {
@@ -232,9 +235,14 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
       readonly: isReadonly,
       cursors: state.cursors,
       aiFlash: state.aiFlash,
+      // 单元格内嵌编辑器不显示协作者光标与 AI 改动闪动：省掉每次状态变化的 DOM 测量
+      enabled: !embedded,
     })
 
     const toolbar = useDocEditorToolbarLayout({ initial: state.toolbarLayout })
+
+    /** 大纲：默认折叠成右侧浮动图标按钮；标题清单与滚动高亮由这里统一维护 */
+    const outline = useDocEditorOutline({ bodyRef, scrollRef, doc: editorState.doc })
 
     useDocEditorWindowShortcuts({ embedded, state, readonly: isReadonly, execute })
 
@@ -299,6 +307,10 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
           if (!rect || !root) return
           root.scrollBy({ top: rect.top - 120, behavior: 'smooth' })
         },
+        // 宿主自己摆放大纲时（outlineMode: 'none'）用它跳转，滚动计算不重复实现
+        scrollToBlock: (path: readonly number[]) => {
+          scrollDocBlockIntoView(bodyRef.current, scrollRef.current, path)
+        },
         getHtml: () => docToHtml(controller.getState().doc),
         getText: () => docPlainText(controller.getState().doc),
       }),
@@ -319,12 +331,13 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
     /** 非嵌入态用 CwDiv 自绘滚动条（工作台全局隐藏了原生滚动条）；嵌入态表格单元格保持普通滚动 div */
     const ScrollContainer = (embedded ? 'div' : CwDiv) as ElementType
     const scrollContainerProps = embedded
-      ? { ref: scrollRef, className: 'bs-doc-cell-scroll' }
+      ? { ref: scrollRef, className: 'bs-doc-cell-scroll', onScroll: outline.syncActive }
       : {
           ref: bindScrollBox,
           className: `bs-doc-scroll min-h-0 flex-1${state.captureMode ? ' bs-doc-capture-mode' : ''}`,
           persistScrollbar: true,
           hideScrollbar: state.captureMode === true,
+          onScroll: outline.syncActive,
         }
 
     return (
@@ -379,6 +392,16 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
             >
               <CwIcon name="common--dir--arrow-down-line" prefix="icon" size={1} className="rotate-180" />
             </button>
+          ) : null}
+
+          {!embedded && !state.captureMode && state.outlineMode !== 'none' && outline.items.length > 0 ? (
+            <BsDocumentOutline
+              items={outline.items}
+              activeId={outline.activeId}
+              open={outline.open}
+              onOpenChange={outline.setOpen}
+              onSelect={outline.jumpTo}
+            />
           ) : null}
 
           <ScrollContainer {...scrollContainerProps}>

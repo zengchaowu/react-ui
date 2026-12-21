@@ -12,6 +12,8 @@
   max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
+  /* 单元格编辑器的绝对定位基准：覆盖层按活动格的 offsetLeft / offsetTop 摆放 */
+  position: relative;
 }
 
 .bs-doc-table {
@@ -48,7 +50,7 @@
 }
 
 /* 单元格里的富内容（展示态 HTML / 编辑态内嵌小编辑器）统一用紧凑排版 */
-.bs-doc-table-cell .bs-doc-body {
+.bs-doc-table-host .bs-doc-body {
   min-height: 1.5em;
   font-size: inherit;
   line-height: 1.5;
@@ -58,64 +60,78 @@
 }
 
 /* 覆盖光标激活时隐藏原生 1px caret：表格内层选择器优先级更高，必须显式压过上面的 caret-color */
-.bs-doc-table-cell .bs-doc-body.bs-doc-edge-caret-active {
+.bs-doc-table-host .bs-doc-body.bs-doc-edge-caret-active {
   caret-color: transparent;
 }
 
-.bs-doc-table-cell .bs-doc-body p {
+.bs-doc-table-host .bs-doc-body p {
   margin: 0.2em 0;
 }
 
-.bs-doc-table-cell .bs-doc-body > :first-child {
+.bs-doc-table-host .bs-doc-body > :first-child {
   margin-top: 0;
 }
 
-.bs-doc-table-cell .bs-doc-body > :last-child {
+.bs-doc-table-host .bs-doc-body > :last-child {
   margin-bottom: 0;
 }
 
-.bs-doc-table-cell .bs-doc-body h1,
-.bs-doc-table-cell .bs-doc-body h2,
-.bs-doc-table-cell .bs-doc-body h3,
-.bs-doc-table-cell .bs-doc-body h4,
-.bs-doc-table-cell .bs-doc-body h5,
-.bs-doc-table-cell .bs-doc-body h6 {
+.bs-doc-table-host .bs-doc-body h1,
+.bs-doc-table-host .bs-doc-body h2,
+.bs-doc-table-host .bs-doc-body h3,
+.bs-doc-table-host .bs-doc-body h4,
+.bs-doc-table-host .bs-doc-body h5,
+.bs-doc-table-host .bs-doc-body h6 {
   margin: 0.3em 0;
   line-height: 1.4;
 }
 
-.bs-doc-table-cell .bs-doc-body h1 { font-size: 1.25rem; }
-.bs-doc-table-cell .bs-doc-body h2 { font-size: 1.15rem; }
-.bs-doc-table-cell .bs-doc-body h3 { font-size: 1.05rem; }
-.bs-doc-table-cell .bs-doc-body h4,
-.bs-doc-table-cell .bs-doc-body h5,
-.bs-doc-table-cell .bs-doc-body h6 { font-size: 1rem; }
+.bs-doc-table-host .bs-doc-body h1 { font-size: 1.25rem; }
+.bs-doc-table-host .bs-doc-body h2 { font-size: 1.15rem; }
+.bs-doc-table-host .bs-doc-body h3 { font-size: 1.05rem; }
+.bs-doc-table-host .bs-doc-body h4,
+.bs-doc-table-host .bs-doc-body h5,
+.bs-doc-table-host .bs-doc-body h6 { font-size: 1rem; }
 
-.bs-doc-table-cell .bs-doc-body ul,
-.bs-doc-table-cell .bs-doc-body ol {
+.bs-doc-table-host .bs-doc-body ul,
+.bs-doc-table-host .bs-doc-body ol {
   padding-left: 1.25rem;
   margin: 0.2em 0;
 }
 
-.bs-doc-table-cell .bs-doc-body blockquote {
+.bs-doc-table-host .bs-doc-body blockquote {
   margin: 0.25em 0;
   padding-left: 0.6rem;
 }
 
-.bs-doc-table-cell .bs-doc-body .bs-doc-code-block,
-.bs-doc-table-cell .bs-doc-body pre {
+.bs-doc-table-host .bs-doc-body .bs-doc-code-block,
+.bs-doc-table-host .bs-doc-body pre {
   margin: 0.25em 0;
 }
 
-.bs-doc-table-cell .bs-doc-body img {
+.bs-doc-table-host .bs-doc-body img {
   max-width: 100%;
   height: auto;
 }
 
-/* 单元格编辑态：内嵌小编辑器（隐藏页面壳，只留正文编辑区） */
+/*
+ * 单元格编辑态：内嵌小编辑器（隐藏页面壳，只留正文编辑区）。
+ *
+ * 编辑器实例常驻在表格容器里，靠绝对定位盖住当前活动格：切换单元格只换文档，
+ * 不重新挂载组件，光标出现时机才与正文一致。背景必须不透明，否则会透出下面的展示态文字。
+ */
 .bs-doc-table-cell-editor {
-  width: 100%;
+  position: absolute;
+  /* 只需盖住同一表格里的展示态文字，用最低的语义层 */
+  z-index: var(--z-index-above);
+  box-sizing: border-box;
+  overflow: hidden;
   cursor: text;
+  background-color: var(--bg-color-container);
+}
+
+.bs-doc-table-cell-editor-header {
+  background-color: var(--bg-color-secondarycontainer);
 }
 
 .bs-doc-cell-editor-root {

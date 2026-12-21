@@ -8,6 +8,8 @@
 export { BsDocumentEditor } from './BsDocumentEditor'
 export type { BsDocumentEditorProps } from './BsDocumentEditor'
 export { BsDocumentHeader } from './BsDocumentHeader'
+export { BsDocumentOutline } from './BsDocumentOutline'
+export type { BsDocumentOutlineProps } from './BsDocumentOutline'
 export { BsDocumentTable } from './BsDocumentTable'
 export type { BsDocumentTableProps } from './BsDocumentTable'
 export { BsDocumentTableToolbar } from './BsDocumentTableToolbar'

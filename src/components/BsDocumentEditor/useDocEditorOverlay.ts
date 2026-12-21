@@ -27,6 +27,8 @@ export interface DocEditorOverlayOptions {
   readonly: boolean
   cursors: BsDocumentRemoteCursor[] | undefined
   aiFlash: BsDocumentAiFlash | undefined
+  /** 是否启用（单元格内嵌编辑器既没有协作者光标，也不需要 AI 闪烁提示） */
+  enabled?: boolean
 }
 
 /** 位置与选区都没变时复用上一次的数组，避免每次编辑都重建叠加层 */
@@ -39,7 +41,7 @@ function sameCursorRects(current: DocRemoteCursorRender[], next: DocRemoteCursor
 
 /** 远端光标与 AI 改动提示 */
 export function useDocEditorOverlay(options: DocEditorOverlayOptions) {
-  const { bodyRef, layerRef, state, readonly, cursors, aiFlash } = options
+  const { bodyRef, layerRef, state, readonly, cursors, aiFlash, enabled = true } = options
   const [cursorRects, setCursorRects] = useState<DocRemoteCursorRender[]>([])
   const [aiFlashing, setAiFlashing] = useState(false)
   /** 视口尺寸版本号：远端竖线按 DOM 矩形量出来，resize 后必须重量 */
@@ -52,23 +54,24 @@ export function useDocEditorOverlay(options: DocEditorOverlayOptions) {
   }, [])
 
   useEffect(() => {
+    if (!enabled) return
     const next = measureDocRemoteCursors({
       root: bodyRef.current,
       layer: layerRef.current,
       cursors: cursors ?? [],
     })
     setCursorRects((current) => (sameCursorRects(current, next) ? current : next))
-  }, [bodyRef, layerRef, cursors, state, resizeEpoch])
+  }, [bodyRef, cursors, enabled, layerRef, state, resizeEpoch])
 
   /** AI 改动提示：正文整体闪一下，提示「这段内容被 AI 改过」 */
   useEffect(() => {
-    if (!aiFlash || readonly) return
+    if (!enabled || !aiFlash || readonly) return
     // token 变了但正文没变（宿主重发同一次改动）：不闪
     if (aiFlash.before === aiFlash.after) return
     setAiFlashing(true)
     const timer = setTimeout(() => setAiFlashing(false), AI_FLASH_DURATION)
     return () => clearTimeout(timer)
-  }, [aiFlash, readonly])
+  }, [aiFlash, enabled, readonly])
 
   return { cursorRects, aiFlashing }
 }
