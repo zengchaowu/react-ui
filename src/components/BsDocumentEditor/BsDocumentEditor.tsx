@@ -7,7 +7,7 @@
   useRef,
   useState,
 } from 'react'
-import type { ReactNode } from 'react'
+import type { ElementType, ReactNode } from 'react'
 import type { DocEditorState } from '@zengchaowu/shared/functions/editor/doc/docEditorState'
 import type { DocEditorCommand } from '@zengchaowu/shared/functions/editor/doc/docEditorCommands'
 import { docPlainText } from '@zengchaowu/shared/functions/editor/doc/docTree'
@@ -18,7 +18,8 @@ import type {
 } from '@zengchaowu/ui-shared/components/BsDocumentEditor/types'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
 import { CwIcon } from '../CwIcon/CwIcon'
-import { BsDocumentEditorContext } from './context'
+import { CwDiv, type CwDivHandle } from '../CwDiv'
+import { BsDocumentEditorContext, type BsDocumentEditorCellScope } from './context'
 import { BsDocumentHeader } from './BsDocumentHeader'
 import { BsDocumentToolbar } from './BsDocumentToolbar'
 import { BsDocumentNode } from './BsDocumentNode'
@@ -68,10 +69,18 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
     const t = useCommonDocEditorText()
     const controller = state.controller
     const [editorState, setEditorState] = useState<DocEditorState>(() => controller.getState())
+    /** 表格单元格内嵌编辑器的当前作用域：外层工具栏 / 链接弹窗据此路由到正在编辑的格子 */
+    const [activeCellScope, setActiveCellScope] = useState<BsDocumentEditorCellScope | null>(null)
 
     const bodyRef = useRef<HTMLDivElement | null>(null)
     /** 正文外层滚动容器：光标越界时由它负责滚动 */
     const scrollRef = useRef<HTMLDivElement | null>(null)
+    /** 非嵌入态 CwDiv 实例：自绘滚动条，视口元素同步到 scrollRef */
+    const scrollBoxRef = useRef<CwDivHandle | null>(null)
+    const bindScrollBox = useCallback((handle: CwDivHandle | null) => {
+      scrollBoxRef.current = handle
+      scrollRef.current = (handle?.viewport ?? null) as HTMLDivElement | null
+    }, [])
     /** 远端光标叠加层：独立图层，测量以它的矩形为基准 */
     const cursorLayerRef = useRef<HTMLDivElement | null>(null)
     /** 正在输入法合成的块路径：合成期间该块不重新渲染，避免打断 IME */
@@ -123,6 +132,14 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
       controller.execute(command)
     }
 
+    /** 工具栏命令：正在编辑表格单元格时应用到单元格控制器，否则应用到外层正文 */
+    function executeToolbar(command: DocEditorCommand) {
+      ;(activeCellScope?.controller ?? controller).execute(command)
+    }
+
+    /** 工具栏要展示的状态：单元格编辑中取单元格的实时状态 */
+    const toolbarState = activeCellScope ? activeCellScope.state : editorState
+
     const selectionSync = useDocEditorSelectionSync({
       bodyRef,
       scrollRef,
@@ -133,14 +150,17 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
     })
 
     const link = useDocEditorLink({
-      controller,
-      state: editorState,
+      controller: activeCellScope?.controller ?? controller,
+      state: toolbarState,
       readonly: isReadonly,
     })
 
+    const insertState = activeCellScope
+      ? { ...state, controller: activeCellScope.controller, insert: undefined }
+      : state
     const insert = useDocEditorInsertPanel({
-      state,
-      execute,
+      state: insertState,
+      execute: executeToolbar,
       openLink: (anchor) => link.openEditor(anchor),
     })
 
@@ -296,6 +316,17 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
         }
       : null
 
+    /** 非嵌入态用 CwDiv 自绘滚动条（工作台全局隐藏了原生滚动条）；嵌入态表格单元格保持普通滚动 div */
+    const ScrollContainer = (embedded ? 'div' : CwDiv) as ElementType
+    const scrollContainerProps = embedded
+      ? { ref: scrollRef, className: 'bs-doc-cell-scroll' }
+      : {
+          ref: bindScrollBox,
+          className: `bs-doc-scroll min-h-0 flex-1${state.captureMode ? ' bs-doc-capture-mode' : ''}`,
+          persistScrollbar: true,
+          hideScrollbar: state.captureMode === true,
+        }
+
     return (
       <BsDocumentEditorContext.Provider
         value={{
@@ -307,6 +338,8 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
           uploadImage: state.uploadImage,
           composingKey: composingKeyRef,
           blockRenderKey,
+          activeCellScope,
+          setActiveCellScope,
         }}
       >
         <div
@@ -322,13 +355,13 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
 
           {!embedded && !isReadonly && !state.captureMode && toolbar.layout !== 'hidden' ? (
             <BsDocumentToolbar
-              state={editorState}
+              state={toolbarState}
               readonly={isReadonly}
               layout={toolbar.layout === 'double' ? 'double' : 'single'}
-              active={selectionSync.bodyFocused}
-              linkActive={selectionSync.bodyFocused && link.linkActive}
-              canCreateLink={selectionSync.bodyFocused && link.canCreateLink}
-              onCommand={execute}
+              active={activeCellScope != null || selectionSync.bodyFocused}
+              linkActive={(activeCellScope != null || selectionSync.bodyFocused) && link.linkActive}
+              canCreateLink={(activeCellScope != null || selectionSync.bodyFocused) && link.canCreateLink}
+              onCommand={executeToolbar}
               onOpenInsert={insert.openPanel}
               onOpenLink={link.openEditor}
               onRemoveLink={link.remove}
@@ -348,12 +381,7 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
             </button>
           ) : null}
 
-          <div
-            ref={scrollRef}
-            className={embedded
-              ? 'bs-doc-cell-scroll'
-              : `min-h-0 flex-1 overflow-auto${state.captureMode ? ' !overflow-hidden' : ''}`}
-          >
+          <ScrollContainer {...scrollContainerProps}>
             <div
               className={embedded
                 ? 'bs-doc-cell-inner'
@@ -386,6 +414,7 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
                   onCompositionStart={(event) => plugins.compositionStart(event.nativeEvent)}
                   onCompositionEnd={(event) => plugins.compositionEnd(event.nativeEvent)}
                   onPointerDown={selectionSync.onPointerDown}
+                  onClick={(event) => input.onClick(event.nativeEvent)}
                   onDoubleClick={(event) => input.onDoubleClick(event.nativeEvent)}
                   onMouseOver={(event) => plugins.mouseOver(event.nativeEvent)}
                   onMouseOut={(event) => plugins.mouseOut(event.nativeEvent)}
@@ -456,7 +485,7 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
                 </div>
               </div>
             </div>
-          </div>
+          </ScrollContainer>
 
           <BsDocumentSlashPanel
             modelValue={slash.open}

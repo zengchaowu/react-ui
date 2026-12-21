@@ -74,8 +74,41 @@ export function useCwToastDrag(
     pointerIdRef.current = null
     decidedRef.current = false
     dragActiveRef.current = false
-    updateOffset(0)
+    // 甩出动画（dismiss）进行中不能清 offset：dismiss 先把 offset 设为视口外的值，
+    // 这里若同步清零会把 transform 抹掉，Toast 瞬间跳回原位（用户看到「又跑下来了」）。
+    if (!animatingDismissRef.current) updateOffset(0)
   }
+
+  function releasePointerCapture() {
+    const el = elRef.current
+    const pointerId = pointerIdRef.current
+    if (!el || pointerId === null) return
+    try {
+      if (el.hasPointerCapture(pointerId)) el.releasePointerCapture(pointerId)
+    } catch {
+      // 指针已释放等场景下会抛错；忽略即可
+    }
+  }
+
+  /**
+   * 结算手势：按当前位移决定甩出关闭或回弹，然后清理手势状态。
+   * 所有「结束」路径（pointerup / pointercancel / 窗口失焦 / buttons 归零回落）都走这里。
+   */
+  function finishGesture() {
+    releasePointerCapture()
+    // 用 dragOffset > 0 判定（而不是 dragActive）：某些时序下 pointercancel 会先于 up 到达，
+    // resetGesture 可能被意外触发把 dragActive 清掉，但 offset 还在；只看 dragActive 会
+    // 漏掉回弹/隐藏路径，Toast 就停在半透明中间态。
+    const off = dragOffsetRef.current
+    if (off > 0) {
+      if (off >= DISMISS_MIN_PX) dismiss()
+      else snapBack()
+    }
+    resetGesture()
+  }
+
+  const finishGestureRef = useRef(finishGesture)
+  finishGestureRef.current = finishGesture
 
   function snapBack() {
     setTransitionEnabled(true)
@@ -117,6 +150,30 @@ export function useCwToastDrag(
     }
   }, [])
 
+  // 松手位置在浏览器窗口外时浏览器可能不再派发 pointerup / pointercancel：
+  // 这里补一层 window 监听（含窗口失焦）兜底，按最后一次有效位移结算手势。
+  useEffect(() => {
+    function onWindowPointerUp(event: PointerEvent) {
+      if (pointerIdRef.current === null) return
+      if (pointerIdRef.current !== event.pointerId) return
+      finishGestureRef.current()
+    }
+
+    function onWindowBlur() {
+      if (pointerIdRef.current === null) return
+      finishGestureRef.current()
+    }
+
+    window.addEventListener('pointerup', onWindowPointerUp, true)
+    window.addEventListener('pointercancel', onWindowPointerUp, true)
+    window.addEventListener('blur', onWindowBlur)
+    return () => {
+      window.removeEventListener('pointerup', onWindowPointerUp, true)
+      window.removeEventListener('pointercancel', onWindowPointerUp, true)
+      window.removeEventListener('blur', onWindowBlur)
+    }
+  }, [])
+
   /** 盒子内已有非折叠文本选区：用户正在选中文本（准备复制），不应接管手势 */
   function hasSelectionInBox(): boolean {
     const el = elRef.current
@@ -138,6 +195,14 @@ export function useCwToastDrag(
 
   function onPointerMove(event: ReactPointerEvent<HTMLElement>) {
     if (pointerIdRef.current !== event.pointerId) return
+
+    // 松手位置落在浏览器窗口外时，浏览器可能不再派发 pointerup；指针回到窗口内后只会收到
+    // buttons 已归零的 pointermove。此时必须按「最后一次有效位移」结算，不能拿本次 clientY
+    // 重算 offset——否则上移量被算成 0，Toast 会重新显示回原位。
+    if (dragActiveRef.current && event.pointerType !== 'touch' && event.buttons === 0) {
+      finishGesture()
+      return
+    }
 
     const dy = event.clientY - startYRef.current
     const upDistance = dy < 0 ? -dy : 0
@@ -165,21 +230,7 @@ export function useCwToastDrag(
 
   function onPointerUp(event: ReactPointerEvent<HTMLElement>) {
     if (pointerIdRef.current !== event.pointerId) return
-
-    const el = elRef.current
-    if (el?.hasPointerCapture(event.pointerId)) {
-      el.releasePointerCapture(event.pointerId)
-    }
-
-    // 用 dragOffset > 0 判定（而不是 dragActive）：某些时序下 pointercancel 会先于 up 到达，
-    // resetGesture 可能被意外触发把 dragActive 清掉，但 offset 还在；只看 dragActive 会
-    // 漏掉回弹/隐藏路径，Toast 就停在半透明中间态。
-    const off = dragOffsetRef.current
-    if (off > 0) {
-      if (off >= DISMISS_MIN_PX) dismiss()
-      else snapBack()
-    }
-    resetGesture()
+    finishGesture()
   }
 
   const dragStyle: CSSProperties | undefined =

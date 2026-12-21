@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
 import type {
   BsDocumentEditorState,
@@ -17,12 +17,8 @@ import {
 } from '@zengchaowu/shared/functions/work/workDocTable'
 import { isWorkDocTableClickGesture } from '@zengchaowu/shared/functions/work/workDocTableCellEditing'
 import { BsDocumentEditorContext } from './context'
+import { BsDocumentEditor } from './BsDocumentEditor'
 import './bs-document-table.css'
-
-// 异步加载避免 BsDocumentTable ↔ BsDocumentEditor → BsDocumentNode → nodeViews 的循环依赖
-const LazyBsDocumentEditor = lazy(() =>
-  import('./BsDocumentEditor').then((module) => ({ default: module.BsDocumentEditor })),
-)
 
 /**
  * 文档内嵌表格（React 版）。
@@ -68,6 +64,8 @@ export function BsDocumentTable({
   const [activeCell, setActiveCell] = useState<{ row: number; col: number } | null>(null)
   const [cellEditorState, setCellEditorState] = useState<BsDocumentEditorState | null>(null)
   const activeControllerRef = useRef<DocEditorController | null>(null)
+  /** 当前单元格控制器的状态订阅：外层工具栏要看到单元格里的实时选区与格式 */
+  const cellScopeUnsubscribeRef = useRef<(() => void) | null>(null)
 
   /**
    * 渲染派生值（列宽、列宽百分比、行高、对齐、行列数）一次算齐。
@@ -79,6 +77,9 @@ export function BsDocumentTable({
   const model = useMemo(() => resolveWorkDocTableRenderModel(modelValue), [modelValue])
 
   const endCellEditing = useCallback(() => {
+    cellScopeUnsubscribeRef.current?.()
+    cellScopeUnsubscribeRef.current = null
+    editorContextRef.current?.setActiveCellScope?.(null)
     activeControllerRef.current?.destroy()
     activeControllerRef.current = null
     setCellEditorState(null)
@@ -120,12 +121,23 @@ export function BsDocumentTable({
         highlightCode: context?.highlightCode,
       })
       setActiveCell({ row, col })
+      // 把单元格的实时状态注册给外层编辑器：工具栏切换加粗 / 斜体等时应用到这一格
+      const publishScope = () => {
+        editorContextRef.current?.setActiveCellScope?.({
+          controller,
+          state: controller.getState(),
+        })
+      }
+      publishScope()
+      cellScopeUnsubscribeRef.current = controller.subscribe(publishScope)
     },
     [activeCell, endCellEditing, readonly],
   )
 
   useEffect(
     () => () => {
+      cellScopeUnsubscribeRef.current?.()
+      cellScopeUnsubscribeRef.current = null
       activeControllerRef.current?.destroy()
       activeControllerRef.current = null
     },
@@ -273,16 +285,7 @@ export function BsDocumentTable({
                       onMouseOver={stopEditorEvent}
                       onMouseOut={stopEditorEvent}
                     >
-                      <Suspense
-                        fallback={(
-                          <div
-                            className="bs-doc-table-text bs-doc-body"
-                            dangerouslySetInnerHTML={{ __html: cellHtml(rowIndex, colIndex) }}
-                          />
-                        )}
-                      >
-                        <LazyBsDocumentEditor state={cellEditorState} embedded />
-                      </Suspense>
+                      <BsDocumentEditor state={cellEditorState} embedded />
                     </div>
                   ) : (
                     <div

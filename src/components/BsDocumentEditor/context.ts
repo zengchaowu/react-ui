@@ -13,6 +13,12 @@ import type {
   BsDocumentImageUpload,
 } from '@zengchaowu/ui-shared/components/BsDocumentEditor/types'
 
+/** 表格单元格内嵌编辑器的编辑作用域：外层工具栏 / 链接弹窗据此把操作路由到当前单元格 */
+export interface BsDocumentEditorCellScope {
+  controller: DocEditorController
+  state: DocEditorState
+}
+
 /** 编辑器内部上下文 */
 export interface BsDocumentEditorContextValue {
   /** 宿主持有的控制器：所有编辑动作都通过它执行 */
@@ -34,6 +40,10 @@ export interface BsDocumentEditorContextValue {
    * 递增，强制重挂这一块，保证 DOM 与模型一致（等价 ProseMirror 的重绘该节点）。
    */
   blockRenderKey: (path: readonly number[]) => string
+  /** 当前正在编辑的表格单元格作用域；为 null 时表示编辑的是外层正文 */
+  activeCellScope?: BsDocumentEditorCellScope | null
+  /** 注册 / 注销当前单元格作用域（由 BsDocumentTable 在进入 / 退出编辑时调用） */
+  setActiveCellScope?: (scope: BsDocumentEditorCellScope | null) => void
 }
 
 /** 上下文对象 */

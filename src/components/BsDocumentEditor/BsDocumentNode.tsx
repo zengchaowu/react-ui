@@ -8,7 +8,7 @@ import {
   docSelectionCoversRange,
 } from '@zengchaowu/shared/functions/editor/doc/docSelection'
 import {
-  docLeafBlocks,
+  docFirstLeafBlock,
   isDocTextBlock,
   isSameDocPath,
 } from '@zengchaowu/shared/functions/editor/doc/docTree'
@@ -94,7 +94,7 @@ export function BsDocumentNode({ node, path }: BsDocumentNodeProps) {
   const showPlaceholder = (() => {
     if (node.type !== 'paragraph') return undefined
     if (node.content?.length) return undefined
-    const first = docLeafBlocks(state.doc)[0]
+    const first = docFirstLeafBlock(state.doc)
     if (!first || !isSameDocPath(first.path, path)) return undefined
     return placeholder || undefined
   })()

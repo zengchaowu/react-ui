@@ -10,6 +10,11 @@
   position: relative;
 }
 
+/* 截取模式：内容区铺满整屏，禁止滚动查看被裁掉的内容 */
+.bs-doc-capture-mode > .cw-div__viewport {
+  overflow: hidden !important;
+}
+
 /*
  * 正文右侧交互区：绝对定位在正文外侧，不改正文宽度 / 对齐。
  *

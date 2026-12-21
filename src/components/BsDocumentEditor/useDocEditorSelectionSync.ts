@@ -10,7 +10,7 @@ import type { FocusEvent as ReactFocusEvent, PointerEvent as ReactPointerEvent }
 import type { DocEditorCommand } from '@zengchaowu/shared/functions/editor/doc/docEditorCommands'
 import type { DocEditorState } from '@zengchaowu/shared/functions/editor/doc/docEditorState'
 import { docPointAtStart } from '@zengchaowu/shared/functions/editor/doc/docPoint'
-import { docCaretMetrics } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomCaret'
+import { docCaretMetrics, type DocCaretRect } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomCaret'
 import {
   isDocFormControlTarget,
   isNestedDocCellEditorTarget,
@@ -55,21 +55,23 @@ export function useDocEditorSelectionSync(options: DocEditorSelectionSyncOptions
     return isNestedDocCellEditorTarget(target, bodyRef.current)
   }
 
-  /** 光标跑出可视区域时把编辑区滚回来 */
-  function scrollCaretIntoView(): void {
+  /** 光标跑出可视区域时把编辑区滚回来；返回是否真的滚动了 */
+  function scrollCaretIntoView(metrics?: DocCaretRect | null): boolean {
     const root = bodyRef.current
-    if (!root || latest.current.readonly) return
+    if (!root || latest.current.readonly) return false
     const active = document.activeElement
-    if (!active || !root.contains(active)) return
-    keepDocCaretVisible(scrollRef.current, docCaretMetrics(root, latest.current.state.selection))
+    if (!active || !root.contains(active)) return false
+    const caret = metrics === undefined
+      ? docCaretMetrics(root, latest.current.state.selection)
+      : metrics
+    return keepDocCaretVisible(scrollRef.current, caret)
   }
 
-  /** 状态变化后的投影：写回 DOM 选区、滚动光标，并在落帧后补量一次 */
+  /** 状态变化后的投影：写回 DOM 选区，在画光标前趁布局干净完成滚动，落帧后补量一次 */
   function projectSelection(): void {
-    latest.current.input.syncSelectionToDom()
-    scrollCaretIntoView()
+    latest.current.input.syncSelectionToDom((metrics) => scrollCaretIntoView(metrics))
     // 新块插入 / 字体回流会让行盒高度在下一帧才稳定，落帧后再量一次
-    requestAnimationFrame(() => scrollCaretIntoView())
+    requestAnimationFrame(() => void scrollCaretIntoView())
   }
 
   function syncSelectionToDom(): void {
