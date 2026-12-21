@@ -24,7 +24,7 @@ export default function BsRemoteAssistTypeSheetContent({
           onClick={() => onSelect('self')}
         >
           <CwIcon
-            name="common--window--win"
+            name="windows--win-color"
             prefix="icon"
             size={1.25}
             className="text-[var(--brand-color-6)]"
@@ -33,7 +33,7 @@ export default function BsRemoteAssistTypeSheetContent({
         </button>
         <button type="button" className={OPTION_CLASS} onClick={() => onSelect('peer')}>
           <CwIcon
-            name="common--window--win"
+            name="windows--win-color"
             prefix="icon"
             size={1.25}
             className="text-[var(--text-color-secondary)]"

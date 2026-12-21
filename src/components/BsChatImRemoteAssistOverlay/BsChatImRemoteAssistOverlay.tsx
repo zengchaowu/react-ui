@@ -227,7 +227,7 @@ export default function BsChatImRemoteAssistOverlay() {
       ) : showScreenPick ? (
         /* 共享方：等待选屏 */
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 px-6">
-          <CwIcon name="common--window--win" prefix="icon" size={3} className="text-white/60" />
+          <CwIcon name="windows--win-color" prefix="icon" size={3} className="text-white/60" />
           <div className="text-center">
             <p className="m-0 text-lg font-medium">{t('chatIm.remoteAssist.screenPickTitle')}</p>
             <p className="m-0 mt-2 text-sm text-white/70">{subtitle}</p>
@@ -246,7 +246,7 @@ export default function BsChatImRemoteAssistOverlay() {
       ) : showHostWaiting ? (
         /* 共享方：已选屏 / 连接中 */
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 px-6">
-          <CwIcon name="common--window--win" prefix="icon" size={3} className="text-white/60" />
+          <CwIcon name="windows--win-color" prefix="icon" size={3} className="text-white/60" />
           <div className="text-center">
             <p className="m-0 text-lg font-medium">{t('chatIm.remoteAssist.sharingTitle')}</p>
             <p className="m-0 mt-2 text-sm text-white/70">{subtitle}</p>
@@ -329,7 +329,7 @@ export default function BsChatImRemoteAssistOverlay() {
               onClick={handlePrimaryAction}
             >
               <span className="flex size-16 items-center justify-center rounded-full bg-[var(--success-color-6)]">
-                <CwIcon name="common--window--win" prefix="icon" size={1.75} className="text-white" />
+                <CwIcon name="windows--win-color" prefix="icon" size={1.75} className="text-white" />
               </span>
               <span className="text-xs text-white/80">
                 {session.isHost
@@ -350,7 +350,7 @@ export default function BsChatImRemoteAssistOverlay() {
                 onClick={() => requestRemoteControl()}
               >
                 <span className="flex size-14 items-center justify-center rounded-full bg-white/15">
-                  <CwIcon name="common--window--win" prefix="icon" size={1.5} className="text-white" />
+                  <CwIcon name="windows--win-color" prefix="icon" size={1.5} className="text-white" />
                 </span>
                 <span className="text-xs text-white/80">
                   {session.controlPending

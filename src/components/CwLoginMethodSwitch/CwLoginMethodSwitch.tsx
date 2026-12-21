@@ -72,7 +72,7 @@ export function CwLoginMethodSwitch({
           <div className={loginMethodSwitchBase.clipInner}>
             <span className={loginMethodSwitchBase.iconWrap}>
               <CwIcon
-                name={value === 'qrcode' ? 'common--social--qrcode-line' : 'common--user--phone-line'}
+                name={value === 'qrcode' ? 'common--action--view-icons-line' : 'common--user--phone-line'}
                 prefix="icon"
                 size={1.5}
                 className="block"

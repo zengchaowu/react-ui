@@ -2,9 +2,9 @@
 
 @font-face {
     font-family: "asset";
-    src: url('asset.woff2?v=2026-12-11T02:05:26.339386Z') format("woff2"),
-url('asset.woff?v=2026-12-11T02:05:26.339386Z') format("woff"),
-url('asset.ttf?v=2026-12-11T02:05:26.339386Z') format("truetype");
+    src: url('asset.woff2?v=2026-12-21T05%3A36%3A02.212Z') format("woff2"),
+url('asset.woff?v=2026-12-21T05%3A36%3A02.212Z') format("woff"),
+url('asset.ttf?v=2026-12-21T05%3A36%3A02.212Z') format("truetype");
 }
 
 .asset {
@@ -832,4 +832,13 @@ i[class^="icon-"]:before, i[class*=" icon-"]:before {
 }
 .icon-common--doc--open-link-line:before {
     content: "\eeff";
+}
+.icon-common--doc--edit-link-line:before {
+    content: "\ef00";
+}
+.icon-common--doc--unlink-line:before {
+    content: "\ef01";
+}
+.icon-common--status--cloud-check-line:before {
+    content: "\ef02";
 }

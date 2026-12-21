@@ -151,7 +151,7 @@ const CwLoginDialogContent = forwardRef<
                 <div className={styles.ribbonClipInner}>
                   {model.entryPanel === 'phone' ? (
                     <CwIcon
-                      name="common--social--qrcode-line"
+                      name="common--action--view-icons-line"
                       prefix="icon"
                       size={model.ribbonIconStyles.size ?? 1}
                       className={model.ribbonIconStyles.class}

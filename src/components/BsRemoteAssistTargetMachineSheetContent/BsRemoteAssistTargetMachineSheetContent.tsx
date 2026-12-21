@@ -37,7 +37,7 @@ export default function BsRemoteAssistTargetMachineSheetContent({
             onClick={() => onSelect(machine.machineId)}
           >
             <CwIcon
-              name="common--window--win"
+              name="windows--win-color"
               prefix="icon"
               size={1.25}
               className="shrink-0 text-[var(--brand-color-6)]"
