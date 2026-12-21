@@ -12,8 +12,6 @@
   max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
-  /* 单元格编辑器的绝对定位基准：覆盖层按活动格的 offsetLeft / offsetTop 摆放 */
-  position: relative;
 }
 
 .bs-doc-table {
@@ -49,7 +47,7 @@
   min-height: 1.5em;
 }
 
-/* 单元格里的富内容（展示态 HTML / 编辑态内嵌小编辑器）统一用紧凑排版 */
+/* 单元格里的富内容（展示态 HTML / 编辑态迷你编辑器）统一用紧凑排版 */
 .bs-doc-table-host .bs-doc-body {
   min-height: 1.5em;
   font-size: inherit;
@@ -115,23 +113,15 @@
 }
 
 /*
- * 单元格编辑态：内嵌小编辑器（隐藏页面壳，只留正文编辑区）。
+ * 单元格编辑态：内嵌小编辑器直接渲染在活动格的 td 内。
  *
- * 编辑器实例常驻在表格容器里，靠绝对定位盖住当前活动格：切换单元格只换文档，
- * 不重新挂载组件，光标出现时机才与正文一致。背景必须不透明，否则会透出下面的展示态文字。
+ * 单元格的内边距、边框、表头底色、行高与垂直居中全部沿用 td 自身样式，
+ * 编辑态与展示态使用同一套盒模型，不再需要任何覆盖层定位或补边框。
  */
 .bs-doc-table-cell-editor {
-  position: absolute;
-  /* 只需盖住同一表格里的展示态文字，用最低的语义层 */
-  z-index: var(--z-index-above);
-  box-sizing: border-box;
-  overflow: hidden;
+  width: 100%;
+  min-width: 0;
   cursor: text;
-  background-color: var(--bg-color-container);
-}
-
-.bs-doc-table-cell-editor-header {
-  background-color: var(--bg-color-secondarycontainer);
 }
 
 .bs-doc-cell-editor-root {

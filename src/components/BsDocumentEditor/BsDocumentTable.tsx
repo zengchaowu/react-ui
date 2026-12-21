@@ -1,6 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type {
-  CSSProperties,
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
 } from 'react'
@@ -29,8 +28,9 @@ import './bs-document-table.css'
  * 文档内嵌表格（React 版）。
  *
  * 单元格支持块级内容（段落 / 标题 / 列表 / 引用 / 图片 / 代码块等，禁止嵌套表格）：
- * 展示态用 shared 的 `docToHtml` 渲染只读 HTML；按下单元格时在覆盖层挂一个
- * `embedded` 模式的迷你 `BsDocumentEditor`，复用同一套输入 / 插件 / 斜杠菜单。
+ * 展示态用 shared 的 `docToHtml` 渲染只读 HTML；按下单元格时直接把 `embedded`
+ * 模式的迷你 `BsDocumentEditor` 渲染进当前 `<td>`，复用同一套输入 / 插件 / 斜杠菜单，
+ * 单元格的 padding / border / 垂直居中 / 表头底色全部沿用原 td 样式。
  * 行列增删、列宽行高拖拽、表头开关以及右键菜单由宿主的 `BsDocumentTableAxisControls`
  * / `BsDocumentTableToolbar` 负责。
  */
@@ -73,13 +73,11 @@ export function BsDocumentTable({
   /**
    * 单元格编辑器的状态：**只创建一次**。
    *
-   * 切换单元格只替换常驻控制器的文档（`setDocument`），组件实例与插件运行时都不重建，
-   * 否则每点一格都要重新挂载整套编辑器，光标明显晚于正文出现。
+   * 控制器常驻，切换单元格只替换文档（`setDocument`），内嵌编辑器组件直接渲染在
+   * 当前活动格的 td 内，复用 td 自身的边框、内边距与垂直居中。
    */
   const [cellEditorState, setCellEditorState] = useState<BsDocumentEditorState | null>(null)
   const cellControllerRef = useRef<DocEditorController | null>(null)
-  /** 覆盖层相对表格容器的定位（单元格左上角与尺寸） */
-  const [editorBox, setEditorBox] = useState<CSSProperties | null>(null)
 
   /**
    * 渲染派生值（列宽、列宽百分比、行高、对齐、行列数）一次算齐。
@@ -90,45 +88,11 @@ export function BsDocumentTable({
    */
   const model = useMemo(() => resolveWorkDocTableRenderModel(modelValue), [modelValue])
 
-  /** 覆盖层要盖住的格子是否是表头：表头有独立底色，覆盖层必须一致，否则会透出下面的展示态文字 */
-  const editorBoxOnHeader =
-    activeCell != null &&
-    ((headerRow && activeCell.row === 0) || (headerColumn && activeCell.col === 0))
-
-  /** 退出编辑：只隐藏覆盖层，常驻控制器留给下一次进入复用 */
+  /** 退出编辑：展示态重新渲染，常驻控制器留给下一次进入复用 */
   const endCellEditing = useCallback(() => {
     activeCellRef.current = null
     setActiveCell(null)
-    setEditorBox(null)
     editorContextRef.current?.setActiveCellScope?.(null)
-  }, [])
-
-  /**
-   * 覆盖层定位：按活动格在表格容器里的偏移与尺寸摆放。
-   *
-   * 用 `offsetLeft / offsetTop` 而不是 `getBoundingClientRect`：容器滚动时表格与
-   * 覆盖层一起移动，偏移量不变，不需要在滚动里重新测量。
-   */
-  const measureEditorBox = useCallback(() => {
-    const host = rootRef.current
-    const at = activeCellRef.current
-    if (!host || !at) {
-      setEditorBox(null)
-      return
-    }
-    const cell = host.querySelector<HTMLElement>(
-      `td[data-cw-doc-row="${at.row}"][data-cw-doc-col="${at.col}"]`,
-    )
-    if (!cell) {
-      setEditorBox(null)
-      return
-    }
-    setEditorBox({
-      left: `${cell.offsetLeft}px`,
-      top: `${cell.offsetTop}px`,
-      width: `${cell.offsetWidth}px`,
-      height: `${cell.offsetHeight}px`,
-    })
   }, [])
 
   /**
@@ -139,6 +103,7 @@ export function BsDocumentTable({
     const controller = cellControllerRef.current
     if (!controller || !activeCellRef.current) return
     const body = rootRef.current?.querySelector<HTMLElement>('[data-cw-doc-cell-editor] .bs-doc-body')
+    if (body && document.activeElement !== body) body.focus({ preventScroll: true })
     const doc = controller.getState().doc
     const target =
       (point && body ? docPointAtClientPosition(body, point.x, point.y) : null) ?? docPointAtEnd(doc)
@@ -162,7 +127,6 @@ export function BsDocumentTable({
       }
       activeCellRef.current = { row, col }
       setActiveCell({ row, col })
-      measureEditorBox()
       if (cellControllerRef.current) {
         cellControllerRef.current.setDocument(doc)
       } else {
@@ -200,13 +164,10 @@ export function BsDocumentTable({
           state: controller.getState(),
         })
       }
-      // DOM 提交后再定位：rAF 保证覆盖层已按新单元格摆好、内嵌编辑器已挂载并完成布局
-      window.requestAnimationFrame(() => {
-        measureEditorBox()
-        placeCellCaret(point)
-      })
+      // DOM 提交后再定位：rAF 保证活动格内的编辑器已挂载并完成布局
+      window.requestAnimationFrame(() => placeCellCaret(point))
     },
-    [measureEditorBox, placeCellCaret, readonly],
+    [placeCellCaret, readonly],
   )
 
   useEffect(
@@ -225,11 +186,6 @@ export function BsDocumentTable({
     const at = activeCell
     if (at && (at.row >= model.rowCount || at.col >= model.colCount)) endCellEditing()
   }, [activeCell, endCellEditing, model.colCount, model.rowCount])
-
-  /** 列宽 / 行高变化后覆盖层要重新贴合单元格 */
-  useEffect(() => {
-    if (activeCell) measureEditorBox()
-  }, [activeCell, measureEditorBox, model.heights, model.percents])
 
   /** 点击正文其它区域时退出单元格编辑（斜杠菜单等弹层挂在正文外，不会误退出） */
   useEffect(() => {
@@ -331,53 +287,57 @@ export function BsDocumentTable({
                   ].filter(Boolean).join(' ')}
                   style={{ height: `${model.heights[rowIndex]}px`, textAlign: model.aligns[colIndex] }}
                   onPointerDown={(event) => onCellPointerDown(event, rowIndex, colIndex)}
+                  onMouseDown={(event) => {
+                    if (readonly) return
+                    const target = event.target
+                    if (target instanceof Element && target.closest('[data-cw-doc-cell-editor]')) return
+                    event.preventDefault()
+                  }}
                 >
-                  <div
-                    className="bs-doc-table-text bs-doc-body"
-                    aria-hidden={
-                      activeCell?.row === rowIndex && activeCell?.col === colIndex ? true : undefined
-                    }
-                    dangerouslySetInnerHTML={{ __html: cellHtml(rowIndex, colIndex) }}
-                  />
+                  {/* 活动格直接在 td 内渲染编辑器：格线、内边距、表头底色、垂直居中全部沿用 td 自身样式 */}
+                  {activeCell?.row === rowIndex && activeCell?.col === colIndex && cellEditorState ? (
+                    <div
+                      className="bs-doc-table-cell-editor"
+                      data-cw-doc-cell-editor
+                      onPointerDown={(event) => event.stopPropagation()}
+                      onMouseDown={(event) => {
+                        event.stopPropagation()
+                        const target = event.target
+                        const current = event.currentTarget
+                        if (target instanceof Element && current instanceof Element) {
+                          const body = target.closest('.bs-doc-body')
+                          if (body && current.contains(body)) return
+                        }
+                        event.preventDefault()
+                      }}
+                      onKeyDownCapture={onCellEditorKeydownCapture}
+                      onKeyDown={onCellEditorKeydown}
+                      onBeforeInput={stopEditorEvent}
+                      onInput={stopEditorEvent}
+                      onPaste={stopEditorEvent}
+                      onCopy={stopEditorEvent}
+                      onCut={stopEditorEvent}
+                      onDrop={stopEditorEvent}
+                      onCompositionStart={stopEditorEvent}
+                      onCompositionEnd={stopEditorEvent}
+                      onDoubleClick={stopEditorEvent}
+                      onMouseOver={stopEditorEvent}
+                      onMouseOut={stopEditorEvent}
+                    >
+                      <BsDocumentEditor state={cellEditorState} embedded />
+                    </div>
+                  ) : (
+                    <div
+                      className="bs-doc-table-text bs-doc-body"
+                      dangerouslySetInnerHTML={{ __html: cellHtml(rowIndex, colIndex) }}
+                    />
+                  )}
                 </td>
               ))}
             </tr>
           ))}
         </tbody>
       </table>
-      {/*
-        单元格编辑器常驻在表格容器里，靠绝对定位盖住当前活动格：
-        组件实例与插件运行时只初始化一次，切换单元格只换文档，避免每次点击重新挂载。
-      */}
-      {cellEditorState ? (
-        <div
-          className={[
-            'bs-doc-table-cell-editor',
-            editorBoxOnHeader ? 'bs-doc-table-cell-editor-header' : '',
-          ].filter(Boolean).join(' ')}
-          data-cw-doc-cell-editor
-          style={{
-            ...(editorBox ?? {}),
-            display: activeCell && editorBox ? undefined : 'none',
-          }}
-          onPointerDown={(event) => event.stopPropagation()}
-          onKeyDownCapture={onCellEditorKeydownCapture}
-          onKeyDown={onCellEditorKeydown}
-          onBeforeInput={stopEditorEvent}
-          onInput={stopEditorEvent}
-          onPaste={stopEditorEvent}
-          onCopy={stopEditorEvent}
-          onCut={stopEditorEvent}
-          onDrop={stopEditorEvent}
-          onCompositionStart={stopEditorEvent}
-          onCompositionEnd={stopEditorEvent}
-          onDoubleClick={stopEditorEvent}
-          onMouseOver={stopEditorEvent}
-          onMouseOut={stopEditorEvent}
-        >
-          <BsDocumentEditor state={cellEditorState} embedded />
-        </div>
-      ) : null}
     </div>
   )
 }

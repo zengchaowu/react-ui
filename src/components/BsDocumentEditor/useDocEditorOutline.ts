@@ -8,10 +8,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import type { DocDocument } from '@zengchaowu/shared/functions/editor/doc/docTypes'
 import {
+  createDocOutlineScrollLock,
   extractDocOutline,
   pickDocOutlineActiveId,
   type DocOutlineItem,
   type DocOutlineOffset,
+  type DocOutlineScrollLock,
 } from '@zengchaowu/shared/functions/editor/doc/docOutline'
 import { findDocBlockElement } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomMapping'
 import { scrollDocBlockIntoView } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomScroll'
@@ -34,8 +36,18 @@ export function useDocEditorOutline(options: DocEditorOutlineOptions) {
   const [activeId, setActiveId] = useState<string | null>(null)
   const items = useMemo(() => extractDocOutline(doc), [doc])
   const frameRef = useRef<number | null>(null)
+  const syncActiveRef = useRef<() => void>(() => {})
+  const scrollLockRef = useRef<DocOutlineScrollLock | null>(null)
+  if (!scrollLockRef.current) {
+    scrollLockRef.current = createDocOutlineScrollLock({
+      setTimeout: (handler, timeout) => window.setTimeout(handler, timeout),
+      clearTimeout: (handle) => window.clearTimeout(handle as number),
+      onSettled: () => syncActiveRef.current(),
+    })
+  }
 
   const syncActiveNow = useCallback(() => {
+    if (scrollLockRef.current?.isLocked()) return
     const body = bodyRef.current
     const viewport = scrollRef.current
     if (!body || !viewport || !items.length) {
@@ -52,9 +64,15 @@ export function useDocEditorOutline(options: DocEditorOutlineOptions) {
     })
     setActiveId(pickDocOutlineActiveId(offsets, OUTLINE_ACTIVE_THRESHOLD))
   }, [bodyRef, items, scrollRef])
+  syncActiveRef.current = syncActiveNow
 
   /** 滚动时按帧合并测量：一帧内多次 scroll 只算一次 DOM 位置 */
   const scheduleSyncActive = useCallback(() => {
+    // 点击大纲后的平滑滚动期间忽略滚动位置计算，每次滚动事件给锁定续期
+    if (scrollLockRef.current?.isLocked()) {
+      scrollLockRef.current.keep()
+      return
+    }
     if (frameRef.current != null) return
     frameRef.current = window.requestAnimationFrame(() => {
       frameRef.current = null
@@ -66,7 +84,12 @@ export function useDocEditorOutline(options: DocEditorOutlineOptions) {
   const jumpTo = useCallback(
     (item: DocOutlineItem) => {
       if (!scrollDocBlockIntoView(bodyRef.current, scrollRef.current, item.path)) return
+      if (frameRef.current != null) {
+        window.cancelAnimationFrame(frameRef.current)
+        frameRef.current = null
+      }
       setActiveId(item.id)
+      scrollLockRef.current?.lock()
     },
     [bodyRef, scrollRef],
   )
@@ -86,6 +109,7 @@ export function useDocEditorOutline(options: DocEditorOutlineOptions) {
   useEffect(
     () => () => {
       if (frameRef.current != null) window.cancelAnimationFrame(frameRef.current)
+      scrollLockRef.current?.dispose()
     },
     [],
   )
