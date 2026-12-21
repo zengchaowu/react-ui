@@ -78,6 +78,12 @@ export function BsDocumentTable({
    */
   const [cellEditorState, setCellEditorState] = useState<BsDocumentEditorState | null>(null)
   const cellControllerRef = useRef<DocEditorController | null>(null)
+  /**
+   * 单元格展示态 HTML 缓存：表格数据不可变，未改动格子的值引用保持不变。
+   * 输入时只重算变化的那一格，避免整张表每敲一个字都全量深拷贝 + 生成 HTML。
+   */
+  const cellHtmlCacheRef = useRef<Map<string, { source: unknown; html: string }> | null>(null)
+  if (!cellHtmlCacheRef.current) cellHtmlCacheRef.current = new Map()
 
   /**
    * 渲染派生值（列宽、列宽百分比、行高、对齐、行列数）一次算齐。
@@ -97,7 +103,7 @@ export function BsDocumentTable({
 
   /**
    * 把光标落到点击位置：内嵌编辑器提交并布局完成后，用点击的视口坐标做命中测试。
-   * 命中失败（点在格子空白处等）退回内容末尾，与旧输入框行为一致。
+   * 命中失败（点在格子空白处等）退回内容末尾。
    */
   const placeCellCaret = useCallback((point?: CellCaretPoint) => {
     const controller = cellControllerRef.current
@@ -172,6 +178,7 @@ export function BsDocumentTable({
 
   useEffect(
     () => () => {
+      editorContextRef.current?.setActiveCellScope?.(null)
       cellControllerRef.current?.destroy()
       cellControllerRef.current = null
     },
@@ -204,8 +211,18 @@ export function BsDocumentTable({
 
   /** 单元格展示态 HTML：段落 / 标题 / 列表 / 图片 / 代码块都由 shared 统一输出 */
   function cellHtml(row: number, col: number): string {
-    const blocks = workDocTableCellBlocks(latestDataRef.current, row, col)
-    return docToHtml({ type: 'doc', content: blocks })
+    const data = latestDataRef.current
+    const source = data.rows[row]?.[col] ?? ''
+    const key = `${row}:${col}`
+    const cache = cellHtmlCacheRef.current!
+    const cached = cache.get(key)
+    if (cached && cached.source === source) return cached.html
+    const html = docToHtml({
+      type: 'doc',
+      content: workDocTableCellBlocks(data, row, col),
+    })
+    cache.set(key, { source, html })
+    return html
   }
 
   function onCellPointerDown(
