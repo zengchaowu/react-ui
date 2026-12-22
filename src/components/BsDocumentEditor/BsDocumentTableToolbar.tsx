@@ -34,7 +34,11 @@ export function BsDocumentTableToolbar({ state, actions }: BsDocumentTableToolba
       contentEditable={false}
       role="toolbar"
       aria-label={t('commonDocEditor.tableActions')}
-      onPointerDown={(event) => event.stopPropagation()}
+      onPointerDown={(event) => {
+        event.stopPropagation()
+        event.preventDefault()
+      }}
+      onMouseDown={(event) => event.preventDefault()}
     >
       <button type="button" tabIndex={-1} className={buttonClass} onClick={() => actions.fitWidth()}>
         <svg width="16" height="16" fill="none" viewBox="0 0 16 16" aria-hidden="true">

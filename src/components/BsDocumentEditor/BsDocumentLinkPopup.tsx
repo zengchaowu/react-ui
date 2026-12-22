@@ -13,7 +13,6 @@ import { createFlip } from '@zengchaowu/ui-shared/components/CwPopup/plugins/fli
 import { createPosition } from '@zengchaowu/ui-shared/components/CwPopup/plugins/position'
 import { createOffset } from '@zengchaowu/ui-shared/components/CwPopup/plugins/offset'
 import { createPreventOverflow } from '@zengchaowu/ui-shared/components/CwPopup/plugins/prevent-overflow'
-import { CW_GLASS_FROSTED_MENU_CHROME_CLASS } from '@zengchaowu/ui-shared/components/CwContextMenu/styles'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
 import { DocToolbarIcon } from './DocToolbarIcon'
 import type { BsDocumentLinkStyle } from '@zengchaowu/ui-shared/components/BsDocumentEditor/linkStyle'
@@ -74,10 +73,10 @@ export function BsDocumentLinkPopup({
     <CwPopup
       modelValue={modelValue}
       virtualReference={reference}
-      placement="top-start"
+      placement="bottom-start"
       trigger="manual"
       plugins={plugins}
-      popupClass={`${CW_GLASS_FROSTED_MENU_CHROME_CLASS} w-[26rem] p-4 ![box-shadow:var(--shadow-2)]`}
+      popupClass="w-[26rem] rounded-xl border border-[var(--border-color)] bg-[var(--bg-color-container)] p-4 ![box-shadow:var(--shadow-2)]"
       triggerClass=""
       closeOnClickOutside
       dismissGraceMs={250}

@@ -4,6 +4,7 @@ import type {
   PointerEvent as ReactPointerEvent,
 } from 'react'
 import type {
+  BsDocumentEditorActions,
   BsDocumentEditorState,
   BsDocumentTableData,
 } from '@zengchaowu/ui-shared/components/BsDocumentEditor/types'
@@ -78,6 +79,24 @@ export function BsDocumentTable({
    */
   const [cellEditorState, setCellEditorState] = useState<BsDocumentEditorState | null>(null)
   const cellControllerRef = useRef<DocEditorController | null>(null)
+  /** 内嵌编辑器实例：首按进入单元格后，用它补起坐标驱动的拖选手势 */
+  const cellEditorRef = useRef<BsDocumentEditorActions | null>(null)
+  /**
+   * 展示态上按下时的视口坐标。
+   *
+   * 首次按下发生在展示态 DOM 上、编辑器随后才挂载，浏览器原生拖选锚点随之失效；
+   * 挂载完成时若指针仍未抬起，就以按下点为锚点补起编辑器的坐标拖选。
+   */
+  const pressedPointRef = useRef<CellCaretPoint | null>(null)
+  const clearPressedPoint = useCallback(() => {
+    pressedPointRef.current = null
+  }, [])
+  /** 指针仍按着：把这次按下补成拖选（点击场景抬起后无选区变化，同样安全） */
+  const resumePressedSelection = useCallback(() => {
+    const point = pressedPointRef.current
+    if (!point) return
+    cellEditorRef.current?.beginPointerGestureAt({ clientX: point.x, clientY: point.y })
+  }, [])
   /**
    * 单元格展示态 HTML 缓存：表格数据不可变，未改动格子的值引用保持不变。
    * 输入时只重算变化的那一格，避免整张表每敲一个字都全量深拷贝 + 生成 HTML。
@@ -116,6 +135,17 @@ export function BsDocumentTable({
     controller.execute({ type: 'setSelection', selection: { anchor: target, head: target } })
   }, [])
 
+  /** DOM 提交后定位光标，并在指针仍按着时接管这次拖选 */
+  const placeCellCaretAfterRender = useCallback(
+    (point?: CellCaretPoint) => {
+      window.requestAnimationFrame(() => {
+        placeCellCaret(point)
+        resumePressedSelection()
+      })
+    },
+    [placeCellCaret, resumePressedSelection],
+  )
+
   /** 进入编辑：按下即进入（不等抬起），光标直接落到点击位置 */
   const beginCell = useCallback(
     (row: number, col: number, point?: CellCaretPoint) => {
@@ -124,7 +154,7 @@ export function BsDocumentTable({
       if (row < 0 || row >= data.rows.length || col < 0 || col >= workDocTableColumnCount(data)) return
       if (activeCellRef.current?.row === row && activeCellRef.current?.col === col) {
         // 已在编辑这一格：只按这次点击重新定位光标
-        window.requestAnimationFrame(() => placeCellCaret(point))
+        placeCellCaretAfterRender(point)
         return
       }
       const doc: DocDocument = {
@@ -171,9 +201,9 @@ export function BsDocumentTable({
         })
       }
       // DOM 提交后再定位：rAF 保证活动格内的编辑器已挂载并完成布局
-      window.requestAnimationFrame(() => placeCellCaret(point))
+      placeCellCaretAfterRender(point)
     },
-    [placeCellCaret, readonly],
+    [placeCellCaretAfterRender, readonly],
   )
 
   useEffect(
@@ -201,8 +231,13 @@ export function BsDocumentTable({
       const target = event.target
       if (!(target instanceof Element)) return
       if (target.closest('[data-cw-doc-cell-editor]')) return
+      const host = rootRef.current
       const cell = target.closest('[data-cw-doc-cell]')
-      if (cell && rootRef.current?.contains(cell)) return
+      if (cell && host?.contains(cell)) return
+      // 表格自己的工具栏 / 行列操作条 / 插入圆点都属于当前表格界面：
+      // 点它们只作用在表格上，不能退出正在进行的单元格编辑
+      const table = host?.closest('[data-doc-table]')
+      if (table && table.contains(target)) return
       if (target.closest('.bs-doc-body')) endCellEditing()
     }
     document.addEventListener('pointerdown', onDocumentPointerDown, true)
@@ -236,6 +271,12 @@ export function BsDocumentTable({
     const target = event.target
     // 点的是正在编辑的内嵌编辑器：交给它自己处理光标
     if (target instanceof Element && target.closest('[data-cw-doc-cell-editor]')) return
+    // 不让浏览器把焦点 / 原生选区锚点留在随后会被替换掉的展示态 DOM 上，
+    // 拖选由编辑器挂载后按坐标接管
+    event.preventDefault()
+    pressedPointRef.current = { x: event.clientX, y: event.clientY }
+    window.addEventListener('pointerup', clearPressedPoint, { once: true, capture: true })
+    window.addEventListener('pointercancel', clearPressedPoint, { once: true, capture: true })
     beginCell(row, col, { x: event.clientX, y: event.clientY })
   }
 
@@ -341,7 +382,7 @@ export function BsDocumentTable({
                       onMouseOver={stopEditorEvent}
                       onMouseOut={stopEditorEvent}
                     >
-                      <BsDocumentEditor state={cellEditorState} embedded />
+                      <BsDocumentEditor ref={cellEditorRef} state={cellEditorState} embedded />
                     </div>
                   ) : (
                     <div

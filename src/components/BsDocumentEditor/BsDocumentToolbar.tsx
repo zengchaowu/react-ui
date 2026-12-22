@@ -151,6 +151,7 @@ export function BsDocumentToolbar({
     { type: 'italic', icon: 'italic', label: t('commonDocEditor.italic') },
     { type: 'underline', icon: 'underline', label: t('commonDocEditor.underline') },
     { type: 'strike', icon: 'strike', label: t('commonDocEditor.strike') },
+    { type: 'code', icon: 'code', label: t('commonDocEditor.inlineCode') },
   ]
 
   /** 对齐按钮 */

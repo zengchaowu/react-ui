@@ -332,5 +332,6 @@
   --launcher-window-titlebar-height: 2.125rem;
   --letter-spacing-body: -0.15px;
   --markdown-inline-code-bg: color-mix(in srgb, var(--text-color-anti) 12%, transparent);
+  --doc-mark-highlight-bg: color-mix(in srgb, var(--warning-color-6) 32%, transparent);
   --text-color-explorer: rgba(255, 255, 255, 72%);
 }

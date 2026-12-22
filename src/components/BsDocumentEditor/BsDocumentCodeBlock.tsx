@@ -162,6 +162,7 @@ export function BsDocumentCodeBlock({ node, path }: BsDocumentCodeBlockProps) {
         className="!my-0"
         copyText={code}
         contentHeight={displayHeight}
+        contentHeightTransition={dragHeight == null}
         highlighted={highlighted}
         borderInteractive={!readonly}
         onBorderPointerDown={onBorderPointerDown}

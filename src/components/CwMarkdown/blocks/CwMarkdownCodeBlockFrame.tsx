@@ -26,6 +26,8 @@ export interface CwMarkdownCodeBlockFrameProps {
   defaultExpanded?: boolean
   /** 可编辑代码块正文高度；普通 Markdown 不传 */
   contentHeight?: number | null
+  /** 正文高度变化是否带 280ms 过渡；拖拽调整高度时传 false 以跟手 */
+  contentHeightTransition?: boolean
   /** 仅点击最外框本身时触发，子内容不会冒泡成整块选中 */
   onBorderPointerDown?: (event: ReactPointerEvent<HTMLElement>) => void
   /** 是否启用四边 3px 选中热区 */
@@ -51,6 +53,7 @@ export function CwMarkdownCodeBlockFrame({
   copyText,
   defaultExpanded = true,
   contentHeight,
+  contentHeightTransition = true,
   onBorderPointerDown,
   onExpandedChange,
   borderInteractive = false,
@@ -186,7 +189,9 @@ export function CwMarkdownCodeBlockFrame({
                   height: expanded ? `${contentHeight}px` : '0px',
                   minHeight: expanded ? undefined : 0,
                   maxHeight: 'none',
-                  transition: 'height 280ms cubic-bezier(0.4, 0, 0.2, 1)',
+                  transition: contentHeightTransition
+                    ? 'height 280ms cubic-bezier(0.4, 0, 0.2, 1)'
+                    : 'none',
                 }
               : undefined
           }

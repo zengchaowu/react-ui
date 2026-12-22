@@ -295,6 +295,19 @@
   color: inherit;
 }
 
+/* 链接基础样式放在下划线 / 删除线之前，避免 text-decoration: none 把 mark 的线清掉 */
+.bs-doc-mark-link {
+  cursor: pointer;
+  border-radius: 0.1875rem;
+  color: var(--brand-color-6);
+  text-decoration: none;
+}
+
+.bs-doc-mark-link:hover {
+  background-color: var(--bg-color-component-hover);
+  text-decoration-line: underline;
+}
+
 .bs-doc-mark-underline {
   text-decoration-line: underline;
   text-underline-offset: 0.15em;
@@ -317,20 +330,10 @@
   font-size: 0.92em;
 }
 
-.bs-doc-mark-link {
-  cursor: pointer;
-  border-radius: 0.1875rem;
-  color: var(--brand-color-6);
-  text-decoration: none;
-}
-
-.bs-doc-mark-link:hover {
-  background-color: var(--bg-color-component-hover);
-  text-decoration: underline;
-}
-
+/* 未显式指定底色时（AI Markdown <mark> / 外部粘贴）用默认高亮底色；显式颜色由内联样式覆盖 */
 .bs-doc-mark-highlight {
   border-radius: 0.125rem;
+  background-color: var(--doc-mark-highlight-bg);
 }
 
 /* 行内 atom：图片 / 表格跟随文字排版，右侧留一点空隙避免行尾光标贴住 */

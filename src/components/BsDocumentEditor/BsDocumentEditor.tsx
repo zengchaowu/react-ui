@@ -313,6 +313,7 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
         },
         getHtml: () => docToHtml(controller.getState().doc),
         getText: () => docPlainText(controller.getState().doc),
+        beginPointerGestureAt: (point) => selectionSync.beginPointerGestureAt(point),
       }),
       [controller],
     )
@@ -555,9 +556,9 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
             readonly={isReadonly}
             onChange={link.setBubbleOpen}
             onOpen={link.openBubbleLink}
-            onEdit={() => link.openEditor()}
+            onEdit={link.editBubbleLink}
             onCopy={link.copyBubbleLink}
-            onRemove={link.remove}
+            onRemove={link.removeBubbleLink}
             onHover={link.setLinkBubbleHovered}
           />
           ) : null}

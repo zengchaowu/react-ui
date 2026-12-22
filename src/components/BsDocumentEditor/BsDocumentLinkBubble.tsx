@@ -71,14 +71,14 @@ export function BsDocumentLinkBubble({
       placement="top"
       trigger="manual"
       plugins={plugins}
-      popupClass={`${CW_GLASS_FROSTED_MENU_CHROME_CLASS} ![overflow:visible] p-1 ![box-shadow:var(--shadow-2)]`}
+      popupClass={`${CW_GLASS_FROSTED_MENU_CHROME_CLASS} ![overflow:visible] ![box-shadow:var(--shadow-2)]`}
       triggerClass=""
       closeOnClickOutside
       onUpdateModelValue={onChange}
     >
       <div
         data-doc-link-bubble=""
-        className="flex items-center"
+        className="flex items-center p-1"
         onMouseEnter={() => onHover(true)}
         onMouseLeave={() => onHover(false)}
       >

@@ -56,6 +56,8 @@ export function useDocEditorSelectionSync(options: DocEditorSelectionSyncOptions
         beginPointerGesture: () => latest.current.input.beginPointerGesture(),
         commitSelectionFromDom: () => latest.current.input.commitSelectionFromDom(),
         syncPointerGestureSelection: () => latest.current.input.syncPointerGestureSelection(),
+        selectPointerRange: (anchor, pointer) =>
+          latest.current.input.selectPointerRange(anchor, pointer),
         syncSelectionToDom: () => latest.current.input.syncSelectionToDom(),
       },
       afterRender: (run) => requestAnimationFrame(run),
@@ -199,6 +201,11 @@ export function useDocEditorSelectionSync(options: DocEditorSelectionSyncOptions
     }
   }, [gesture])
 
+  /** 首按发生在旧 DOM（表格单元格展示态）时：以按下点补起坐标驱动的手势 */
+  function beginPointerGestureAt(point: { clientX: number; clientY: number }): void {
+    gesture.beginAt(point)
+  }
+
   return {
     bodyFocused,
     isSelecting: gesture.isSelecting,
@@ -209,5 +216,6 @@ export function useDocEditorSelectionSync(options: DocEditorSelectionSyncOptions
     onBodyBlur,
     onPointerDown,
     focusBodyStart,
+    beginPointerGestureAt,
   }
 }

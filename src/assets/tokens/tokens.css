@@ -455,6 +455,9 @@
   /* Markdown 行内 `code` 背景：相对正文叠一层，随主题变深浅，勿写死浅色 hex */
   --markdown-inline-code-bg: color-mix(in srgb, var(--text-color-primary) 6%, transparent);
 
+  /* 文档行内高亮未指定颜色时的默认底色（AI Markdown `<mark>` / 外部粘贴兜底） */
+  --doc-mark-highlight-bg: #fff3bf;
+
   /* 富文本编辑器行内芯片（文件引用 / @人）默认底 */
   --rich-editor-inline-chip-bg: var(--brand-color-light-bg-1);
   /* 富文本编辑器选中芯片高亮 */

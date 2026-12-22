@@ -357,7 +357,10 @@ export function BsDocumentTableAxisControls({
               title={t('commonDocEditor.tableInsertColumn')}
               onPointerEnter={() => setDotHover({ axis: 'col', edge: dot.index })}
               onPointerLeave={() => setDotHover(null)}
-              onPointerDown={(event) => event.stopPropagation()}
+              onPointerDown={(event) => {
+                event.stopPropagation()
+                event.preventDefault()
+              }}
               onClick={() => onInsertColumn?.(dot.index)}
             >
               {/* 静止圆点与加号圈是两个图层：圆点常驻，加号圈 hover 时从中心放大盖住它 */}
@@ -410,7 +413,10 @@ export function BsDocumentTableAxisControls({
               title={t('commonDocEditor.tableInsertRow')}
               onPointerEnter={() => setDotHover({ axis: 'row', edge: index })}
               onPointerLeave={() => setDotHover(null)}
-              onPointerDown={(event) => event.stopPropagation()}
+              onPointerDown={(event) => {
+                event.stopPropagation()
+                event.preventDefault()
+              }}
               onClick={() => onInsertRow?.(index)}
             >
               {/* 静止圆点与加号圈是两个图层：圆点常驻，加号圈 hover 时从中心放大盖住它 */}

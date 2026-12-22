@@ -19,6 +19,7 @@ import { createPosition } from '@zengchaowu/ui-shared/components/CwPopup/plugins
 import { createOffset } from '@zengchaowu/ui-shared/components/CwPopup/plugins/offset'
 import { createFlip } from '@zengchaowu/ui-shared/components/CwPopup/plugins/flip'
 import { createAdaptiveHeight } from '@zengchaowu/ui-shared/components/CwPopup/plugins/adaptive-height'
+import { createPreventOverflow } from '@zengchaowu/ui-shared/components/CwPopup/plugins/prevent-overflow'
 import type { CwDropdownProps, CwDropdownTriggerSlotScope } from './types'
 import type { CwDropdownItem } from '@zengchaowu/ui-shared/components/CwDropdown/types'
 import {
@@ -43,6 +44,7 @@ const popupPlugins = [
   createFlip({ padding: 8 }),
   createPosition(),
   createOffset({ offset: 6 }),
+  createPreventOverflow({ padding: 8 }),
 ]
 
 const TRIGGER_FOCUSABLE_SELECTOR =
