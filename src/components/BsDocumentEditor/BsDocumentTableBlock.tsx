@@ -34,7 +34,7 @@ import type { DocNode } from '@zengchaowu/shared/functions/editor/doc/docTypes'
 import type { BsDocumentTableToolbarActions } from '@zengchaowu/ui-shared/components/BsDocumentEditor/types'
 import { useBsDocumentEditorContext } from './context'
 import { docPathKey } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomMapping'
-import { BsDocumentTable } from './BsDocumentTable'
+import { BsDocumentTable, type BsDocumentTableHandle } from './BsDocumentTable'
 import { BsDocumentTableToolbar } from './BsDocumentTableToolbar'
 import { BsDocumentTableAxisControls } from './BsDocumentTableAxisControls'
 
@@ -64,6 +64,7 @@ export function BsDocumentTableBlock({
 }: BsDocumentTableBlockProps) {
   const { controller, state, readonly, uploadImage } = useBsDocumentEditorContext()
   const hostRef = useRef<HTMLSpanElement | null>(null)
+  const tableRef = useRef<BsDocumentTableHandle | null>(null)
   /**
    * 表格的悬停 / 聚焦状态：事件监听、点到外部收起、状态去重都在 shared，
    * 这里只把状态接进 React 状态。
@@ -142,22 +143,30 @@ export function BsDocumentTableBlock({
 
   function insertRow(at: number) {
     if (!data) return
-    writeData(insertWorkDocTableRow(data, at))
+    const next = insertWorkDocTableRow(data, at)
+    tableRef.current?.applyStructureChange({ axis: 'row', kind: 'insert', at }, next)
+    writeData(next)
   }
 
   function deleteRow(at: number) {
     if (!data) return
-    writeData(deleteWorkDocTableRows(data, at))
+    const next = deleteWorkDocTableRows(data, at)
+    tableRef.current?.applyStructureChange({ axis: 'row', kind: 'delete', at }, next)
+    writeData(next)
   }
 
   function insertColumn(at: number) {
     if (!data) return
-    writeData(insertWorkDocTableColumnFitted(data, at, availableWidth()))
+    const next = insertWorkDocTableColumnFitted(data, at, availableWidth())
+    tableRef.current?.applyStructureChange({ axis: 'col', kind: 'insert', at }, next)
+    writeData(next)
   }
 
   function deleteColumn(at: number) {
     if (!data) return
-    writeData(deleteWorkDocTableColumns(data, at))
+    const next = deleteWorkDocTableColumns(data, at)
+    tableRef.current?.applyStructureChange({ axis: 'col', kind: 'delete', at }, next)
+    writeData(next)
   }
 
   function resizeColumn(index: number, width: number) {
@@ -281,6 +290,7 @@ export function BsDocumentTableBlock({
       data-doc-offset={inline ? atomStart : undefined}
     >
       <BsDocumentTable
+        ref={tableRef}
         modelValue={data}
         headerRow={header.headerRow}
         headerColumn={header.headerColumn}

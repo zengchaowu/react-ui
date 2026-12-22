@@ -1,4 +1,14 @@
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  forwardRef,
+  useCallback,
+  useContext,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import type {
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
@@ -15,10 +25,12 @@ import { docToHtml } from '@zengchaowu/shared/functions/editor/doc/docHtmlWriter
 import type { DocDocument } from '@zengchaowu/shared/functions/editor/doc/docTypes'
 import {
   moveWorkDocTableCell,
+  remapWorkDocTableActiveCell,
   resolveWorkDocTableRenderModel,
   setWorkDocTableCellBlocks,
   workDocTableCellBlocks,
   workDocTableColumnCount,
+  type WorkDocTableStructureChange,
 } from '@zengchaowu/shared/functions/work/workDocTable'
 import { docPointAtClientPosition } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomHitTest'
 import { BsDocumentEditorContext } from './context'
@@ -51,13 +63,18 @@ export interface BsDocumentTableProps {
 /** 点击落点（视口坐标） */
 type CellCaretPoint = { x: number; y: number }
 
-export function BsDocumentTable({
+/** 表格组件暴露给表格块的命令：行列增删前同步正在编辑的单元格坐标 */
+export interface BsDocumentTableHandle {
+  applyStructureChange: (change: WorkDocTableStructureChange, next: BsDocumentTableData) => void
+}
+
+export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTableProps>(function BsDocumentTable({
   modelValue,
   headerRow = true,
   headerColumn = false,
   readonly = false,
   onChange,
-}: BsDocumentTableProps) {
+}, ref) {
   const editorContext = useContext(BsDocumentEditorContext)
   const rootRef = useRef<HTMLDivElement | null>(null)
   /** 最新的表格数据：连续输入时 props 回流有延迟，回写以这里为准 */
@@ -71,6 +88,12 @@ export function BsDocumentTable({
   const [activeCell, setActiveCell] = useState<{ row: number; col: number } | null>(null)
   /** 活动格镜像：回调闭包里读最新值，避免因 activeCell 变化重建 beginCell */
   const activeCellRef = useRef<{ row: number; col: number } | null>(null)
+  /** 工具条结构变化预期到达的新行列数：用来区分自己发起的增删列与外部结构变化 */
+  const expectedStructureShapeRef = useRef<{ rows: number; cols: number } | null>(null)
+  const lastTableShapeRef = useRef({
+    rows: modelValue.rows.length,
+    cols: workDocTableColumnCount(modelValue),
+  })
   /**
    * 单元格编辑器的状态：**只创建一次**。
    *
@@ -119,6 +142,55 @@ export function BsDocumentTable({
     setActiveCell(null)
     editorContextRef.current?.setActiveCellScope?.(null)
   }, [])
+
+  /**
+   * 行列增删前的坐标同步：正在编辑的格子跟着原内容一起移位。
+   *
+   * 不这样做的话活动格还停在旧下标，原内容会被内嵌编辑器继续占用新插入的列 / 行；
+   * 删除包含活动格的行列则直接退出编辑。
+   */
+  const applyStructureChange = useCallback(
+    (change: WorkDocTableStructureChange, next: BsDocumentTableData) => {
+      const at = activeCellRef.current
+      if (!at) return
+      const mapped = remapWorkDocTableActiveCell(at, change)
+      if (!mapped) {
+        expectedStructureShapeRef.current = null
+        endCellEditing()
+        return
+      }
+      expectedStructureShapeRef.current = {
+        rows: next.rows.length,
+        cols: workDocTableColumnCount(next),
+      }
+      if (mapped !== at) {
+        activeCellRef.current = mapped
+        setActiveCell(mapped)
+      }
+    },
+    [endCellEditing],
+  )
+
+  useImperativeHandle(ref, () => ({ applyStructureChange }), [applyStructureChange])
+
+  /** 外部结构变化（撤销 / 协作）无法可靠映射活动格时退出编辑，避免内容写进错位的格子 */
+  useLayoutEffect(() => {
+    const shape = {
+      rows: modelValue.rows.length,
+      cols: workDocTableColumnCount(modelValue),
+    }
+    const last = lastTableShapeRef.current
+    const shapeChanged = shape.rows !== last.rows || shape.cols !== last.cols
+    lastTableShapeRef.current = shape
+    if (!shapeChanged) return
+    const expected = expectedStructureShapeRef.current
+    if (expected && expected.rows === shape.rows && expected.cols === shape.cols) {
+      expectedStructureShapeRef.current = null
+      return
+    }
+    expectedStructureShapeRef.current = null
+    if (activeCellRef.current) endCellEditing()
+  }, [modelValue, endCellEditing])
 
   /**
    * 把光标落到点击位置：内嵌编辑器提交并布局完成后，用点击的视口坐标做命中测试。
@@ -398,4 +470,4 @@ export function BsDocumentTable({
       </table>
     </div>
   )
-}
+})
