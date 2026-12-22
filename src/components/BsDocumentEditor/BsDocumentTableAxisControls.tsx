@@ -8,7 +8,7 @@ import {
   resolveWorkDocTableDotHighlight,
   workDocTableColBoundaries,
   workDocTableRowBoundaries,
-  workDocTableRowEdges,
+  workDocTableRowEdgeItems,
   type WorkDocTableCellAnchor,
 } from '@zengchaowu/shared/functions/work/workDocTableLayout'
 import {
@@ -68,6 +68,8 @@ export interface BsDocumentTableAxisControlsProps {
   /** 行数 / 列数：控制条只按格子数量画，尺寸全部从真实 DOM 测量 */
   rowCount: number
   colCount: number
+  /** 表格挂载窗口 / 行高变化版本号：变化时重新测量（行窗口化后窗口切换不改宿主尺寸） */
+  layoutRevision: number
   /** 表格所在节点容器的选择器，用于测量单元格位置 */
   scopeSelector?: string
   /** 行列控制条 / 插入圆点是否可见；列宽行高拖拽热区不受此开关影响 */
@@ -104,6 +106,7 @@ export interface BsDocumentTableAxisControlsProps {
 export function BsDocumentTableAxisControls({
   rowCount,
   colCount,
+  layoutRevision,
   scopeSelector,
   controlsVisible,
   canInsertImage = true,
@@ -271,11 +274,12 @@ export function BsDocumentTableAxisControls({
 
   useEffect(() => {
     observerRef.current?.remeasure()
-  }, [rowCount, colCount])
+  }, [rowCount, colCount, layoutRevision])
 
   const colBoundaries = useMemo(() => workDocTableColBoundaries(layout.colSegments), [layout])
-  const rowBoundaries = useMemo(() => workDocTableRowBoundaries(layout.rowSegments), [layout])
-  const rowEdges = useMemo(() => workDocTableRowEdges(layout.rowSegments), [layout])
+  const rowBoundaries = useMemo(() => workDocTableRowBoundaries(layout.rowSegments, rowCount), [layout, rowCount])
+  /** 行插入圆点：`index` 是真实插入位置（窗口化后仍映射到真实行下标） */
+  const rowEdges = useMemo(() => workDocTableRowEdgeItems(layout.rowSegments), [layout])
   const dotHighlight = useMemo(() => resolveWorkDocTableDotHighlight(dotHover, layout), [dotHover, layout])
 
   const isDotHovered = (axis: 'col' | 'row', edge: number) =>
@@ -402,30 +406,30 @@ export function BsDocumentTableAxisControls({
               style={styleOf(resolveDocTableRowBarStyle(segment))}
             />
           ))}
-          {rowEdges.map((edge, index) => (
+          {rowEdges.map((edge) => (
             <button
-              key={`row-dot-${index}`}
+              key={`row-dot-${edge.index}`}
               type="button"
               tabIndex={-1}
               className={dotClass}
-              style={styleOf(resolveDocTableRowDotStyle(edge, index, rowEdges.length))}
+              style={styleOf(resolveDocTableRowDotStyle(edge.at, edge.index, rowCount + 1))}
               aria-label={t('commonDocEditor.tableInsertRow')}
               title={t('commonDocEditor.tableInsertRow')}
-              onPointerEnter={() => setDotHover({ axis: 'row', edge: index })}
+              onPointerEnter={() => setDotHover({ axis: 'row', edge: edge.index })}
               onPointerLeave={() => setDotHover(null)}
               onPointerDown={(event) => {
                 event.stopPropagation()
                 event.preventDefault()
               }}
-              onClick={() => onInsertRow?.(index)}
+              onClick={() => onInsertRow?.(edge.index)}
             >
               {/* 静止圆点与加号圈是两个图层：圆点常驻，加号圈 hover 时从中心放大盖住它 */}
               <span className={dotVisual} />
               <span
                 className="pointer-events-none absolute left-1/2 top-1/2 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[var(--brand-color-6)] text-white shadow-sm transition-all duration-150"
                 style={{
-                  transform: `translate(-50%, -50%) scale(${isDotHovered('row', index) ? 1.6 : 0.3})`,
-                  opacity: isDotHovered('row', index) ? 1 : 0,
+                  transform: `translate(-50%, -50%) scale(${isDotHovered('row', edge.index) ? 1.6 : 0.3})`,
+                  opacity: isDotHovered('row', edge.index) ? 1 : 0,
                 }}
               >
                 <PlusIcon />
@@ -435,8 +439,8 @@ export function BsDocumentTableAxisControls({
                 style={{
                   backgroundColor: 'var(--text-color-primary)',
                   color: 'var(--bg-color-container)',
-                  opacity: isDotHovered('row', index) ? 1 : 0,
-                  transitionDelay: isDotHovered('row', index) ? '300ms' : '0ms',
+                  opacity: isDotHovered('row', edge.index) ? 1 : 0,
+                  transitionDelay: isDotHovered('row', edge.index) ? '300ms' : '0ms',
                 }}
               >
                 {t('commonDocEditor.tableInsertRow')}

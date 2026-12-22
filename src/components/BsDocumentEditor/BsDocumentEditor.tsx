@@ -11,6 +11,7 @@ import type { ElementType, ReactNode } from 'react'
 import type { DocEditorState } from '@zengchaowu/shared/functions/editor/doc/docEditorState'
 import type { DocEditorCommand } from '@zengchaowu/shared/functions/editor/doc/docEditorCommands'
 import { docPlainText } from '@zengchaowu/shared/functions/editor/doc/docTree'
+import { docTopLevelBlockStartPoint } from '@zengchaowu/shared/functions/editor/doc/docVirtualization'
 import { docToHtml } from '@zengchaowu/shared/functions/editor/doc/docHtmlWriter'
 import type {
   BsDocumentEditorActions,
@@ -37,11 +38,11 @@ import { useDocEditorInsertPanel } from './useDocEditorInsertPanel'
 import { useDocEditorOverlay } from './useDocEditorOverlay'
 import { useDocEditorOutline } from './useDocEditorOutline'
 import { useDocEditorWindowShortcuts } from './useDocEditorWindowShortcuts'
+import { useDocEditorVirtualScroll } from './useDocEditorVirtualScroll'
 import { createDocEditorPlugins } from '@zengchaowu/ui-shared/components/BsDocumentEditor/pluginRuntime'
 import type { DocEditorPluginContext } from '@zengchaowu/ui-shared/components/BsDocumentEditor/plugins'
 import { docSelectionRect } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomCaret'
 import { docPathKey, findDocBlockElement } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomMapping'
-import { scrollDocBlockIntoView } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomScroll'
 import './bs-document-body.css'
 
 export interface BsDocumentEditorProps {
@@ -134,6 +135,32 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
     function execute(command: DocEditorCommand) {
       controller.execute(command)
     }
+
+    /**
+     * 顶层块窗口化：只挂载视口附近的块，窗口外用等高占位顶住滚动高度。
+     *
+     * 与 Vue 端一致：模型是唯一事实来源，DOM 只是投影，所以窗口外的块可以整体卸载。
+     */
+    const virtual = useDocEditorVirtualScroll({
+      bodyRef,
+      scrollRef,
+      state: editorState,
+      enabled: !embedded,
+      composingKeyRef,
+      // 点在未挂载区域（占位块）上：光标落到那一块的块首，窗口随即移过去
+      onSelectBlock: (index) => {
+        const point = docTopLevelBlockStartPoint(controller.getState().doc, index)
+        if (!point) return
+        bodyRef.current?.focus({ preventScroll: true })
+        controller.execute({ type: 'setSelection', selection: { anchor: point, head: point } })
+      },
+    })
+
+    // 换文档时重置虚拟高度索引：旧文档的高度不能套到新文档上
+    useEffect(() => {
+      virtual.reset()
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [controller])
 
     /** 工具栏命令：正在编辑表格单元格时应用到单元格控制器，否则应用到外层正文 */
     function executeToolbar(command: DocEditorCommand) {
@@ -242,7 +269,14 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
     const toolbar = useDocEditorToolbarLayout({ initial: state.toolbarLayout })
 
     /** 大纲：默认折叠成右侧浮动图标按钮；标题清单与滚动高亮由这里统一维护 */
-    const outline = useDocEditorOutline({ bodyRef, scrollRef, doc: editorState.doc })
+    const outline = useDocEditorOutline({
+      bodyRef,
+      scrollRef,
+      doc: editorState.doc,
+      // 窗口外的标题没有 DOM，位置与跳转都由虚拟高度索引换算
+      blockTop: virtual.blockTopVirtual,
+      scrollToBlock: virtual.scrollToBlock,
+    })
 
     useDocEditorWindowShortcuts({ embedded, state, readonly: isReadonly, execute })
 
@@ -309,11 +343,12 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
         },
         // 宿主自己摆放大纲时（outlineMode: 'none'）用它跳转，滚动计算不重复实现
         scrollToBlock: (path: readonly number[]) => {
-          scrollDocBlockIntoView(bodyRef.current, scrollRef.current, path)
+          virtual.scrollToBlock(path)
         },
         getHtml: () => docToHtml(controller.getState().doc),
         getText: () => docPlainText(controller.getState().doc),
         beginPointerGestureAt: (point) => selectionSync.beginPointerGestureAt(point),
+    cancelPointerGesture: () => selectionSync.cancelPointerGesture(),
       }),
       [controller],
     )
@@ -331,14 +366,19 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
 
     /** 非嵌入态用 CwDiv 自绘滚动条（工作台全局隐藏了原生滚动条）；嵌入态表格单元格保持普通滚动 div */
     const ScrollContainer = (embedded ? 'div' : CwDiv) as ElementType
+    /** 正文滚动：同时驱动大纲高亮与窗口重算 */
+    const onBodyScroll = () => {
+      outline.syncActive()
+      virtual.onScroll()
+    }
     const scrollContainerProps = embedded
-      ? { ref: scrollRef, className: 'bs-doc-cell-scroll', onScroll: outline.syncActive }
+      ? { ref: scrollRef, className: 'bs-doc-cell-scroll', onScroll: onBodyScroll }
       : {
           ref: bindScrollBox,
           className: `bs-doc-scroll min-h-0 flex-1${state.captureMode ? ' bs-doc-capture-mode' : ''}`,
           persistScrollbar: true,
           hideScrollbar: state.captureMode === true,
-          onScroll: outline.syncActive,
+          onScroll: onBodyScroll,
         }
 
     return (
@@ -438,13 +478,33 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
                   onCompositionStart={(event) => plugins.compositionStart(event.nativeEvent)}
                   onCompositionEnd={(event) => plugins.compositionEnd(event.nativeEvent)}
                   onPointerDown={selectionSync.onPointerDown}
+                  onPointerDownCapture={(event) => {
+                    if (!virtual.onPointerDownCapture(event.nativeEvent)) return
+                    // 拦在捕获阶段：否则指针手势会在 pointerup 时把原地的 DOM 选区写回模型
+                    event.preventDefault()
+                    event.stopPropagation()
+                    event.nativeEvent.stopImmediatePropagation()
+                  }}
                   onClick={(event) => input.onClick(event.nativeEvent)}
                   onDoubleClick={(event) => input.onDoubleClick(event.nativeEvent)}
                   onMouseOver={(event) => plugins.mouseOver(event.nativeEvent)}
                   onMouseOut={(event) => plugins.mouseOut(event.nativeEvent)}
                 >
-                  {editorState.doc.content.map((node, index) => (
-                    <BsDocumentNode key={blockRenderKey([index])} node={node} path={[index]} />
+                  {virtual.items.map((item) => (
+                    item.kind === 'spacer' ? (
+                      <div
+                        key={item.key}
+                        data-doc-virtual-spacer
+                        aria-hidden="true"
+                        style={{ height: `${item.height}px` }}
+                      />
+                    ) : (
+                      <BsDocumentNode
+                        key={blockRenderKey([item.index])}
+                        node={editorState.doc.content[item.index]!}
+                        path={[item.index]}
+                      />
+                    )
                   ))}
                 </div>
 

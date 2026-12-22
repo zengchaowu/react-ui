@@ -1,4 +1,5 @@
 export { default as CwExcelEditor } from './CwExcelEditor'
+export { default as CwExcelToolbar } from './CwExcelToolbar'
 export { defaultTexts as defaultCwExcelEditorTexts } from '@zengchaowu/ui-shared/components/CwExcelEditor/texts'
 export { createBlankWorkbook } from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
 export { parseExcelSource, workbookToArrayBuffer, workbookToBlob } from './functions/workbookIo'

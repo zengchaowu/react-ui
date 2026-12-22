@@ -25,9 +25,14 @@
 
 .bs-doc-table-cell {
   box-sizing: border-box;
-  padding: 0 0.5rem;
+  /*
+   * 顶部对齐 + 固定上内边距：单行内容在 40px 行高里仍然近似垂直居中，
+   * 增加换行撑高行时第一行不会向上跳；否则浏览器滚动锚定会把整页往下挤。
+   * 0.45rem 是让 24px 单行文本 + 边框仍落在 40px 行高内的取值。
+   */
+  padding: 0.45rem 0.5rem;
   border: 1px solid var(--border-color);
-  vertical-align: middle;
+  vertical-align: top;
   font-size: inherit;
   line-height: 1.5;
   word-break: break-word;
@@ -40,6 +45,16 @@
 .bs-doc-table-header-col {
   background-color: var(--bg-color-secondarycontainer);
   font-weight: 500;
+}
+
+/* 行窗口化的占位行：高度由内联 style 控制，不能继承单元格的内边距 / 边框 / 行高 */
+.bs-doc-table-spacer-cell {
+  padding: 0;
+  border: 0;
+  line-height: 0;
+  font-size: 0;
+  background: transparent;
+  pointer-events: none;
 }
 
 .bs-doc-table-text {
@@ -135,4 +150,21 @@
 
 .bs-doc-cell-editor-root .bs-doc-body {
   outline: none;
+}
+
+/* 跨格选区高亮：原生 Selection 跨 contenteditable 会被浏览器裁剪，改用 CSS Highlight 分段绘制 */
+::highlight(bs-doc-table-selection) {
+  background-color: var(--brand-color-1);
+  color: inherit;
+}
+
+/* 跨格选中时隐藏原生 selection 画色：原生选区只负责让浏览器派发 copy / cut 事件 */
+.bs-doc-table-host.bs-doc-table-cross-selecting ::selection {
+  background: transparent;
+  color: inherit;
+}
+
+/* 被跨格选区覆盖的单元格：整格高亮选中态（参考文档表格的单元格选中反馈） */
+.bs-doc-table-cell.bs-doc-table-cell-selected {
+  background-color: color-mix(in srgb, var(--brand-color-1) 16%, transparent);
 }

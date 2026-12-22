@@ -16,6 +16,7 @@ import {
   isDocTableTarget,
   isNestedDocCellEditorTarget,
 } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomFocus'
+import { invalidateDocDomGeometryCache } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomLines'
 import { keepDocCaretVisible } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomScroll'
 import { createDocPointerGesture } from '@zengchaowu/ui-shared/components/BsDocumentEditor/input/createDocPointerGesture'
 import type { useDocEditorInput } from './useDocEditorInput'
@@ -45,6 +46,9 @@ export function useDocEditorSelectionSync(options: DocEditorSelectionSyncOptions
   const pointerDownInsideTableRef = useRef(false)
   /** 抬起后复位表格按下标记的定时器 */
   const pointerResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /** 上一次投影时的文档引用：仅文档内容变化才需要落帧补量光标 */
+  const lastProjectedDocRef = useRef<unknown>(null)
+  const scrollFramePendingRef = useRef(false)
 
   // 全局监听只注册一次，回调里通过 ref 取最新一次渲染的依赖
   const latest = useRef({ state: options.state, readonly: options.readonly, input, execute: options.execute })
@@ -89,11 +93,22 @@ export function useDocEditorSelectionSync(options: DocEditorSelectionSyncOptions
     return keepDocCaretVisible(scrollRef.current, caret)
   }
 
-  /** 状态变化后的投影：写回 DOM 选区，在画光标前趁布局干净完成滚动，落帧后补量一次 */
+  /**
+   * 状态变化后的投影：写回 DOM 选区，在画光标前趁布局干净完成滚动。
+   * 仅文档内容变化时才落帧补量，纯光标移动不重复触发 Range 测量 / 强制 reflow。
+   */
   function projectSelection(): void {
+    const nextDoc = latest.current.state.doc
+    const docChanged = nextDoc !== lastProjectedDocRef.current
+    lastProjectedDocRef.current = nextDoc
+    if (docChanged) invalidateDocDomGeometryCache()
     latest.current.input.syncSelectionToDom((metrics) => scrollCaretIntoView(metrics))
-    // 新块插入 / 字体回流会让行盒高度在下一帧才稳定，落帧后再量一次
-    requestAnimationFrame(() => void scrollCaretIntoView())
+    if (!docChanged || scrollFramePendingRef.current) return
+    scrollFramePendingRef.current = true
+    requestAnimationFrame(() => {
+      scrollFramePendingRef.current = false
+      void scrollCaretIntoView()
+    })
   }
 
   function syncSelectionToDom(): void {
@@ -206,6 +221,11 @@ export function useDocEditorSelectionSync(options: DocEditorSelectionSyncOptions
     gesture.beginAt(point)
   }
 
+  /** 取消格内拖选手势：表格接管跨格选区时调用 */
+  function cancelPointerGesture(): void {
+    gesture.cancel()
+  }
+
   return {
     bodyFocused,
     isSelecting: gesture.isSelecting,
@@ -217,5 +237,6 @@ export function useDocEditorSelectionSync(options: DocEditorSelectionSyncOptions
     onPointerDown,
     focusBodyStart,
     beginPointerGestureAt,
+    cancelPointerGesture,
   }
 }

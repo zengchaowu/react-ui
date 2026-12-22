@@ -91,17 +91,17 @@
   --bg-color-secondarycomponent-active: var(--brand-color-6);
   --bg-color-component-disabled: #eeeeee;
   --bg-color-specialcomponent: #ffffff;
-  /** CwExcelEditor，对齐 WPS 表格 */
-  --cw-excel-bg-chrome: #E7F2E4;
-  --cw-excel-bg-header: #F4F7F2;
+  /** CwExcelEditor，中性灰 + 蓝色选中态（参考 WPS 表格，不使用绿色主题） */
+  --cw-excel-bg-chrome: #F5F6F8;
+  --cw-excel-bg-header: #F0F2F5;
   --cw-excel-bg-cell: #ffffff;
   /** 单元格网格线（白底上需比页面 --border-color 略深，否则行间线几乎看不见） */
-  --cw-excel-border: #BFBFBF;
-  --cw-excel-text: #222222;
-  --cw-excel-text-muted: #808080;
-  --cw-excel-selection: #2B9A4B;
-  --cw-excel-selection-bg: #D9EED4;
-  --cw-excel-selection-text: #1B7A38;
+  --cw-excel-border: #D6D9DE;
+  --cw-excel-text: #1F2329;
+  --cw-excel-text-muted: #7A818C;
+  --cw-excel-selection: #3B82F6;
+  --cw-excel-selection-bg: #E8F1FF;
+  --cw-excel-selection-text: #1D4ED8;
   --cw-excel-font-cell: SimSun, "宋体", "Songti SC", serif;
   --cw-excel-font-ui: "Microsoft YaHei", "微软雅黑", sans-serif;
   /** 正文主色：纯黑 */

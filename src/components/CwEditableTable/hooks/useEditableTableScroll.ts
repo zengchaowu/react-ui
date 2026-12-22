@@ -9,6 +9,8 @@ import {
 
 /**
  * 表格滚动域：列窗同步、滚到边缘按块放大可视行列数，并保持横向停在增长后的右端。
+ *
+ * 边缘扩容检测放到 rAF 里并按时间门限节流，避免每个 scroll 事件同步读取布局属性触发强制回流。
  */
 export function useEditableTableScroll(opts: {
   onScrollStart: () => void
@@ -25,6 +27,12 @@ export function useEditableTableScroll(opts: {
   sheetViewport: () => HTMLElement | null
 }) {
   const { ignoreEdgeGrowRef, paintedScrollBucketRef } = opts
+  /** 边缘扩容检测最小间隔，避免每个 scroll 事件都测布局 */
+  const EDGE_CHECK_INTERVAL = 100
+  let edgeCheckFrame = 0
+  let edgeCheckAt = 0
+  let latestScrollTop = 0
+  let latestScrollLeft = 0
 
   function pinScrollLeft(viewport: HTMLElement, left: number) {
     const max = Math.max(0, viewport.scrollWidth - viewport.clientWidth)
@@ -54,6 +62,34 @@ export function useEditableTableScroll(opts: {
     requestAnimationFrame(step)
   }
 
+  function runEdgeCheck() {
+    edgeCheckFrame = 0
+    if (ignoreEdgeGrowRef.current > 0) return
+    const viewport = opts.sheetViewport()
+    if (!viewport) return
+    const scrollTop = latestScrollTop
+    const scrollLeft = latestScrollLeft
+    const now = performance.now()
+    if (
+      scrollTop > 0 &&
+      now - opts.rowGrowAtRef.current >= EDGE_GROW_INTERVAL &&
+      viewport.scrollHeight - scrollTop - viewport.clientHeight < EDGE_SLACK
+    ) {
+      opts.rowGrowAtRef.current = now
+      opts.setViewRows(opts.viewRowsRef.current + SHEET_ROW_CHUNK)
+    }
+    if (
+      scrollLeft > 0 &&
+      now - opts.colGrowAtRef.current >= EDGE_GROW_INTERVAL &&
+      viewport.scrollWidth - scrollLeft - viewport.clientWidth <= 1
+    ) {
+      opts.colGrowAtRef.current = now
+      const widthBefore = viewport.scrollWidth
+      opts.setViewCols(opts.viewColsRef.current + SHEET_COL_CHUNK)
+      keepHorizontalEnd(viewport, scrollLeft, widthBefore)
+    }
+  }
+
   function onTableScroll(scrollTop: number, scrollLeft: number) {
     opts.onScrollStart()
     opts.syncColumnWindow(scrollLeft)
@@ -65,24 +101,12 @@ export function useEditableTableScroll(opts: {
       opts.schedulePaint()
     }
     if (ignoreEdgeGrowRef.current > 0) return
-    const viewport = opts.sheetViewport()
-    if (!viewport) return
+    latestScrollTop = scrollTop
+    latestScrollLeft = scrollLeft
     const now = performance.now()
-    if (
-      scrollTop > 0 &&
-      viewport.scrollHeight - scrollTop - viewport.clientHeight < EDGE_SLACK &&
-      now - opts.rowGrowAtRef.current >= EDGE_GROW_INTERVAL
-    ) {
-      opts.rowGrowAtRef.current = now
-      opts.setViewRows(opts.viewRowsRef.current + SHEET_ROW_CHUNK)
-    }
-    const slackRight = viewport.scrollWidth - scrollLeft - viewport.clientWidth
-    if (scrollLeft > 0 && slackRight <= 1 && now - opts.colGrowAtRef.current >= EDGE_GROW_INTERVAL) {
-      opts.colGrowAtRef.current = now
-      const widthBefore = viewport.scrollWidth
-      opts.setViewCols(opts.viewColsRef.current + SHEET_COL_CHUNK)
-      keepHorizontalEnd(viewport, scrollLeft, widthBefore)
-    }
+    if (now - edgeCheckAt < EDGE_CHECK_INTERVAL) return
+    edgeCheckAt = now
+    if (!edgeCheckFrame) edgeCheckFrame = requestAnimationFrame(runEdgeCheck)
   }
 
   return { onTableScroll }

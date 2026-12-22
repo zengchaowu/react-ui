@@ -630,6 +630,12 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       remoteAt: (row, col) => remoteSelectionMap.get(`${row}:${col}`) ?? null,
     })
 
+    function currentStructureTarget() {
+      const at = selectionRef.current ?? anchor()
+      const span = mergeCovering(getActiveSheet().merges, at.row, at.col)
+      return { at, span }
+    }
+
     useImperativeHandle(ref, () => ({
       focus: focusGrid,
       selectCell,
@@ -637,6 +643,16 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       refresh: () => {
         syncViewExtent(gridStateRef.current.cells, gridStateRef.current.merges, contentLayout, true)
         refreshGrid()
+      },
+      insertRowAbove: () => structure.insertRow(currentStructureTarget().at.row),
+      insertRowBelow: () => {
+        const target = currentStructureTarget()
+        structure.insertRow(target.at.row + (target.span?.rowspan ?? 1))
+      },
+      insertColumnLeft: () => structure.insertColumn(currentStructureTarget().at.col),
+      insertColumnRight: () => {
+        const target = currentStructureTarget()
+        structure.insertColumn(target.at.col + (target.span?.colspan ?? 1))
       },
     }))
 

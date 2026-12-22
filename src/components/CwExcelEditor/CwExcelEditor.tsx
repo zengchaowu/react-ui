@@ -5,12 +5,18 @@ import type {
   PointerEvent as ReactPointerEvent,
 } from 'react'
 import { CwEditableTable } from '../CwEditableTable'
+import type { CwEditableTableHandle } from '../CwEditableTable'
+import { CwExcelToolbar } from './CwExcelToolbar'
 import { excelEditorBase } from '@zengchaowu/ui-shared/components/CwExcelEditor/styles'
 import { defaultTexts } from '@zengchaowu/ui-shared/components/CwExcelEditor/texts'
+import { tokenSolidColors } from '@zengchaowu/ui-shared/assets/tokens/tokenSolidColors'
 import type { CwExcelEditorEmits, CwExcelEditorHandle } from './types'
 import type {
+  CwExcelCellStyle,
   CwExcelEditorProps,
   CwExcelSheet,
+  CwExcelToolbarActions,
+  CwExcelToolbarState,
   CwExcelWorkbook,
 } from '@zengchaowu/ui-shared/components/CwExcelEditor/types'
 import type {
@@ -20,9 +26,18 @@ import type {
 } from '@zengchaowu/ui-shared/components/CwEditableTable/types'
 import { useExcelSheetTabs } from './hooks/useExcelSheetTabs'
 import { useMirroredState } from '../CwEditableTable/hooks/useMirroredState'
+import { insertSheetAt } from '@zengchaowu/shared/functions/editable-table/editableTableSheetEdits'
+import {
+  applyEditableCellStyle,
+  EDITABLE_SHEET_FONT_SIZE,
+  toggleEditableCellStyleFlag,
+  writeEditableCellStyle,
+  type EditableCellStylePatch,
+} from '@zengchaowu/shared/functions/editable-table/editableTableFormatting'
 import {
   cloneWorkbook,
   createBlankWorkbook,
+  mergeCovering,
   normalizeWorkbook,
 } from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
 import {
@@ -212,6 +227,114 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
       applyWorkbook(next)
     }
 
+    /** 工具栏作用的活动单元格：落在合并区时取合并锚点 */
+    function toolbarAnchor() {
+      const at = selection ?? anchorFor(workbookRef.current.sheets[sheetIndexRef.current], headerRow)
+      const merge = mergeCovering(
+        workbookRef.current.sheets[sheetIndexRef.current]?.merges ?? [],
+        at.row,
+        at.col,
+      )
+      return merge ? { row: merge.row, col: merge.col } : at
+    }
+
+    const activeCellStyle: CwExcelCellStyle | null = (() => {
+      const at = toolbarAnchor()
+      return workbook.sheets[sheetIndex]?.styles?.[at.row]?.[at.col] ?? null
+    })()
+
+    const canUndoNow = () => (collab ? collab.canUndo() : undoStackRef.current.length > 0)
+    const canRedoNow = () => (collab ? collab.canRedo() : redoStackRef.current.length > 0)
+
+    const toolbarState: CwExcelToolbarState = {
+      canUndo: !previewing && canUndoNow(),
+      canRedo: !previewing && canRedoNow(),
+      fontSize: activeCellStyle?.fontSize ?? EDITABLE_SHEET_FONT_SIZE,
+      bold: activeCellStyle?.bold === true,
+      italic: activeCellStyle?.italic === true,
+      underline: activeCellStyle?.underline === true,
+      strike: activeCellStyle?.strike === true,
+      color: activeCellStyle?.color ?? null,
+      fill: activeCellStyle?.fill ?? null,
+      align: activeCellStyle?.align ?? 'left',
+      hasBorder: Boolean(
+        activeCellStyle?.border
+        && (activeCellStyle.border.left
+          || activeCellStyle.border.right
+          || activeCellStyle.border.top
+          || activeCellStyle.border.bottom),
+      ),
+    }
+
+    function updateActiveCellStyle(
+      update: (current: CwExcelCellStyle | null) => CwExcelCellStyle | null,
+    ) {
+      if (previewing) return
+      const at = toolbarAnchor()
+      const sourceWorkbook = workbookRef.current
+      const sourceSheet = sourceWorkbook.sheets[sheetIndexRef.current]
+      const next = cloneWorkbook(sourceWorkbook)
+      const sheet = next.sheets[sheetIndexRef.current]
+      if (!sourceSheet || !sheet) return
+      // 只改样式：单元格 / 合并 / 宽高保持同一引用，内核只刷新样式，不重置滚动与选区
+      sheet.cells = sourceSheet.cells
+      sheet.merges = sourceSheet.merges
+      sheet.colWidths = sourceSheet.colWidths
+      sheet.rowHeights = sourceSheet.rowHeights
+      const current = sheet.styles?.[at.row]?.[at.col] ?? null
+      writeEditableCellStyle(sheet, at.row, at.col, update(current))
+      applyWorkbook(next)
+    }
+
+    function patchActiveCellStyle(patch: EditableCellStylePatch) {
+      updateActiveCellStyle((current) => applyEditableCellStyle(current, patch))
+    }
+
+    function toggleActiveCellFlag(flag: 'bold' | 'italic' | 'underline' | 'strike') {
+      updateActiveCellStyle((current) => toggleEditableCellStyleFlag(current, flag))
+    }
+
+    const THIN_BORDER = { style: 'thin' as const, color: tokenSolidColors.black }
+
+    const kernelRef = useRef<CwEditableTableHandle | null>(null)
+
+    const toolbarActions: CwExcelToolbarActions = {
+      undo: () => {
+        if (collab) collab.undo()
+        else undo()
+      },
+      redo: () => {
+        if (collab) collab.redo()
+        else redo()
+      },
+      insertRowAbove: () => kernelRef.current?.insertRowAbove(),
+      insertRowBelow: () => kernelRef.current?.insertRowBelow(),
+      insertColLeft: () => kernelRef.current?.insertColumnLeft(),
+      insertColRight: () => kernelRef.current?.insertColumnRight(),
+      insertSheet: () => {
+        if (previewing) return
+        const created = insertSheetAt(workbookRef.current, sheetIndexRef.current + 1)
+        applyWorkbook(created.workbook)
+        selectSheet(created.index)
+      },
+      setFontSize: (size) => patchActiveCellStyle({ fontSize: size || null }),
+      toggleBold: () => toggleActiveCellFlag('bold'),
+      toggleItalic: () => toggleActiveCellFlag('italic'),
+      toggleUnderline: () => toggleActiveCellFlag('underline'),
+      toggleStrike: () => toggleActiveCellFlag('strike'),
+      setColor: (color) => patchActiveCellStyle({ color: color || null }),
+      setFill: (fill) => patchActiveCellStyle({ fill: fill || null }),
+      setAlign: (align) => patchActiveCellStyle({ align }),
+      toggleBorder: () => {
+        patchActiveCellStyle({
+          border: toolbarState.hasBorder
+            ? null
+            : { left: THIN_BORDER, right: THIN_BORDER, top: THIN_BORDER, bottom: THIN_BORDER },
+        })
+      },
+      clearFormat: () => updateActiveCellStyle(() => null),
+    }
+
     function selectSheet(index: number) {
       if (index === sheetIndexRef.current) return
       setSheetIndex(index)
@@ -353,7 +476,12 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
           </div>
         ) : null}
 
+        {!previewing ? (
+          <CwExcelToolbar state={toolbarState} actions={toolbarActions} texts={texts} />
+        ) : null}
+
         <CwEditableTable
+          ref={kernelRef}
           modelValue={activeGrid}
           headerRow={headerRow}
           mode={mode}

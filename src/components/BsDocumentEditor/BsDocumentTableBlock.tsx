@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   appendWorkDocTableCellBlocks,
   applyWorkDocTableColumnWidths,
@@ -71,6 +71,9 @@ export function BsDocumentTableBlock({
    */
   const [interactivity, setInteractivity] = useState<WorkDocTableInteractivityState>({ focused: false, hovered: false })
   const focused = interactivity.focused
+  /** 表格挂载窗口 / 行高变化版本号：驱动行列控制条重新测量 */
+  const [tableLayoutRevision, setTableLayoutRevision] = useState(0)
+  const notifyTableLayoutChange = useCallback(() => setTableLayoutRevision((value) => value + 1), [])
 
   const data = readDocTableData(node)
   const latestDataRef = useRef(data)
@@ -89,7 +92,7 @@ export function BsDocumentTableBlock({
     controller.execute({
       type: 'setNodeAttrs',
       path,
-      attrs: { grid: JSON.stringify(next) },
+      attrs: { table: next },
     })
   }
 
@@ -296,6 +299,7 @@ export function BsDocumentTableBlock({
         headerColumn={header.headerColumn}
         readonly={readonly}
         onChange={writeData}
+        onLayoutChange={notifyTableLayoutChange}
       />
       {!readonly ? (
         <BsDocumentTableToolbar state={toolbarState} actions={toolbarActions} />
@@ -304,6 +308,7 @@ export function BsDocumentTableBlock({
         <BsDocumentTableAxisControls
           rowCount={rowCount}
           colCount={colCount}
+          layoutRevision={tableLayoutRevision}
           controlsVisible={toolbarState.focused}
           canInsertImage={Boolean(uploadImage)}
           onInsertRow={insertRow}

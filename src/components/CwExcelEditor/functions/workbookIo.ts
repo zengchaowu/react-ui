@@ -183,8 +183,14 @@ function readStyleTable(xml: string, theme: Record<string, string>) {
     const size = Number(childByName(font, 'sz')?.getAttribute('val') || 0)
     const color = colorOf(childByName(font, 'color'), theme)
     const bold = childByName(font, 'b') != null
+    const italic = childByName(font, 'i') != null
+    const underline = childByName(font, 'u') != null
+    const strike = childByName(font, 'strike') != null || childByName(font, 's') != null
     return {
       bold,
+      italic,
+      underline,
+      strike,
       color: color && color !== tokenSolidColors.black ? color : '',
       fontSize: size > 0 && size !== 11 ? size : 0,
     }
@@ -204,12 +210,15 @@ function readStyleTable(xml: string, theme: Record<string, string>) {
       : borders[Number(xf.getAttribute('borderId') || 0)]
     const style: CwExcelCellStyle = {}
     if (font?.bold) style.bold = true
+    if (font?.italic) style.italic = true
+    if (font?.underline) style.underline = true
+    if (font?.strike) style.strike = true
     if (font?.color) style.color = font.color
     if (font?.fontSize) style.fontSize = font.fontSize
     if (fill) style.fill = fill
     if (align) style.align = align
     if (border) style.border = border
-    return style.bold || style.color || style.fontSize || style.fill || style.align || style.border ? style : null
+    return style.bold || style.italic || style.underline || style.strike || style.color || style.fontSize || style.fill || style.align || style.border ? style : null
   })
 }
 

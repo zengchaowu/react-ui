@@ -86,6 +86,8 @@ export function EditableGridCell({
     const next = { ...(css ?? {}) }
     delete next.color
     delete next.fontWeight
+    delete next.fontStyle
+    delete next.textDecoration
     delete next.fontSize
     delete next.lineHeight
     return next as CSSProperties
@@ -95,6 +97,8 @@ export function EditableGridCell({
     const next: Record<string, string> = {}
     if (css?.color) next.color = css.color
     if (css?.fontWeight) next.fontWeight = css.fontWeight
+    if (css?.fontStyle) next.fontStyle = css.fontStyle
+    if (css?.textDecoration) next.textDecoration = css.textDecoration
     if (css?.fontSize) next.fontSize = css.fontSize
     if (css?.lineHeight) next.lineHeight = css.lineHeight
     return next as CSSProperties

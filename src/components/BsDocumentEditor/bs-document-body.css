@@ -56,6 +56,7 @@
  */
 .bs-doc-body > :first-child {
   margin-top: 0;
+  padding-top: 0;
 }
 
 /*
@@ -90,10 +91,6 @@
   100% {
     opacity: 0;
   }
-}
-
-.bs-doc-body > * + * {
-  margin-top: 0.25em;
 }
 
 .bs-doc-body p {
@@ -382,4 +379,89 @@
   100% {
     background-color: transparent;
   }
+}
+
+/*
+ * 顶层块垂直节奏（虚拟化高度的前提）。
+ *
+ * 一个顶层块「占多高」必须只由它自己决定：
+ * - 顶层块一律 `margin-top: 0`，不再有块间外边距折叠；
+ * - 上方间距放到本块的 `padding-top`（属于本块盒高，透明块视觉不变）；
+ * - 下方间距放到本块的 `margin-bottom`（量高时按「本块顶部到下一个兄弟顶部」计入本块槽位）。
+ * 这样相邻块是真实块还是窗口化的占位块，都不会改变本块量到的高度，
+ * 否则窗口边界处的测量值会互相拉扯（测量 → 窗口移动 → 再测量）形成死循环。
+ */
+.bs-doc-body > * {
+  margin-top: 0;
+  margin-bottom: 0.25em;
+}
+
+/* 段落后间距 0.25em（上方间距由上一块承担） */
+.bs-doc-body > p {
+  margin: 0 0 0.25em;
+}
+
+/* 标题：原来的 margin-top 折算成 padding-top（先扣掉上一块默认的 0.25em） */
+.bs-doc-body > h1 {
+  margin: 0 0 0.35em;
+  padding-top: 0.93em;
+}
+
+.bs-doc-body > h2 {
+  margin: 0 0 0.3em;
+  padding-top: 0.8em;
+}
+
+.bs-doc-body > h3 {
+  margin: 0 0 0.25em;
+  padding-top: 0.66em;
+}
+
+.bs-doc-body > h4 {
+  margin: 0 0 0.2em;
+  padding-top: 0.6em;
+}
+
+.bs-doc-body > h5 {
+  margin: 0 0 0.2em;
+  padding-top: 0.53em;
+}
+
+.bs-doc-body > h6 {
+  margin: 0 0 0.2em;
+  padding-top: 0.52em;
+}
+
+.bs-doc-body > ul,
+.bs-doc-body > ol {
+  margin: 0 0 0.35em;
+  padding-top: 0.1em;
+}
+
+.bs-doc-body > blockquote {
+  margin: 0 0 0.65em;
+  padding-top: 0.4em;
+}
+
+.bs-doc-body > .bs-doc-code-block {
+  margin: 0 0 0.65em;
+  padding-top: 0.4em;
+}
+
+.bs-doc-body > .bs-doc-rule {
+  margin: 0 0 0.25em;
+}
+
+/*
+ * 顶层块窗口化的占位块。
+ *
+ * 高度就是模型里被折叠掉的那一段块槽位高度之和，因此不能带任何外边距 / 内边距：
+ * 间距已经由上一块的 margin-bottom 与下一块的 padding-top 承担。
+ * 占位块本身可接收指针事件：点它就是「跳转到这一段」。
+ */
+.bs-doc-body > [data-doc-virtual-spacer] {
+  margin-top: 0;
+  margin-bottom: 0;
+  padding: 0;
+  pointer-events: auto;
 }

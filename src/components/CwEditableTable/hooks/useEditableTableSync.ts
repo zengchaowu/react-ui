@@ -147,8 +147,15 @@ export function useEditableTableSync(options: UseEditableTableSyncOptions) {
     }
     if (!modelValue) return
     const current = gridStateRef.current
-    // 自己刚 publish 出去又被宿主原样传回来：cells/merges 是同一引用，直接跳过
-    if (modelValue.cells === current.cells && modelValue.merges === current.merges) return
+    // 自己刚 publish 出去又被宿主原样传回来：cells/merges 是同一引用直接跳过；
+    // 只改了样式（工具栏加粗 / 颜色等）时只刷新样式，不重置滚动与列宽
+    if (modelValue.cells === current.cells && modelValue.merges === current.merges) {
+      if (modelValue.styles !== current.styles) {
+        setGridState(toGrid(modelValue))
+        refreshGrid()
+      }
+      return
+    }
     setEditing(false)
     setTypeover(null)
     draftStore.set('')
