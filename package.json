@@ -4396,7 +4396,11 @@
     "build:fast": "pnpm run sync-asset && vite build --mode lib-fast && node scripts/sync-package-exports.mjs",
     "storybook": "pnpm run sync-asset && storybook dev -p 6007",
     "build-storybook": "pnpm run sync-asset && storybook build",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "publish:patch": "node scripts/publish.mjs patch",
+    "publish:minor": "node scripts/publish.mjs minor",
+    "publish:major": "node scripts/publish.mjs major",
+    "publish:prerelease": "node scripts/publish.mjs prerelease"
   },
   "peerDependencies": {
     "@zengchaowu/ui-shared-3d": "workspace:^0.1.2",
