@@ -221,7 +221,11 @@ export function BsDocumentTableBlock({
     const nodes: DocNode[] = []
     for (const file of files) {
       const result = await uploadImage(file)
-      nodes.push({ type: 'image', attrs: { src: result.publicUrl, alt: file.name } })
+      // 图片是行内 atom：单元格里也包进段落，保证图片左右都能落光标与输入文本
+      nodes.push({
+        type: 'paragraph',
+        content: [{ type: 'image', attrs: { src: result.publicUrl, alt: file.name } }],
+      })
     }
     const current = latestDataRef.current
     if (!nodes.length || !current) return

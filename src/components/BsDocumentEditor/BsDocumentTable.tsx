@@ -21,7 +21,6 @@ import type {
 import { createDocEditorController, type DocEditorController } from '@zengchaowu/shared/functions/editor/doc/createDocEditorController'
 import type { DocEditorState } from '@zengchaowu/shared/functions/editor/doc/docEditorState'
 import { docPointAtEnd } from '@zengchaowu/shared/functions/editor/doc/docPoint'
-import { docToHtml } from '@zengchaowu/shared/functions/editor/doc/docHtmlWriter'
 import { normalizeDocSelection } from '@zengchaowu/shared/functions/editor/doc/docSelection'
 import type { DocDocument, DocPoint } from '@zengchaowu/shared/functions/editor/doc/docTypes'
 import {
@@ -51,13 +50,14 @@ import { DOC_TABLE_ROW_SPACER_ATTR } from '@zengchaowu/ui-shared/components/BsDo
 import { useDocTableRowVirtualScroll } from './useDocTableRowVirtualScroll'
 import { BsDocumentEditorContext } from './context'
 import { BsDocumentEditor } from './BsDocumentEditor'
+import { BsDocumentReadonlyView } from './BsDocumentReadonlyView'
 import './bs-document-table.css'
 
 /**
  * 文档内嵌表格（React 版）。
  *
  * 单元格支持块级内容（段落 / 标题 / 列表 / 引用 / 图片 / 代码块等，禁止嵌套表格）：
- * 展示态用 shared 的 `docToHtml` 渲染只读 HTML；按下单元格时直接把 `embedded`
+ * 展示态用同一套只读文档树组件渲染；按下单元格时直接把 `embedded`
  * 模式的迷你 `BsDocumentEditor` 渲染进当前 `<td>`，复用同一套输入 / 插件 / 斜杠菜单，
  * 单元格的 padding / border / 垂直居中 / 表头底色全部沿用原 td 样式。
  * 行列增删、列宽行高拖拽、表头开关以及右键菜单由宿主的 `BsDocumentTableAxisControls`
@@ -126,6 +126,13 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
   /** 内嵌编辑器实例：首按进入单元格后，用它补起坐标驱动的拖选手势 */
   const cellEditorRef = useRef<BsDocumentEditorActions | null>(null)
   /**
+   * 只接受实例、不接受卸载时的 null：切换活动格时旧格卸载可能晚于新格挂载，
+   * 旧格传来的 null 不能把新格实例清掉；清空在退出编辑 / 表格卸载时统一处理。
+   */
+  const setCellEditorRef = useCallback((instance: BsDocumentEditorActions | null) => {
+    if (instance) cellEditorRef.current = instance
+  }, [])
+  /**
    * 展示态上按下时的视口坐标。
    *
    * 首次按下发生在展示态 DOM 上、编辑器随后才挂载，浏览器原生拖选锚点随之失效；
@@ -133,7 +140,12 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
    */
   const pressedPointRef = useRef<CellCaretPoint | null>(null)
   /** 跨格拖选候选起点：按下时记录所在格与格内文档点 */
-  const dragCandidateRef = useRef<{ pointerId: number; anchor: WorkDocTableSelectionPoint } | null>(null)
+  const dragCandidateRef = useRef<{
+    pointerId: number
+    anchor: WorkDocTableSelectionPoint
+    /** 本次拖选是否已被表格层接管过（跨过格），拖回起始格时仍需按坐标更新单格选区 */
+    ownsSelection: boolean
+  } | null>(null)
   /** 当前跨格选区；DOM 选区只负责高亮，复制 / 删除由表格层按模型处理 */
   const tableSelectionRef = useRef<WorkDocTableSelection | null>(null)
   const clearPressedPoint = useCallback(() => {
@@ -146,11 +158,11 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
     cellEditorRef.current?.beginPointerGestureAt({ clientX: point.x, clientY: point.y })
   }, [])
   /**
-   * 单元格展示态 HTML 缓存：表格数据不可变，未改动格子的值引用保持不变。
-   * 输入时只重算变化的那一格，避免整张表每敲一个字都全量深拷贝 + 生成 HTML。
+   * 单元格展示态文档缓存：表格数据不可变，未改动格子的值引用保持不变。
+   * 输入时只重算变化的那一格，避免整张表每敲一个字都全量重建文档。
    */
-  const cellHtmlCacheRef = useRef<Map<string, { source: unknown; html: string }> | null>(null)
-  if (!cellHtmlCacheRef.current) cellHtmlCacheRef.current = new Map()
+  const cellDocCacheRef = useRef<Map<string, { source: unknown; doc: DocDocument }> | null>(null)
+  if (!cellDocCacheRef.current) cellDocCacheRef.current = new Map()
 
   /**
    * 渲染派生值（列宽、列宽百分比、行高、对齐、行列数）一次算齐。
@@ -166,6 +178,7 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
   const { items: rowItems } = useDocTableRowVirtualScroll({
     rootRef,
     heights: model.heights,
+    cacheKey: modelValue,
     pinnedRows,
     onLayoutChange,
   })
@@ -175,6 +188,7 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
     clearTableSelection()
     activeCellRef.current = null
     setActiveCell(null)
+    cellEditorRef.current = null
     editorContextRef.current?.setActiveCellScope?.(null)
   }, [])
 
@@ -297,6 +311,8 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
         setCellEditorState({
           controller,
           readonly,
+          // 单元格没有占位文案：展示态是空白，进入编辑也不能凭空多出 placeholder
+          placeholder: '',
           uploadImage: context?.uploadImage,
           highlightCode: context?.highlightCode,
         })
@@ -316,6 +332,7 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
 
   useEffect(
     () => () => {
+      cellEditorRef.current = null
       editorContextRef.current?.setActiveCellScope?.(null)
       cellControllerRef.current?.destroy()
       cellControllerRef.current = null
@@ -366,20 +383,17 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
     }
   }, [])
 
-  /** 单元格展示态 HTML：段落 / 标题 / 列表 / 图片 / 代码块都由 shared 统一输出 */
-  function cellHtml(row: number, col: number): string {
+  /** 单元格展示态文档：与进入编辑态使用同一份模型，展示由只读文档树组件渲染 */
+  function cellDoc(row: number, col: number): DocDocument {
     const data = latestDataRef.current
     const source = data.rows[row]?.[col] ?? ''
     const key = `${row}:${col}`
-    const cache = cellHtmlCacheRef.current!
+    const cache = cellDocCacheRef.current!
     const cached = cache.get(key)
-    if (cached && cached.source === source) return cached.html
-    const html = docToHtml({
-      type: 'doc',
-      content: workDocTableCellBlocks(data, row, col),
-    }, { annotate: true })
-    cache.set(key, { source, html })
-    return html
+    if (cached && cached.source === source) return cached.doc
+    const doc = workDocTableCellDocument(data, row, col)
+    cache.set(key, { source, doc })
+    return doc
   }
 
   function onCellPointerDown(
@@ -520,7 +534,7 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
     if (!td || !host.contains(td)) return
     const point = tablePointAtClientPosition(event.clientX, event.clientY)
     if (!point) return
-    dragCandidateRef.current = { pointerId: event.pointerId, anchor: point }
+    dragCandidateRef.current = { pointerId: event.pointerId, anchor: point, ownsSelection: false }
   }
 
   function onTableWindowPointerMove(event: PointerEvent): void {
@@ -531,14 +545,18 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
     if (!target) return
     const anchor = candidate.anchor
     if (target.row === anchor.row && target.col === anchor.col) {
+      // 普通格内拖选交给内嵌编辑器手势；只有表格接管过的拖选拖回起始格时
+      // 才由这里持续更新单格选区，直到松手
+      if (!candidate.ownsSelection) return
       if (tableSelectionRef.current) {
         tableSelectionRef.current = null
         clearTableSelectionDom()
-        applySingleCellSelection(anchor, target)
       }
+      applySingleCellSelection(anchor, target)
       return
     }
     if (!tableSelectionRef.current) cellEditorRef.current?.cancelPointerGesture?.()
+    candidate.ownsSelection = true
     tableSelectionRef.current = { anchor, head: target }
     if (event.cancelable) event.preventDefault()
     applyTableSelectionDom()
@@ -729,13 +747,15 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
                         onMouseOver={stopEditorEvent}
                         onMouseOut={stopEditorEvent}
                       >
-                        <BsDocumentEditor ref={cellEditorRef} state={cellEditorState} embedded />
+                        <BsDocumentEditor ref={setCellEditorRef} state={cellEditorState} embedded />
                       </div>
                     ) : (
-                      <div
-                        className="bs-doc-table-text bs-doc-body"
-                        dangerouslySetInnerHTML={{ __html: cellHtml(rowIndex, colIndex) }}
-                      />
+                      <div className="bs-doc-table-text bs-doc-body">
+                        <BsDocumentReadonlyView
+                          doc={cellDoc(rowIndex, colIndex)}
+                          highlightCode={editorContextRef.current?.highlightCode}
+                        />
+                      </div>
                     )}
                   </td>
                 ))}

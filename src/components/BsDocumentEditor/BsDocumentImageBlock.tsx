@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { downloadInBrowserResolved } from '@zengchaowu/shared/functions/download/downloadInBrowserResolved'
 import { createBrowserDownloadDepsFromGlobalThis } from '@zengchaowu/shared/functions/download/createBrowserDownloadDepsFromGlobalThis'
@@ -7,7 +7,11 @@ import {
   createDocImageAlignCommands,
   createDocImageReplaceAttrs,
   createDocImageResizeAttrs,
+  readDocImageFileNaturalSize,
+  readDocImageNaturalSize,
+  readDocImageNodeNaturalSize,
   readDocImageNodeView,
+  writeDocImageNaturalSize,
   resolveDocImageContainerWidth,
   resolveDocImageDisplayBox,
   resolveDocImageNaturalSize,
@@ -62,7 +66,10 @@ export function BsDocumentImageBlock({
   /** 拖拽中的临时宽度与位移；松手时才写回节点属性 */
   const [dragWidth, setDragWidth] = useState<number | null>(null)
   const [dragOffset, setDragOffset] = useState(0)
-  const [natural, setNatural] = useState({ width: 0, height: 0 })
+  const view = readDocImageNodeView({ node, path, doc: state.doc, inline })
+  const [natural, setNatural] = useState(
+    () => readDocImageNodeNaturalSize(node) ?? readDocImageNaturalSize(view.src) ?? { width: 0, height: 0 },
+  )
   const [containerWidth, setContainerWidth] = useState(0)
   const [alignMenuOpen, setAlignMenuOpen] = useState(false)
   const resizeRef = useRef({
@@ -73,7 +80,13 @@ export function BsDocumentImageBlock({
     direction: 1 as 1 | -1,
   })
 
-  const view = readDocImageNodeView({ node, path, doc: state.doc, inline })
+  const persistedNatural = readDocImageNodeNaturalSize(node)
+  useEffect(() => {
+    const next = persistedNatural ?? readDocImageNaturalSize(view.src) ?? { width: 0, height: 0 }
+    setNatural((previous) =>
+      previous.width === next.width && previous.height === next.height ? previous : next,
+    )
+  }, [persistedNatural?.width, persistedNatural?.height, view.src])
 
   /** 展示宽高：按原图比例换算，并受正文栏宽度约束 */
   const box = resolveDocImageDisplayBox({
@@ -83,21 +96,33 @@ export function BsDocumentImageBlock({
     containerWidth,
   })
 
-  const wrapperStyle = resolveDocImageWrapperStyle({
-    width: box.width,
-    offsetX: dragWidth != null ? dragOffset : view.offsetX,
-    inline,
-    align: view.align,
-  })
+  const wrapperStyle = {
+    ...resolveDocImageWrapperStyle({
+      width: box.width,
+      offsetX: dragWidth != null ? dragOffset : view.offsetX,
+      inline,
+      align: view.align,
+    }),
+    // 已知原图尺寸时用 aspect-ratio 预留高度：重挂时图片还没 load 也不会先塌成占位高度
+    ...(natural.width > 0 && natural.height > 0
+      ? { aspectRatio: `${box.width} / ${box.height}` }
+      : {}),
+  }
 
   function measure() {
     const img = imgRef.current
     if (!img) return
     const nextNatural = resolveDocImageNaturalSize(img, natural)
     if (nextNatural !== natural) setNatural(nextNatural)
+    writeDocImageNaturalSize(view.src, nextNatural)
     const nextWidth = resolveDocImageContainerWidth(img.closest('[data-doc-image]'), containerWidth)
     if (nextWidth && nextWidth !== containerWidth) setContainerWidth(nextWidth)
   }
+
+  useEffect(() => {
+    // 命中浏览器缓存时 load 可能已在挂载前完成，挂载后补测一次
+    measure()
+  }, [])
 
   /** 写回节点属性：走控制器，标脏与协同同步由宿主负责 */
   function updateAttrs(attrs: Record<string, unknown>) {
@@ -144,8 +169,8 @@ export function BsDocumentImageBlock({
     input.value = ''
     if (!file || !uploadImage) return
     try {
-      const result = await uploadImage(file)
-      updateAttrs(createDocImageReplaceAttrs(result, file))
+      const [result, natural] = await Promise.all([uploadImage(file), readDocImageFileNaturalSize(file)])
+      updateAttrs(createDocImageReplaceAttrs(result, file, natural))
     } catch (error) {
       console.warn('[bs-document-image] replace failed', error)
     }

@@ -10,6 +10,15 @@
   position: relative;
 }
 
+/*
+ * 虚拟窗口上沿挂载新块 / 上方图片或表格晚加载改变高度时，用浏览器原生 scroll anchoring
+ * 在布局阶段保锚点：不能改成 JS 写 scrollTop，否则会打断滚轮的平滑滚动动画，连续滚轮被吞掉。
+ */
+.bs-doc-scroll > .cw-div__viewport,
+.bs-doc-cell-scroll > .cw-div__viewport {
+  overflow-anchor: auto;
+}
+
 /* 截取模式：内容区铺满整屏，禁止滚动查看被裁掉的内容 */
 .bs-doc-capture-mode > .cw-div__viewport {
   overflow: hidden !important;

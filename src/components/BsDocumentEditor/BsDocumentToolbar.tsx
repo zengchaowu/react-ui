@@ -75,8 +75,9 @@ export function BsDocumentToolbar({
   const [blockTypeOpen, setBlockTypeOpen] = useState(false)
   const [fontColorOpen, setFontColorOpen] = useState(false)
   const [highlightOpen, setHighlightOpen] = useState(false)
-  const [lastFontColor, setLastFontColor] = useState<string | null>(null)
-  const [lastHighlightColor, setLastHighlightColor] = useState<string | null>(null)
+  /** 字体色 / 背景色是单向设置：选色只改这里和当前选区，选区变化不会反写工具栏 */
+  const [fontColor, setFontColor] = useState<string | null>(null)
+  const [highlightColor, setHighlightColor] = useState<string | null>(null)
 
   /**
    * 按钮的激活状态全部来自快照。
@@ -115,8 +116,6 @@ export function BsDocumentToolbar({
 
   const canUndo = snapshot.canUndo
   const canRedo = snapshot.canRedo
-  const currentFontColor = snapshot.fontColor
-  const currentHighlight = snapshot.highlight
 
   function execute(command: DocEditorCommand) {
     if (readonly) return
@@ -131,13 +130,13 @@ export function BsDocumentToolbar({
 
   function applyFontColor(color: string | null) {
     setFontColorOpen(false)
-    setLastFontColor(color)
+    setFontColor(color)
     execute(createDocColorCommand('textStyle', color))
   }
 
   function applyHighlight(color: string | null) {
     setHighlightOpen(false)
-    setLastHighlightColor(color)
+    setHighlightColor(color)
     execute(createDocColorCommand('highlight', color))
   }
 
@@ -277,13 +276,13 @@ export function BsDocumentToolbar({
           className={`${toolbarBtn} !rounded-r-none !pr-1`}
           title={t('commonDocEditor.fontColor')}
           aria-label={t('commonDocEditor.fontColor')}
-          onClick={() => applyFontColor(lastFontColor)}
+          onClick={() => applyFontColor(fontColor)}
         >
           <span className="relative flex h-4 w-4 items-center justify-center">
             <DocToolbarIcon name="font-color" size="0.875rem" />
             <span
               className="absolute bottom-0 left-1/2 h-0.5 w-[0.875rem] -translate-x-1/2 rounded-full"
-              style={{ backgroundColor: currentFontColor || lastFontColor || 'var(--text-color-primary)' }}
+              style={{ backgroundColor: fontColor || 'var(--text-color-primary)' }}
               aria-hidden="true"
             />
           </span>
@@ -304,7 +303,7 @@ export function BsDocumentToolbar({
             <div className="absolute left-0 top-full z-[var(--z-index-float)] mt-1">
               <BsDocColorPalette
                 colors={DOC_TEXT_COLORS}
-                value={currentFontColor}
+                value={fontColor}
                 defaultLabel={t('commonDocEditor.defaultColor')}
                 defaultSwatch="var(--text-color-primary)"
                 onSelect={applyFontColor}
@@ -320,13 +319,13 @@ export function BsDocumentToolbar({
           className={`${toolbarBtn} !rounded-r-none !pr-1`}
           title={t('commonDocEditor.highlight')}
           aria-label={t('commonDocEditor.highlight')}
-          onClick={() => applyHighlight(lastHighlightColor)}
+          onClick={() => applyHighlight(highlightColor)}
         >
           <span className="relative flex h-4 w-4 items-center justify-center">
             <DocToolbarIcon name="highlight" size="0.875rem" />
             <span
               className="absolute bottom-0 left-1/2 h-0.5 w-[0.875rem] -translate-x-1/2 rounded-full"
-              style={{ backgroundColor: currentHighlight || lastHighlightColor || 'transparent' }}
+              style={{ backgroundColor: highlightColor || 'transparent' }}
               aria-hidden="true"
             />
           </span>
@@ -347,7 +346,7 @@ export function BsDocumentToolbar({
             <div className="absolute left-0 top-full z-[var(--z-index-float)] mt-1">
               <BsDocColorPalette
                 colors={DOC_HIGHLIGHT_COLORS}
-                value={currentHighlight}
+                value={highlightColor}
                 defaultLabel={t('commonDocEditor.noColor')}
                 onSelect={applyHighlight}
               />

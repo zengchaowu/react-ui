@@ -111,7 +111,7 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
     }, [])
 
     const isReadonly = state.readonly === true || state.captureMode === true
-    const placeholder = state.placeholder || t('commonDocEditor.editorPlaceholder')
+    const placeholder = state.placeholder ?? t('commonDocEditor.editorPlaceholder')
 
     /* -------------------------------------------------------------- 状态订阅 */
 
@@ -450,8 +450,8 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
               className={embedded
                 ? 'bs-doc-cell-inner'
                 : [
-                  'mx-auto max-w-[52rem] px-6 pb-16 pt-10 sm:px-12',
-                  state.captureMode ? 'max-w-none px-14 pb-4 pt-6' : '',
+                  'mx-auto max-w-[52rem] px-6 sm:px-12',
+                  state.captureMode ? 'pb-4 pt-6' : 'pb-16 pt-10',
                 ].join(' ')}
             >
               {!embedded && headerState ? <BsDocumentHeader state={headerState} headerMeta={headerMeta} onFocusBody={selectionSync.focusBodyStart} /> : null}

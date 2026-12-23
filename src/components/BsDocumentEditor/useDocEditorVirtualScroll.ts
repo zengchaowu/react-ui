@@ -22,8 +22,12 @@ import {
   readDocVirtualViewport,
   scrollDocContentOffsetIntoView,
 } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomVirtualization'
+import { preloadDocImageNaturalSizes } from '@zengchaowu/ui-shared/components/BsDocumentEditor/image/docImageBlock'
 import { findDocBlockElement } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomMapping'
-import { scrollDocBlockIntoView } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomScroll'
+import {
+  revealDocBlockIntoView,
+  type DocBlockScrollController,
+} from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomScroll'
 
 /** 首帧用的视口高度（px）：还没量到滚动视口时先挂一批块 */
 const DEFAULT_VIEWPORT_HEIGHT = 1600
@@ -55,10 +59,13 @@ export function useDocEditorVirtualScroll(options: DocEditorVirtualOptions) {
   const { bodyRef, scrollRef, state, enabled } = options
   const sizerRef = useRef(createDocVirtualSizer())
   const sizer = sizerRef.current
-  const [scrollTop, setScrollTop] = useState(0)
-  const [viewportHeight, setViewportHeight] = useState(DEFAULT_VIEWPORT_HEIGHT)
+  /** 滚动位置与视口高度存 ref：滚动帧只在这里更新，窗口没变化时不触发 React 重渲染 */
+  const scrollTopRef = useRef(0)
+  const viewportHeightRef = useRef(DEFAULT_VIEWPORT_HEIGHT)
   /** 高度回写版本号：采集到新高度后让它 +1，驱动占位高度重算 */
   const [revision, setRevision] = useState(0)
+  /** 虚拟窗口变化版本号：只有挂载窗口/占位高度真正变化时才重渲染 */
+  const [, setRenderTick] = useState(0)
   const doc: DocDocument = state.doc
 
   /**
@@ -69,6 +76,8 @@ export function useDocEditorVirtualScroll(options: DocEditorVirtualOptions) {
    */
   const [revealIndex, setRevealIndex] = useState<number | null>(null)
   const pendingRevealRef = useRef<readonly number[] | null>(null)
+  const revealScrollRef = useRef<DocBlockScrollController | null>(null)
+  const revealTokenRef = useRef(0)
 
   /**
    * 必须常驻的顶层块下标。
@@ -93,23 +102,42 @@ export function useDocEditorVirtualScroll(options: DocEditorVirtualOptions) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [anchorKeyOf(state), headKeyOf(state), revealIndex])
 
+  /** 上一次构建的片段与签名：窗口与占位高度都没变时复用同一数组，滚动帧不触发重渲染 */
+  const itemsCacheRef = useRef<DocVirtualItem[]>([])
+  const itemsKeyRef = useRef('')
+  const pinnedRef = useRef(pinned)
+  pinnedRef.current = pinned
+
+  useEffect(() => {
+    if (enabled) preloadDocImageNaturalSizes(doc.content)
+  }, [doc, enabled])
+
   const items = useMemo<DocVirtualItem[]>(() => {
+    const content = doc.content
     if (!enabled) {
-      return doc.content.map((_, index) => ({ kind: 'block', key: `block:${index}`, index }))
+      const signature = `off|${content.length}`
+      if (signature === itemsKeyRef.current) return itemsCacheRef.current
+      itemsKeyRef.current = signature
+      itemsCacheRef.current = content.map((_, index) => ({ kind: 'block', key: `block:${index}`, index }))
+      return itemsCacheRef.current
     }
-    sizer.setBlocks(doc.content)
-    const plan = sizer.plan(scrollTop, viewportHeight)
-    return buildDocVirtualItems(sizer, plan, pinned)
+    sizer.setBlocks(content)
+    void revision
+    const plan = sizer.plan(scrollTopRef.current, viewportHeightRef.current)
+    const signature = `${content.length}|${plan.start}|${plan.end}|${plan.paddingTop}|${plan.paddingBottom}|${plan.totalHeight}|${pinned.join(',')}`
+    if (signature === itemsKeyRef.current) return itemsCacheRef.current
+    itemsKeyRef.current = signature
+    itemsCacheRef.current = buildDocVirtualItems(sizer, plan, pinned)
+    return itemsCacheRef.current
     // revision 参与依赖：实测高度回写后占位高度必须跟着变
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, enabled, scrollTop, viewportHeight, pinned, revision, sizer])
+  }, [doc, enabled, pinned, revision, sizer])
 
   /** 片段签名：窗口没变就不重量块，避免每个字符都触发一次布局读取 */
   const itemsKey = items
     .map((item) => (item.kind === 'spacer' ? `s${item.start}:${item.end}` : `${item.index}`))
     .join(',')
 
-  const measureTokenRef = useRef(0)
   /** 本帧已回写高度的次数与重置句柄（下一次 rAF 清零） */
   const revisionBudgetRef = useRef(0)
   const revisionFrameRef = useRef(0)
@@ -119,18 +147,15 @@ export function useDocEditorVirtualScroll(options: DocEditorVirtualOptions) {
 
   const measure = useCallback(() => {
     if (!enabled) return
-    const token = ++measureTokenRef.current
     if (revisionBudgetRef.current >= MAX_REVISION_PER_FRAME) return
     const root = bodyRef.current
     if (!root) return
     const indices = itemsRef.current.flatMap((item) => (item.kind === 'block' ? [item.index] : []))
     const measured = measureDocVirtualBlocks(root, indices)
-    if (!measured.length || token !== measureTokenRef.current) return
-    let changed = false
-    for (const entry of measured) {
-      if (sizer.measure(entry.index, entry.height) !== 0) changed = true
-    }
-    if (!changed) return
+    if (!measured.length) return
+    if (sizer.measureMany(measured) === 0) return
+    // 不在这里改 scrollTop：滚动位置交给浏览器原生 scroll anchoring（overflow-anchor: auto）。
+    // 手动写 scrollTop 会打断滚轮平滑滚动动画，连续上滚时遇到上方图片/表格首次挂载撑高会吞掉滚轮、表现为卡顿。
     revisionBudgetRef.current += 1
     if (!revisionFrameRef.current && typeof window !== 'undefined') {
       revisionFrameRef.current = window.requestAnimationFrame(() => {
@@ -165,18 +190,27 @@ export function useDocEditorVirtualScroll(options: DocEditorVirtualOptions) {
     const delta = currentOffset - previous.offset
     if (Math.abs(delta) < 0.5) return
     scroller.scrollTop = Math.max(0, scroller.scrollTop + delta)
-    setScrollTop(scroller.scrollTop)
+    scrollTopRef.current = scroller.scrollTop
   }, [doc, enabled, scrollRef, sizer, state.selection])
 
   const frameRef = useRef(0)
 
-  /** 同步滚动视口（按帧合并）：只改滚动位置，块高采集由窗口变化 / 尺寸变化触发 */
+  /**
+   * 同步滚动视口（按帧合并）。
+   *
+   * 视口位置先写 ref，再按新的挂载窗口签名判断是否需要重渲染：
+   * 在 overscan 缓冲内滚动时窗口与占位都不变，直接跳过 React 渲染。
+   */
   const syncViewport = useCallback(() => {
     const viewport = readDocVirtualViewport(scrollRef.current)
     if (!viewport) return
-    if (viewport.height > 0) setViewportHeight((value) => (Math.abs(value - viewport.height) > 0.5 ? viewport.height : value))
-    setScrollTop((value) => (Math.abs(value - viewport.scrollTop) > 0.5 ? viewport.scrollTop : value))
-  }, [scrollRef])
+    if (viewport.height > 0) viewportHeightRef.current = viewport.height
+    scrollTopRef.current = viewport.scrollTop
+    if (!enabled) return
+    const plan = sizer.plan(scrollTopRef.current, viewportHeightRef.current)
+    const signature = `${sizer.count}|${plan.start}|${plan.end}|${plan.paddingTop}|${plan.paddingBottom}|${plan.totalHeight}|${pinnedRef.current.join(',')}`
+    if (signature !== itemsKeyRef.current) setRenderTick((value) => value + 1)
+  }, [enabled, scrollRef, sizer])
 
   const onScroll = useCallback(() => {
     if (!enabled || typeof window === 'undefined') {
@@ -205,7 +239,13 @@ export function useDocEditorVirtualScroll(options: DocEditorVirtualOptions) {
       bodyObserver = new ResizeObserver(() => {
         const root = bodyRef.current
         if (!root) return
-        if (Math.abs(root.getBoundingClientRect().height - sizer.totalHeight()) < 2) return
+        const style = typeof getComputedStyle === 'function' ? getComputedStyle(root) : null
+        const contentHeight =
+          root.getBoundingClientRect().height -
+          (parseFloat(style?.paddingTop ?? '0') || 0) -
+          (parseFloat(style?.paddingBottom ?? '0') || 0)
+        if (Math.abs(contentHeight - sizer.totalHeight()) < 2) return
+        // 绘制前同步更新高度索引，避免窗口/占位落后一帧；滚动位置由原生 scroll anchoring 保持
         measure()
       })
       bodyObserver.observe(body)
@@ -217,6 +257,9 @@ export function useDocEditorVirtualScroll(options: DocEditorVirtualOptions) {
       frameRef.current = 0
       if (revisionFrameRef.current) window.cancelAnimationFrame(revisionFrameRef.current)
       revisionFrameRef.current = 0
+      revealTokenRef.current += 1
+      revealScrollRef.current?.cancel()
+      revealScrollRef.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -235,34 +278,79 @@ export function useDocEditorVirtualScroll(options: DocEditorVirtualOptions) {
     return root.getBoundingClientRect().top - viewportTop + sizer.offsetOf(path[0] ?? 0)
   }, [bodyRef, enabled, scrollRef, sizer])
 
+  const cancelRevealScroll = useCallback(() => {
+    revealTokenRef.current += 1
+    revealScrollRef.current?.cancel()
+    revealScrollRef.current = null
+    pendingRevealRef.current = null
+    setRevealIndex(null)
+  }, [])
+
+  /** 启动跳转动画：目标块常驻期间每帧按真实位置对齐，结束后再解除常驻 */
+  const startRevealScroll = useCallback((path: readonly number[], index: number, token: number) => {
+    const root = bodyRef.current
+    const scroller = scrollRef.current
+    if (!root || !scroller) {
+      if (token === revealTokenRef.current) setRevealIndex(null)
+      return
+    }
+    const handle = revealDocBlockIntoView(root, scroller, path, {
+      onDone: () => {
+        if (token !== revealTokenRef.current) return
+        revealScrollRef.current = null
+        setRevealIndex(null)
+      },
+    })
+    if (!handle) {
+      // 目标块仍未挂载：按虚拟高度兜底滚动
+      scrollDocContentOffsetIntoView(scroller, root, sizer.offsetOf(index))
+      if (token === revealTokenRef.current) setRevealIndex(null)
+      return
+    }
+    if (token !== revealTokenRef.current) {
+      handle.cancel()
+      return
+    }
+    revealScrollRef.current = handle
+  }, [bodyRef, scrollRef, sizer])
+
   /**
    * 把块滚到视口顶部。
    *
-   * 已挂载直接按真实位置滚；未挂载先让目标块临时挂载（`revealIndex`），
-   * 由下面的 layout effect 在提交后按真实位置滚动 —— 用估算高度会因累计误差落到目标之外。
+   * 目标块不在窗口里时先让 `revealIndex` 临时挂载，由下面的 layout effect 在提交后
+   * 启动逐帧对齐滚动；已挂载的目标也走同一套驱动，并在整个跳转期间保持常驻。
    */
   const scrollToBlock = useCallback((path: readonly number[]): boolean => {
     const root = bodyRef.current
-    if (!root) return false
-    if (findDocBlockElement(root, path)) return scrollDocBlockIntoView(root, scrollRef.current, path)
+    if (!root || !scrollRef.current) return false
+    const index = path[0] ?? 0
+    cancelRevealScroll()
+    const token = revealTokenRef.current
+    if (findDocBlockElement(root, path)) {
+      if (enabled) setRevealIndex(index)
+      startRevealScroll(path, index, token)
+      return true
+    }
     if (!enabled) return false
     pendingRevealRef.current = path
-    setRevealIndex(path[0] ?? 0)
+    setRevealIndex(index)
     return true
-  }, [bodyRef, enabled, scrollRef])
+  }, [bodyRef, cancelRevealScroll, enabled, scrollRef, startRevealScroll])
 
   useLayoutEffect(() => {
     if (revealIndex == null) return
-    const root = bodyRef.current
     const path = pendingRevealRef.current
+    if (!path) return
     pendingRevealRef.current = null
-    if (root && path && findDocBlockElement(root, path)) {
-      scrollDocBlockIntoView(root, scrollRef.current, path)
-    } else if (root) {
-      scrollDocContentOffsetIntoView(scrollRef.current, root, sizer.offsetOf(revealIndex))
+    const root = bodyRef.current
+    const token = revealTokenRef.current
+    if (!root || !findDocBlockElement(root, path)) {
+      if (root) scrollDocContentOffsetIntoView(scrollRef.current, root, sizer.offsetOf(revealIndex))
+      if (token === revealTokenRef.current) setRevealIndex(null)
+      return
     }
-    setRevealIndex(null)
-  }, [revealIndex, bodyRef, scrollRef, sizer])
+    startRevealScroll(path, revealIndex, token)
+  }, [revealIndex, bodyRef, scrollRef, sizer, startRevealScroll])
 
   /**
    * 点在占位块上：按内容坐标换算落点块。
@@ -284,12 +372,14 @@ export function useDocEditorVirtualScroll(options: DocEditorVirtualOptions) {
 
   /** 换文档时重置：旧文档的高度不能套到新文档上 */
   const reset = useCallback(() => {
+    cancelRevealScroll()
     sizer.setBlocks([])
-    pendingRevealRef.current = null
-    setRevealIndex(null)
-    setScrollTop(0)
+    itemsCacheRef.current = []
+    itemsKeyRef.current = ''
+    scrollTopRef.current = 0
     setRevision((value) => value + 1)
-  }, [sizer])
+    setRenderTick((value) => value + 1)
+  }, [cancelRevealScroll, sizer])
 
   return { items, blockTopVirtual, scrollToBlock, onScroll, syncViewport, onPointerDownCapture, reset }
 }

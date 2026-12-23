@@ -16,7 +16,9 @@ import {
 import {
   findDocTableScrollContainer,
   measureDocTableRows,
+  readDocTableRowHeightCache,
   readDocTableRowViewport,
+  writeDocTableRowHeightCache,
 } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docTableRowVirtualization'
 
 /** 首帧用的视口高度（px）：还没量到滚动视口时先挂一批行 */
@@ -36,6 +38,11 @@ export interface DocTableRowVirtualOptions {
   rootRef: RefObject<HTMLElement | null>
   /** 数据行高（按值比较，只有数值变化才会改写索引） */
   heights: readonly number[]
+  /**
+   * 行高实测缓存键：同一张表的数据对象在虚拟窗口卸载 / 重挂时保持不变。
+   * 不缓存实测行高的话，重挂后会先按数据行高（如统一的 40）占位，随后实测撑高，占位高度来回跳动。
+   */
+  cacheKey?: object | null
   /** 必须常驻的行下标（正在编辑的单元格所在行） */
   pinnedRows?: readonly number[]
   /** 挂载窗口或行高变化：宿主据此让行列控制条重新测量 */
@@ -45,12 +52,15 @@ export interface DocTableRowVirtualOptions {
 /** 表格行窗口化：渲染片段、滚动同步、行高实测校正 */
 export function useDocTableRowVirtualScroll(options: DocTableRowVirtualOptions) {
   const { rootRef, heights, pinnedRows } = options
+  const cacheKey = options.cacheKey ?? null
   const sizerRef = useRef(createWorkDocTableRowSizer())
   const sizer = sizerRef.current
-  /** 视口顶部相对表格顶部的偏移（px，可为负）与可视高度 */
-  const [viewport, setViewport] = useState({ top: 0, height: DEFAULT_TABLE_VIEWPORT_HEIGHT })
+  /** 视口顶部相对表格顶部的偏移（px，可为负）与可视高度：存 ref，窗口不变时滚动不触发重渲染 */
+  const viewportRef = useRef({ top: 0, height: DEFAULT_TABLE_VIEWPORT_HEIGHT })
   /** 行高回写版本号：采集到新高度后 +1，驱动占位高度重新计算 */
   const [revision, setRevision] = useState(0)
+  /** 虚拟窗口变化版本号：只有行窗口/占位高度真正变化时才重渲染 */
+  const [, setRenderTick] = useState(0)
   const onLayoutChangeRef = useRef(options.onLayoutChange)
   onLayoutChangeRef.current = options.onLayoutChange
   const scrollerRef = useRef<HTMLElement | null>(null)
@@ -62,62 +72,63 @@ export function useDocTableRowVirtualScroll(options: DocTableRowVirtualOptions) 
     [pinnedKey],
   )
 
+  const appliedCacheKeyRef = useRef<object | null | undefined>(undefined)
+  /** 上一次构建的片段与签名：窗口与占位高度都没变时复用同一数组 */
+  const itemsCacheRef = useRef<WorkDocTableRowItem[]>([])
+  const itemsKeyRef = useRef('')
+  const pinnedRef = useRef(pinned)
+  pinnedRef.current = pinned
+
   const items = useMemo<WorkDocTableRowItem[]>(() => {
     sizer.setRowHeights(heights)
-    const plan = sizer.plan(viewport.top, viewport.height)
-    return buildWorkDocTableRowItems(sizer, plan, pinned)
+    if (cacheKey !== appliedCacheKeyRef.current) {
+      appliedCacheKeyRef.current = cacheKey
+      const cache = readDocTableRowHeightCache(cacheKey, heights.length)
+      if (cache) {
+        for (let index = 0; index < cache.length; index += 1) {
+          const height = cache[index]
+          if (height != null) sizer.measure(index, height)
+        }
+      }
+    }
+    void revision
+    const plan = sizer.plan(viewportRef.current.top, viewportRef.current.height)
+    const signature = `${sizer.count}|${plan.start}|${plan.end}|${plan.paddingTop}|${plan.paddingBottom}|${plan.totalHeight}|${pinned.join(',')}`
+    if (signature === itemsKeyRef.current) return itemsCacheRef.current
+    itemsKeyRef.current = signature
+    itemsCacheRef.current = buildWorkDocTableRowItems(sizer, plan, pinned)
+    return itemsCacheRef.current
     // revision 参与依赖：实测高度回写后占位高度必须跟着变
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [heights, pinned, revision, sizer, viewport])
+  }, [heights, pinned, revision, sizer])
 
   const itemsRef = useRef(items)
   itemsRef.current = items
-  const viewportRef = useRef(viewport)
-  viewportRef.current = viewport
 
   /** 片段签名：窗口与占位高度没变就不重测，避免每个字符都触发一次布局读取 */
   const itemsKey = items
     .map((item) => (item.kind === 'spacer' ? `s${item.start}:${item.end}:${item.height}` : `${item.index}`))
     .join(',')
 
-  const measureTokenRef = useRef(0)
   const revisionBudgetRef = useRef(0)
   const revisionFrameRef = useRef(0)
 
   /** 采集当前挂载行的真实高度并回写索引 */
   const measure = useCallback(() => {
-    const token = ++measureTokenRef.current
     if (revisionBudgetRef.current >= MAX_REVISION_PER_FRAME) return
     const host = rootRef.current
     const table = host?.querySelector('table') ?? null
     if (!table) return
     const indices = itemsRef.current.flatMap((item) => (item.kind === 'row' ? [item.index] : []))
     const measured = measureDocTableRows(table, indices)
-    if (!measured.length || token !== measureTokenRef.current) return
-    // 视口顶部所在行：它上面的行高变化会把可见内容整体推走，需要同步补偿滚动量
-    const anchorIndex = sizer.indexAtOffset(Math.max(0, viewportRef.current.top))
-    let changed = false
-    let aboveShift = 0
-    for (const entry of measured) {
-      const delta = sizer.measure(entry.index, entry.height)
-      if (delta === 0) continue
-      changed = true
-      if (entry.index < anchorIndex) aboveShift += delta
-    }
-    if (!changed) return
-    if (Math.abs(aboveShift) >= 0.5) {
-      // 视口上方的行被实测校正：同步平移滚动量，保持当前可见内容视觉不动
-      const scroller = scrollerRef.current
-      if (scroller) {
-        const before = scroller.scrollTop
-        scroller.scrollTop = Math.max(0, before + aboveShift)
-        setViewport((current) => ({ ...current, top: current.top + (scroller.scrollTop - before) }))
-      } else if (typeof window !== 'undefined') {
-        const before = window.scrollY
-        window.scrollBy(0, aboveShift)
-        setViewport((current) => ({ ...current, top: current.top + (window.scrollY - before) }))
-      }
-    }
+    if (!measured.length) return
+    if (sizer.measureMany(measured) === 0) return
+    writeDocTableRowHeightCache(
+      cacheKey,
+      heights.length,
+      measured.map((entry) => ({ index: entry.index, height: sizer.heightOf(entry.index) })),
+    )
+    // 滚动位置交给浏览器原生 scroll anchoring 补偿，避免手动改 scrollTop 打断滚轮平滑滚动动画
     revisionBudgetRef.current += 1
     if (!revisionFrameRef.current && typeof window !== 'undefined') {
       revisionFrameRef.current = window.requestAnimationFrame(() => {
@@ -127,9 +138,9 @@ export function useDocTableRowVirtualScroll(options: DocTableRowVirtualOptions) 
     }
     setRevision((value) => value + 1)
     onLayoutChangeRef.current?.()
-  }, [rootRef, sizer])
+  }, [cacheKey, heights, rootRef, sizer])
 
-  /** 同步表格相对滚动视口的可见范围（只改数值，行高采集由窗口 / 尺寸变化触发） */
+  /** 同步表格相对滚动视口的可见范围：只更新 ref，窗口签名变化才触发重渲染 */
   const syncViewport = useCallback(() => {
     const host = rootRef.current
     if (!host) return
@@ -138,12 +149,15 @@ export function useDocTableRowVirtualScroll(options: DocTableRowVirtualOptions) 
     if (!scrollerRef.current) scrollerRef.current = findDocTableScrollContainer(host)
     const next = readDocTableRowViewport(table, scrollerRef.current)
     if (!next) return
-    setViewport((current) => {
-      const top = Math.abs(next.offsetTop - current.top) > 0.5 ? next.offsetTop : current.top
-      const height = next.height > 0 && Math.abs(next.height - current.height) > 0.5 ? next.height : current.height
-      return top === current.top && height === current.height ? current : { top, height }
-    })
-  }, [rootRef])
+    const current = viewportRef.current
+    const top = Math.abs(next.offsetTop - current.top) > 0.5 ? next.offsetTop : current.top
+    const height = next.height > 0 && Math.abs(next.height - current.height) > 0.5 ? next.height : current.height
+    if (top === current.top && height === current.height) return
+    viewportRef.current = { top, height }
+    const plan = sizer.plan(top, height)
+    const signature = `${sizer.count}|${plan.start}|${plan.end}|${plan.paddingTop}|${plan.paddingBottom}|${plan.totalHeight}|${pinnedRef.current.join(',')}`
+    if (signature !== itemsKeyRef.current) setRenderTick((value) => value + 1)
+  }, [rootRef, sizer])
 
   useEffect(() => {
     measure()
@@ -175,11 +189,15 @@ export function useDocTableRowVirtualScroll(options: DocTableRowVirtualOptions) 
     let widthObserver: ResizeObserver | null = null
     if (typeof ResizeObserver === 'function') {
       let lastWidth = host.clientWidth
+      let lastHeight = host.clientHeight
       widthObserver = new ResizeObserver(() => {
         const width = host.clientWidth
-        if (Math.abs(width - lastWidth) < 0.5) return
+        const height = host.clientHeight
+        if (Math.abs(width - lastWidth) < 0.5 && Math.abs(height - lastHeight) < 0.5) return
         lastWidth = width
-        // 列宽没变时仍要重新量已挂载行：正文栏变窄会改变单元格换行
+        lastHeight = height
+        // 列宽变化会改变单元格换行；高度变化来自单元格图片 / 字体晚加载，
+        // 都可能改变行高，必须在绘制前同步测量并补偿
         measure()
       })
       widthObserver.observe(host)
