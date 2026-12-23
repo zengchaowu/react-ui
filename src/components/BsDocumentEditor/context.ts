@@ -27,6 +27,8 @@ export interface BsDocumentEditorContextValue {
   state: DocEditorState
   /** 只读：正文不可编辑，工具栏与原子节点操作全部隐藏 */
   readonly: boolean
+  /** 是否正在拖选：拖选期间图片只显示高亮边框，隐藏手柄与上方工具条 */
+  selecting: boolean
   /** 空文档占位文案 */
   placeholder: string
   /** 代码高亮（宿主注入，组件库不依赖 highlight.js） */
@@ -44,6 +46,10 @@ export interface BsDocumentEditorContextValue {
   activeCellScope?: BsDocumentEditorCellScope | null
   /** 注册 / 注销当前单元格作用域（由 BsDocumentTable 在进入 / 退出编辑时调用） */
   setActiveCellScope?: (scope: BsDocumentEditorCellScope | null) => void
+  /** 上报表格内光标 / 跨格选区，供协同层广播给其他端 */
+  reportTablePresence?: (
+    presence: import('@zengchaowu/shared/functions/collab/docCollabCursor').DocAwarenessTablePresence | null,
+  ) => void
 }
 
 /** 上下文对象 */

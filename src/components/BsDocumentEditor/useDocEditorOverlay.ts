@@ -35,8 +35,8 @@ export interface DocEditorOverlayOptions {
 function sameCursorRects(current: DocRemoteCursorRender[], next: DocRemoteCursorRender[]): boolean {
   if (current.length !== next.length) return false
   return JSON.stringify(
-    current.map((item) => [item.bar, item.selections]),
-  ) === JSON.stringify(next.map((item) => [item.bar, item.selections]))
+    current.map((item) => [item.bar, item.selections, item.overlays]),
+  ) === JSON.stringify(next.map((item) => [item.bar, item.selections, item.overlays]))
 }
 
 /** 远端光标与 AI 改动提示 */
@@ -59,6 +59,7 @@ export function useDocEditorOverlay(options: DocEditorOverlayOptions) {
       root: bodyRef.current,
       layer: layerRef.current,
       cursors: cursors ?? [],
+      doc: state.doc,
     })
     setCursorRects((current) => (sameCursorRects(current, next) ? current : next))
   }, [bodyRef, cursors, enabled, layerRef, state, resizeEpoch])

@@ -33,6 +33,7 @@ export function BsDocumentReadonlyView({ doc, highlightCode }: BsDocumentReadonl
       controller,
       state,
       readonly: true,
+      selecting: false,
       placeholder: '',
       composingKey,
       blockRenderKey: (path) => docPathKey(path),

@@ -20,9 +20,19 @@ import type {
 } from '@zengchaowu/ui-shared/components/BsDocumentEditor/types'
 import { createDocEditorController, type DocEditorController } from '@zengchaowu/shared/functions/editor/doc/createDocEditorController'
 import type { DocEditorState } from '@zengchaowu/shared/functions/editor/doc/docEditorState'
-import { docPointAtEnd } from '@zengchaowu/shared/functions/editor/doc/docPoint'
+import { canRedoDocHistory, canUndoDocHistory } from '@zengchaowu/shared/functions/editor/doc/docHistory'
+import { docPointAtEnd, docPointAtStart, isSameDocPoint } from '@zengchaowu/shared/functions/editor/doc/docPoint'
 import { normalizeDocSelection } from '@zengchaowu/shared/functions/editor/doc/docSelection'
+import {
+  hasDocVerticalProgress,
+  isDocCaretAtEnd,
+  isDocCaretAtStart,
+  moveDocSelectionHorizontal,
+  resolveDocVerticalAtomPoint,
+} from '@zengchaowu/shared/functions/editor/doc/docNavigation'
 import type { DocDocument, DocPoint } from '@zengchaowu/shared/functions/editor/doc/docTypes'
+import type { DocTableCursorPresence } from '@zengchaowu/shared/functions/collab/docCollabCursor'
+import { advanceWorkDocTableCellSelectAll } from '@zengchaowu/shared/functions/work/workDocTableSelectAll'
 import {
   moveWorkDocTableCell,
   remapWorkDocTableActiveCell,
@@ -37,6 +47,8 @@ import {
   orderWorkDocTableSelection,
   serializeWorkDocTableSelection,
   workDocTableCellDocument,
+  workDocTableSelectionCells,
+  workDocTableSelectionNeighborBorders,
   workDocTableSelectionRanges,
   type WorkDocTableSelection,
   type WorkDocTableSelectionPoint,
@@ -46,6 +58,7 @@ import {
   writeDocSelectionHighlight,
 } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomMapping'
 import { docPointAtClientPosition } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomHitTest'
+import { docPointFromVerticalStep } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomVerticalNav'
 import { DOC_TABLE_ROW_SPACER_ATTR } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docTableRowVirtualization'
 import { useDocTableRowVirtualScroll } from './useDocTableRowVirtualScroll'
 import { BsDocumentEditorContext } from './context'
@@ -76,14 +89,21 @@ export interface BsDocumentTableProps {
   onChange?: (data: BsDocumentTableData) => void
   /** 挂载窗口或行高变化：宿主据此让行列控制条重新测量 */
   onLayoutChange?: () => void
+  /** 单元格内 Ctrl+A 升级到整表：退出格编辑并选中整个表格块 */
+  onSelectTable?: () => void
+  /** 单元格内方向键走到表格边界：退出表格并把光标交给外层 */
+  onExitTable?: (direction: 'up' | 'down' | 'left' | 'right') => void
+  /** 表格内光标 / 跨格选区变化：供协同层广播给其他端 */
+  onPresenceChange?: (presence: DocTableCursorPresence | null) => void
 }
 
 /** 点击落点（视口坐标） */
 type CellCaretPoint = { x: number; y: number }
 
-/** 表格组件暴露给表格块的命令：行列增删前同步正在编辑的单元格坐标 */
+/** 表格组件暴露给表格块的命令：结构变化同步 / 键盘进入指定格编辑 */
 export interface BsDocumentTableHandle {
   applyStructureChange: (change: WorkDocTableStructureChange, next: BsDocumentTableData) => void
+  beginCellEdit: (row: number, col: number) => void
 }
 
 export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTableProps>(function BsDocumentTable({
@@ -93,20 +113,37 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
   readonly = false,
   onChange,
   onLayoutChange,
+  onSelectTable,
+  onExitTable,
+  onPresenceChange,
 }, ref) {
   const editorContext = useContext(BsDocumentEditorContext)
   const rootRef = useRef<HTMLDivElement | null>(null)
   /** 最新的表格数据：连续输入时 props 回流有延迟，回写以这里为准 */
   const latestDataRef = useRef(modelValue)
   latestDataRef.current = modelValue
+  /** 正在把外层表格数据同步进活动格控制器：此时不能再把格子回写外层，避免循环与多压撤销步 */
+  const syncingCellFromTableRef = useRef(false)
+  /** 格内嵌入编辑器是否聚焦：聚焦时格内有可见光标，失焦时不向远端广播幽灵光标 */
+  const cellEditorFocusedRef = useRef(false)
   const onChangeRef = useRef(onChange)
   onChangeRef.current = onChange
+  const onSelectTableRef = useRef(onSelectTable)
+  onSelectTableRef.current = onSelectTable
+  const onExitTableRef = useRef(onExitTable)
+  onExitTableRef.current = onExitTable
+  const onPresenceChangeRef = useRef(onPresenceChange)
+  onPresenceChangeRef.current = onPresenceChange
   const editorContextRef = useRef(editorContext)
   editorContextRef.current = editorContext
+  /** 单元格内连续 Ctrl+A 的阶段：0 未按、1 已选当前行、2 已选整格 */
+  const cellSelectAllStageRef = useRef(0)
 
   const [activeCell, setActiveCell] = useState<{ row: number; col: number } | null>(null)
   /** 跨格选区覆盖到的单元格 key（`row:col`）：用于给被选中的 td 加高亮态 */
   const [selectedCells, setSelectedCells] = useState<Set<string>>(() => new Set())
+  /** 选区上 / 左外边界相邻未选中格要补染的共享边（b / r），保证外圈也是 1px 高亮 */
+  const [selectedNeighborEdges, setSelectedNeighborEdges] = useState<Record<string, string>>({})
   /** 活动格镜像：回调闭包里读最新值，避免因 activeCell 变化重建 beginCell */
   const activeCellRef = useRef<{ row: number; col: number } | null>(null)
   /** 工具条结构变化预期到达的新行列数：用来区分自己发起的增删列与外部结构变化 */
@@ -148,6 +185,30 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
   } | null>(null)
   /** 当前跨格选区；DOM 选区只负责高亮，复制 / 删除由表格层按模型处理 */
   const tableSelectionRef = useRef<WorkDocTableSelection | null>(null)
+  /** 上报表格内的光标 / 跨格选区，供协同层广播给其他端 */
+  const reportPresence = useCallback(() => {
+    const selection = tableSelectionRef.current
+    if (selection) {
+      onPresenceChangeRef.current?.({
+        cells: {
+          anchorRow: selection.anchor.row,
+          anchorCol: selection.anchor.col,
+          headRow: selection.head.row,
+          headCol: selection.head.col,
+        },
+      })
+      return
+    }
+    const at = activeCellRef.current
+    const controller = cellControllerRef.current
+    if (at && controller && cellEditorFocusedRef.current) {
+      onPresenceChangeRef.current?.({
+        cell: { row: at.row, col: at.col, selection: controller.getState().selection },
+      })
+      return
+    }
+    onPresenceChangeRef.current?.(null)
+  }, [])
   const clearPressedPoint = useCallback(() => {
     pressedPointRef.current = null
   }, [])
@@ -186,11 +247,14 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
   /** 退出编辑：展示态重新渲染，常驻控制器留给下一次进入复用 */
   const endCellEditing = useCallback(() => {
     clearTableSelection()
+    cellSelectAllStageRef.current = 0
     activeCellRef.current = null
     setActiveCell(null)
     cellEditorRef.current = null
+    cellEditorFocusedRef.current = false
     editorContextRef.current?.setActiveCellScope?.(null)
-  }, [])
+    reportPresence()
+  }, [reportPresence])
 
   /**
    * 行列增删前的坐标同步：正在编辑的格子跟着原内容一起移位。
@@ -217,11 +281,10 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
         activeCellRef.current = mapped
         setActiveCell(mapped)
       }
+      reportPresence()
     },
-    [endCellEditing],
+    [endCellEditing, reportPresence],
   )
-
-  useImperativeHandle(ref, () => ({ applyStructureChange }), [applyStructureChange])
 
   /** 外部结构变化（撤销 / 协作）无法可靠映射活动格时退出编辑，避免内容写进错位的格子 */
   useLayoutEffect(() => {
@@ -242,26 +305,43 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
     if (activeCellRef.current) endCellEditing()
   }, [modelValue, endCellEditing])
 
+  /** 外层文档撤销 / 协作改写表格时，把活动格同步成最新内容 */
+  useLayoutEffect(() => {
+    const at = activeCellRef.current
+    const controller = cellControllerRef.current
+    if (!at || !controller) return
+    const blocks = workDocTableCellBlocks(modelValue, at.row, at.col)
+    if (controller.getState().doc.content === blocks) return
+    syncingCellFromTableRef.current = true
+    try {
+      controller.setDocument({ type: 'doc', content: blocks })
+    } finally {
+      syncingCellFromTableRef.current = false
+    }
+  }, [modelValue])
+
   /**
    * 把光标落到点击位置：内嵌编辑器提交并布局完成后，用点击的视口坐标做命中测试。
    * 命中失败（点在格子空白处等）退回内容末尾。
    */
-  const placeCellCaret = useCallback((point?: CellCaretPoint) => {
+  const placeCellCaret = useCallback((point?: CellCaretPoint, edge: 'start' | 'end' = 'end') => {
     const controller = cellControllerRef.current
     if (!controller || !activeCellRef.current) return
     const body = rootRef.current?.querySelector<HTMLElement>('[data-cw-doc-cell-editor] .bs-doc-body')
     if (body && document.activeElement !== body) body.focus({ preventScroll: true })
     const doc = controller.getState().doc
+    const fallback = edge === 'start' ? docPointAtStart(doc) : docPointAtEnd(doc)
     const target =
-      (point && body ? docPointAtClientPosition(body, point.x, point.y) : null) ?? docPointAtEnd(doc)
+      (point && body ? docPointAtClientPosition(body, point.x, point.y) : null) ?? fallback
     controller.execute({ type: 'setSelection', selection: { anchor: target, head: target } })
-  }, [])
+    reportPresence()
+  }, [reportPresence])
 
   /** DOM 提交后定位光标，并在指针仍按着时接管这次拖选 */
   const placeCellCaretAfterRender = useCallback(
-    (point?: CellCaretPoint) => {
+    (point?: CellCaretPoint, edge?: 'start' | 'end') => {
       window.requestAnimationFrame(() => {
-        placeCellCaret(point)
+        placeCellCaret(point, edge)
         resumePressedSelection()
       })
     },
@@ -270,13 +350,14 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
 
   /** 进入编辑：按下即进入（不等抬起），光标直接落到点击位置 */
   const beginCell = useCallback(
-    (row: number, col: number, point?: CellCaretPoint) => {
+    (row: number, col: number, point?: CellCaretPoint, edge?: 'start' | 'end') => {
       if (readonly) return
       const data = latestDataRef.current
       if (row < 0 || row >= data.rows.length || col < 0 || col >= workDocTableColumnCount(data)) return
+      cellSelectAllStageRef.current = 0
       if (activeCellRef.current?.row === row && activeCellRef.current?.col === col) {
         // 已在编辑这一格：只按这次点击重新定位光标
-        placeCellCaretAfterRender(point)
+        placeCellCaretAfterRender(point, edge)
         return
       }
       const doc: DocDocument = {
@@ -284,6 +365,7 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
         content: workDocTableCellBlocks(data, row, col),
       }
       activeCellRef.current = { row, col }
+      cellEditorFocusedRef.current = false
       setActiveCell({ row, col })
       if (cellControllerRef.current) {
         cellControllerRef.current.setDocument(doc)
@@ -292,14 +374,19 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
           doc,
           // 回写按「当前活动格」定位：控制器常驻，闭包里不能捕获 row / col
           onChange: (next: DocEditorState, previous: DocEditorState) => {
-            if (next.doc === previous.doc) return
-            const at = activeCellRef.current
-            if (!at) return
-            const current = latestDataRef.current
-            const updated = setWorkDocTableCellBlocks(current, at.row, at.col, next.doc.content)
-            if (updated === current) return
-            latestDataRef.current = updated
-            onChangeRef.current?.(updated)
+            if (syncingCellFromTableRef.current) return
+            if (next.doc !== previous.doc) {
+              const at = activeCellRef.current
+              if (at) {
+                const current = latestDataRef.current
+                const updated = setWorkDocTableCellBlocks(current, at.row, at.col, next.doc.content)
+                if (updated !== current) {
+                  latestDataRef.current = updated
+                  onChangeRef.current?.(updated)
+                }
+              }
+            }
+            reportPresence()
           },
         })
         cellControllerRef.current = controller
@@ -315,6 +402,10 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
           placeholder: '',
           uploadImage: context?.uploadImage,
           highlightCode: context?.highlightCode,
+          onFocusChange: (focused) => {
+            cellEditorFocusedRef.current = focused
+            reportPresence()
+          },
         })
       }
       const controller = cellControllerRef.current
@@ -325,9 +416,23 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
         })
       }
       // DOM 提交后再定位：rAF 保证活动格内的编辑器已挂载并完成布局
-      placeCellCaretAfterRender(point)
+      placeCellCaretAfterRender(point, edge)
     },
-    [placeCellCaretAfterRender, readonly],
+    [placeCellCaretAfterRender, readonly, reportPresence],
+  )
+
+  /** 键盘从表格外槽进入指定单元格编辑，光标落在格内内容末尾 */
+  const beginCellEdit = useCallback(
+    (row: number, col: number) => {
+      beginCell(row, col)
+    },
+    [beginCell],
+  )
+
+  useImperativeHandle(
+    ref,
+    () => ({ applyStructureChange, beginCellEdit }),
+    [applyStructureChange, beginCellEdit],
   )
 
   useEffect(
@@ -336,6 +441,7 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
       editorContextRef.current?.setActiveCellScope?.(null)
       cellControllerRef.current?.destroy()
       cellControllerRef.current = null
+      editorContextRef.current?.reportTablePresence?.(null)
     },
     [],
   )
@@ -425,21 +531,145 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
    * Tab 必须在捕获阶段拦下：内嵌编辑器自身会先处理 Tab 并插入全角空格，
    * 冒泡到单元格时已经多了一个字符。
    */
+  /** 单元格编辑器内部还能沿 visual line 上下移动时交给它自己处理；走不动才切行 / 退出表格 */
+  function canMoveWithinCell(wrapper: HTMLElement | null, direction: -1 | 1): boolean {
+    const controller = cellControllerRef.current
+    if (!controller) return true
+    const state = controller.getState()
+    if (!isSameDocPoint(state.selection.anchor, state.selection.head)) return true
+    const body = wrapper?.querySelector<HTMLElement>('.bs-doc-body')
+    if (!body) return true
+    const next = docPointFromVerticalStep(body, state.selection.head, direction)
+    if (!next) return false
+    const stepPoint = resolveDocVerticalAtomPoint(state.doc, state.selection.head, next, direction) ?? next
+    return hasDocVerticalProgress(state.selection.head, stepPoint, direction)
+  }
+
+  /** 单元格内左右方向键在当前光标位置是否还能继续移动（含折行边界亲和性变化） */
+  function canMoveWithinCellHorizontally(direction: -1 | 1): boolean {
+    const controller = cellControllerRef.current
+    if (!controller) return true
+    const state = controller.getState()
+    if (!isSameDocPoint(state.selection.anchor, state.selection.head)) return true
+    const from = state.selection.head
+    const next = moveDocSelectionHorizontal(state.doc, state.selection, direction, { extend: false }).head
+    if (!isSameDocPoint(from, next)) return true
+    return (from.affinity ?? '') !== (next.affinity ?? '')
+  }
+
   function onCellEditorKeydownCapture(event: ReactKeyboardEvent<HTMLDivElement>) {
-    if (event.key !== 'Tab') return
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      const direction = event.key === 'ArrowLeft' ? -1 : 1
+      if (canMoveWithinCellHorizontally(direction)) return
+      event.preventDefault()
+      event.stopPropagation()
+      const at = activeCellRef.current
+      if (!at) return
+      const data = latestDataRef.current
+      const colCount = workDocTableColumnCount(data)
+      const nextCol = at.col + direction
+      if (nextCol >= 0 && nextCol < colCount) {
+        beginCell(at.row, nextCol, undefined, direction < 0 ? 'end' : 'start')
+        return
+      }
+      // 表格按阅读顺序换行：首列左移去上一行末尾，末列右移去下一行开头；只有首尾边界才退出表格
+      const nextRow = at.row + direction
+      if (colCount > 0 && nextRow >= 0 && nextRow < data.rows.length) {
+        beginCell(nextRow, direction < 0 ? colCount - 1 : 0, undefined, direction < 0 ? 'end' : 'start')
+        return
+      }
+      endCellEditing()
+      onExitTableRef.current?.(direction < 0 ? 'left' : 'right')
+      return
+    }
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      const direction = event.key === 'ArrowUp' ? -1 : 1
+      if (canMoveWithinCell(event.currentTarget, direction)) return
+      event.preventDefault()
+      event.stopPropagation()
+      const at = activeCellRef.current
+      if (!at) return
+      const data = latestDataRef.current
+      const nextRow = at.row + direction
+      if (nextRow >= 0 && nextRow < data.rows.length) {
+        beginCell(nextRow, at.col)
+        return
+      }
+      endCellEditing()
+      onExitTableRef.current?.(direction < 0 ? 'up' : 'down')
+      return
+    }
+    if (event.key === 'Tab') {
+      cellSelectAllStageRef.current = 0
+      event.preventDefault()
+      event.stopPropagation()
+      const at = activeCellRef.current
+      if (!at) return
+      const data = latestDataRef.current
+      const next = moveWorkDocTableCell(
+        at,
+        event.shiftKey ? 'left' : 'right',
+        data.rows.length,
+        workDocTableColumnCount(data),
+      )
+      if (next) beginCell(next.row, next.col)
+      else endCellEditing()
+      return
+    }
+    const modifier = event.ctrlKey || event.metaKey
+    const key = event.key.toLowerCase()
+    // 光标到单元格行首按左键 / 行尾按右键：切到相邻单元格，行首/行尾折到上一行末 / 下一行首
+    if (!modifier && !event.altKey && !event.shiftKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+      const state = cellControllerRef.current?.getState()
+      const at = activeCellRef.current
+      if (state && at && isSameDocPoint(state.selection.anchor, state.selection.head)) {
+        const direction = event.key === 'ArrowLeft' ? 'left' : 'right'
+        const atEdge = direction === 'left'
+          ? isDocCaretAtStart(state.doc, state.selection)
+          : isDocCaretAtEnd(state.doc, state.selection)
+        if (atEdge) {
+          const data = latestDataRef.current
+          const next = moveWorkDocTableCell(at, direction, data.rows.length, workDocTableColumnCount(data))
+          if (next) {
+            event.preventDefault()
+            event.stopPropagation()
+            beginCell(next.row, next.col, undefined, direction === 'left' ? 'end' : 'start')
+            return
+          }
+        }
+      }
+    }
+    if (modifier && !event.altKey && !event.shiftKey && key === 'a') {
+      const state = cellControllerRef.current?.getState()
+      if (!state) return
+      const step = advanceWorkDocTableCellSelectAll(cellSelectAllStageRef.current, state.doc)
+      cellSelectAllStageRef.current = step.nextStage
+      if (step.action === 'selectLocal') return
+      event.preventDefault()
+      event.stopPropagation()
+      endCellEditing()
+      onSelectTableRef.current?.()
+      return
+    }
+    // 单按 Ctrl / Shift 等修饰键不算打断连续 Ctrl+A
+    const modifierOnlyKey = key === 'control' || key === 'shift' || key === 'meta' || key === 'alt'
+    if (!modifierOnlyKey) cellSelectAllStageRef.current = 0
+    // 单元格自己的撤销栈用尽后交给外层文档：跨格删除等表格级改写记在外层历史里
+    if (!modifier || event.altKey) return
+    const redo = key === 'y' || (key === 'z' && event.shiftKey)
+    const undo = key === 'z' && !event.shiftKey
+    if (!undo && !redo) return
+    const state = cellControllerRef.current?.getState()
+    if (!state) return
+    const canLocal = redo ? canRedoDocHistory(state.history) : canUndoDocHistory(state.history)
+    if (canLocal) return
+    const context = editorContextRef.current
+    if (!context) return
     event.preventDefault()
     event.stopPropagation()
-    const at = activeCellRef.current
-    if (!at) return
-    const data = latestDataRef.current
-    const next = moveWorkDocTableCell(
-      at,
-      event.shiftKey ? 'left' : 'right',
-      data.rows.length,
-      workDocTableColumnCount(data),
-    )
-    if (next) beginCell(next.row, next.col)
-    else endCellEditing()
+    context.controller.execute({ type: redo ? 'redo' : 'undo' })
   }
 
   /** 单元格内嵌编辑器的快捷键：Esc 退出；其余交给编辑器自身 */
@@ -494,24 +724,43 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
   function applyTableSelectionDom(): void {
     const selection = tableSelectionRef.current
     if (!selection) return
+    // 单元格级边框高亮按起止行列铺成矩形；内部文字不画选区高亮，只保留不可见原生选区供 copy/cut 事件派发
+    const cells = workDocTableSelectionCells(latestDataRef.current, selection)
+    setSelectedCells(new Set(cells.map((cell) => `${cell.row}:${cell.col}`)))
+    const neighborEdges: Record<string, string> = {}
+    for (const border of workDocTableSelectionNeighborBorders(latestDataRef.current, cells)) {
+      neighborEdges[`${border.row}:${border.col}`] = `${border.bottom ? 'b' : ''}${border.right ? 'r' : ''}`
+    }
+    setSelectedNeighborEdges(neighborEdges)
     const ranges = workDocTableSelectionRanges(latestDataRef.current, selection)
-    setSelectedCells(new Set(ranges.map((range) => `${range.row}:${range.col}`)))
     const segments = ranges.flatMap((range) => {
       const cell = readonlyCellTarget(range.row, range.col)
       return cell ? [{ root: cell.root, doc: range.doc, selection: range.selection }] : []
     })
-    writeDocSelectionHighlight(TABLE_SELECTION_HIGHLIGHT, segments)
+    writeDocSelectionHighlight(TABLE_SELECTION_HIGHLIGHT, segments, false)
+    reportPresence()
   }
 
   function clearTableSelectionDom(): void {
     setSelectedCells((prev) => (prev.size ? new Set<string>() : prev))
+    setSelectedNeighborEdges((prev) => (Object.keys(prev).length ? {} : prev))
     clearDocSelectionHighlight(TABLE_SELECTION_HIGHLIGHT, rootRef.current)
+  }
+
+  function selectedNeighborClass(row: number, col: number): string[] {
+    const edges = selectedNeighborEdges[`${row}:${col}`]
+    if (!edges) return []
+    const classes: string[] = []
+    if (edges.includes('b')) classes.push('bs-doc-table-cell-sel-neighbor-bottom')
+    if (edges.includes('r')) classes.push('bs-doc-table-cell-sel-neighbor-right')
+    return classes
   }
 
   function clearTableSelection(): void {
     if (!tableSelectionRef.current) return
     tableSelectionRef.current = null
     clearTableSelectionDom()
+    reportPresence()
   }
 
   /** 拖回起始格时恢复单格选区（内嵌编辑器的模型选区） */
@@ -521,10 +770,12 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
     if (!controller || !cell) return
     const selection = normalizeDocSelection(cell.doc, { anchor: anchor.point, head: target.point })
     controller.execute({ type: 'setSelection', selection })
+    reportPresence()
   }
 
   function onTablePointerDownCapture(event: ReactPointerEvent<HTMLDivElement>): void {
     if (event.button !== 0 || readonly) return
+    cellSelectAllStageRef.current = 0
     dragCandidateRef.current = null
     if (tableSelectionRef.current) clearTableSelection()
     const host = rootRef.current
@@ -589,6 +840,16 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
     clearTableSelectionDom()
     if (next !== current) {
       latestDataRef.current = next
+      // 跨格删除是外层文档的一步历史：单元格控制器重建历史，撤销时交给外层恢复整片选区
+      const controller = cellControllerRef.current
+      if (controller) {
+        syncingCellFromTableRef.current = true
+        try {
+          controller.resetDocument(workDocTableCellDocument(next, from.row, from.col))
+        } finally {
+          syncingCellFromTableRef.current = false
+        }
+      }
       onChangeRef.current?.(next)
     }
     focusCellAtDocPoint(from.row, from.col, from.point)
@@ -608,6 +869,7 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
     const normalized = normalizeDocSelection(doc, { anchor: point, head: point })
     const caret = normalized.anchor
     controller.execute({ type: 'setSelection', selection: { anchor: caret, head: caret } })
+    reportPresence()
   }
 
   function focusCellAtDocPoint(row: number, col: number, point: DocPoint): void {
@@ -707,6 +969,7 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
                       headerRow && rowIndex === 0 ? 'bs-doc-table-header-row' : '',
                       headerColumn && colIndex === 0 ? 'bs-doc-table-header-col' : '',
                       selectedCells.has(`${rowIndex}:${colIndex}`) ? 'bs-doc-table-cell-selected' : '',
+                      ...selectedNeighborClass(rowIndex, colIndex),
                     ].filter(Boolean).join(' ')}
                     style={{ height: `${model.heights[rowIndex]}px`, textAlign: model.aligns[colIndex] }}
                     onPointerDown={(event) => onCellPointerDown(event, rowIndex, colIndex)}

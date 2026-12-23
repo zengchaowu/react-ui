@@ -158,13 +158,26 @@
   color: inherit;
 }
 
-/* 跨格选中时隐藏原生 selection 画色：原生选区只负责让浏览器派发 copy / cut 事件 */
+/* 跨格选中时隐藏原生 selection 画色：只高亮单元格，内部文字不显示文字选区 */
 .bs-doc-table-host.bs-doc-table-cross-selecting ::selection {
   background: transparent;
   color: inherit;
 }
 
-/* 被跨格选区覆盖的单元格：整格高亮选中态（参考文档表格的单元格选中反馈） */
+/*
+ * 被跨格选区覆盖的单元格：浅底 + 1px 品牌色边框。
+ *
+ * 边框颜色交给表格自身的 border-collapse 绘制：相邻选中格共用同一条 1px 边，
+ * 不再每格各画一条内描边导致叠成 2px。border-collapse 中上 / 左邻居的边框优先级更高，
+ * 因此选区上 / 左外沿会把相邻未选中格对应的共享边一并染成品牌色。
+ */
 .bs-doc-table-cell.bs-doc-table-cell-selected {
+  border-color: var(--brand-color-6);
   background-color: color-mix(in srgb, var(--brand-color-1) 16%, transparent);
+}
+.bs-doc-table-cell.bs-doc-table-cell-sel-neighbor-bottom {
+  border-bottom-color: var(--brand-color-6);
+}
+.bs-doc-table-cell.bs-doc-table-cell-sel-neighbor-right {
+  border-right-color: var(--brand-color-6);
 }

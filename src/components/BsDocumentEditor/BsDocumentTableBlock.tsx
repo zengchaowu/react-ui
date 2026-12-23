@@ -30,10 +30,20 @@ import {
 } from '@zengchaowu/shared/functions/work/workDocTableInteractivity'
 import { readDocTableData, readDocTableHeader } from '@zengchaowu/shared/functions/editor/doc/docTable'
 import { docBlockEndPoint, docBlockStartPoint } from '@zengchaowu/shared/functions/editor/doc/docPoint'
-import type { DocNode } from '@zengchaowu/shared/functions/editor/doc/docTypes'
+import {
+  docLeafBlocks,
+  isDocAtomOnlyBlock,
+  isSameDocPath,
+} from '@zengchaowu/shared/functions/editor/doc/docTree'
+import type { DocNode, DocPoint } from '@zengchaowu/shared/functions/editor/doc/docTypes'
+import type { DocTableCursorPresence } from '@zengchaowu/shared/functions/collab/docCollabCursor'
 import type { BsDocumentTableToolbarActions } from '@zengchaowu/ui-shared/components/BsDocumentEditor/types'
 import { useBsDocumentEditorContext } from './context'
 import { docPathKey } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomMapping'
+import {
+  DOC_TABLE_EDIT_REQUEST_EVENT,
+  type DocTableEditRequestDetail,
+} from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docTableEditRequest'
 import { BsDocumentTable, type BsDocumentTableHandle } from './BsDocumentTable'
 import { BsDocumentTableToolbar } from './BsDocumentTableToolbar'
 import { BsDocumentTableAxisControls } from './BsDocumentTableAxisControls'
@@ -62,7 +72,7 @@ export function BsDocumentTableBlock({
   atomStart = 0,
   selected = false,
 }: BsDocumentTableBlockProps) {
-  const { controller, state, readonly, uploadImage } = useBsDocumentEditorContext()
+  const { controller, state, readonly, uploadImage, reportTablePresence } = useBsDocumentEditorContext()
   const hostRef = useRef<HTMLSpanElement | null>(null)
   const tableRef = useRef<BsDocumentTableHandle | null>(null)
   /**
@@ -93,6 +103,20 @@ export function BsDocumentTableBlock({
       type: 'setNodeAttrs',
       path,
       attrs: { table: next },
+    })
+  }
+
+  /** 表格内光标 / 跨格选区：补上表格块路径后上报给协同层 */
+  function handlePresenceChange(payload: DocTableCursorPresence | null) {
+    if (!reportTablePresence) return
+    if (!payload) {
+      reportTablePresence(null)
+      return
+    }
+    reportTablePresence({
+      path: inline ? [...path.slice(0, -1)] : [...path],
+      ...(inline ? { atomStart } : {}),
+      ...payload,
     })
   }
 
@@ -272,13 +296,94 @@ export function BsDocumentTableBlock({
     deleteTable,
   }
 
-  /** 悬停 / 聚焦监听交给 shared；点到表格外部自动收起 */
+  /** 悬停 / 聚焦监听交给 shared；点到表格外部自动收起；同时接外层键盘的进入编辑请求 */
   useEffect(() => {
     const host = hostRef.current
     if (!host) return
+    const handleEditRequest = (event: Event) => {
+      const detail = (event as CustomEvent<DocTableEditRequestDetail>).detail
+      const latest = latestDataRef.current
+      if (!detail || !latest || readonly) return
+      const row = detail.corner === 'top-left' ? 0 : latest.rows.length - 1
+      const col = detail.corner === 'top-left' ? 0 : workDocTableColumnCount(latest) - 1
+      if (row < 0 || col < 0) return
+      event.preventDefault()
+      tableRef.current?.beginCellEdit(row, col)
+    }
+    host.addEventListener(DOC_TABLE_EDIT_REQUEST_EVENT, handleEditRequest)
     const subscription = createWorkDocTableInteractivity({ host, document }, setInteractivity)
-    return () => subscription.stop()
-  }, [data])
+    return () => {
+      host.removeEventListener(DOC_TABLE_EDIT_REQUEST_EVENT, handleEditRequest)
+      subscription.stop()
+    }
+  }, [data, readonly])
+
+  /** 单元格内 Ctrl+A 升级到整表：退出格编辑，把外层选区设为整个表格块（行内表格选中节点区间） */
+  function selectWholeTable() {
+    if (readonly) return
+    const selection = inline
+      ? {
+          anchor: { path: [...path.slice(0, -1)], offset: atomStart },
+          head: { path: [...path.slice(0, -1)], offset: atomStart + 1 },
+        }
+      : {
+          anchor: docBlockStartPoint(path),
+          head: docBlockEndPoint(state.doc, path),
+        }
+    const body = hostRef.current?.closest<HTMLElement>('.bs-doc-body')
+    body?.focus({ preventScroll: true })
+    controller.execute({ type: 'setSelection', selection })
+  }
+
+  /** 单元格内方向键走到表格边界：退出表格，把外层光标落到相邻块 */
+  function exitTable(direction: 'up' | 'down' | 'left' | 'right') {
+    if (readonly) return
+    const doc = state.doc
+    const body = hostRef.current?.closest<HTMLElement>('.bs-doc-body')
+    const before = direction === 'up' || direction === 'left'
+    if (inline) {
+      const blockPath = path.slice(0, -1)
+      const point: DocPoint = {
+        path: [...blockPath],
+        offset: before ? atomStart : atomStart + 1,
+      }
+      body?.focus({ preventScroll: true })
+      controller.execute({ type: 'setSelection', selection: { anchor: point, head: point } })
+      return
+    }
+    const leaves = docLeafBlocks(doc)
+    const index = leaves.findIndex((leaf) => isSameDocPath(leaf.path, path))
+    if (index < 0) return
+    if (before) {
+      const previous = leaves[index - 1]
+      if (previous) {
+        const point: DocPoint = docBlockEndPoint(doc, previous.path)
+        body?.focus({ preventScroll: true })
+        controller.execute({ type: 'setSelection', selection: { anchor: point, head: point } })
+        return
+      }
+      // 表格是首块：在它前面补一个空段落接住光标
+      const left: DocPoint = { path: [...path], offset: 0, affinity: 'block-left' }
+      body?.focus({ preventScroll: true })
+      controller.execute({ type: 'setSelection', selection: { anchor: left, head: left } })
+      controller.execute({ type: 'insertBlocks', nodes: [{ type: 'paragraph' }] })
+      return
+    }
+    const next = leaves[index + 1]
+    if (next) {
+      const point: DocPoint = next.node && isDocAtomOnlyBlock(next.node)
+        ? docBlockEndPoint(doc, next.path)
+        : docBlockStartPoint(next.path)
+      body?.focus({ preventScroll: true })
+      controller.execute({ type: 'setSelection', selection: { anchor: point, head: point } })
+      return
+    }
+    // 表格是最后一块：在它下面补一个空段落接住光标
+    const tableEnd = docBlockEndPoint(doc, path)
+    body?.focus({ preventScroll: true })
+    controller.execute({ type: 'setSelection', selection: { anchor: tableEnd, head: tableEnd } })
+    controller.execute({ type: 'appendTrailingParagraph' })
+  }
 
   if (!data) return null
 
@@ -304,6 +409,9 @@ export function BsDocumentTableBlock({
         readonly={readonly}
         onChange={writeData}
         onLayoutChange={notifyTableLayoutChange}
+        onSelectTable={selectWholeTable}
+        onExitTable={exitTable}
+        onPresenceChange={handlePresenceChange}
       />
       {!readonly ? (
         <BsDocumentTableToolbar state={toolbarState} actions={toolbarActions} />

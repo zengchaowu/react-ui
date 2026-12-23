@@ -18,6 +18,7 @@ import {
   resolveDocImageResizeStep,
   resolveDocImageSelection,
   resolveDocImageWrapperStyle,
+  isDocImageSelectionOnly,
 } from '@zengchaowu/ui-shared/components/BsDocumentEditor/image/docImageBlock'
 import type { DocNode } from '@zengchaowu/shared/functions/editor/doc/docTypes'
 import { CwDropdown } from '../CwDropdown/CwDropdown'
@@ -58,7 +59,7 @@ export function BsDocumentImageBlock({
   atomStart = 0,
   selected = false,
 }: BsDocumentImageBlockProps) {
-  const { controller, state, readonly, uploadImage } = useBsDocumentEditorContext()
+  const { controller, state, readonly, selecting, uploadImage } = useBsDocumentEditorContext()
   const t = useCommonDocEditorText()
 
   const imgRef = useRef<HTMLImageElement | null>(null)
@@ -72,6 +73,14 @@ export function BsDocumentImageBlock({
   )
   const [containerWidth, setContainerWidth] = useState(0)
   const [alignMenuOpen, setAlignMenuOpen] = useState(false)
+  /** 只有点选图片本身（选区恰好覆盖这张图片）才显示手柄与上方工具条；拖选包含图片时只留高亮边框 */
+  const showControls = selected && !readonly && !selecting && isDocImageSelectionOnly({
+    doc: state.doc,
+    selection: state.selection,
+    path,
+    inline,
+    atomStart,
+  })
   const resizeRef = useRef({
     pointerId: null as number | null,
     startX: 0,
@@ -260,7 +269,7 @@ export function BsDocumentImageBlock({
 
       <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onReplaceFile} />
 
-      {selected && !readonly ? (
+      {showControls ? (
         <span
           className={`${CW_GLASS_FROSTED_MENU_CHROME_CLASS} absolute left-1/2 top-[-44px] flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap px-1.5 py-1 ![box-shadow:var(--shadow-2)]`}
           onMouseDown={(event) => event.preventDefault()}
@@ -338,7 +347,7 @@ export function BsDocumentImageBlock({
         </span>
       ) : null}
 
-      {selected && !readonly ? (
+      {showControls ? (
         <>
           <span
             className={`${handleClass} -left-1.5 -top-1.5 cursor-nwse-resize`}

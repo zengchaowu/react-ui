@@ -6,10 +6,10 @@ import { normalizeDocumentCodeLanguage } from '@zengchaowu/shared/functions/code
 import { docInlineText } from '@zengchaowu/shared/functions/editor/doc/docTree'
 import type { DocNode } from '@zengchaowu/shared/functions/editor/doc/docTypes'
 import {
-  compareDocPoints,
   docBlockEndPoint,
   docBlockStartPoint,
 } from '@zengchaowu/shared/functions/editor/doc/docPoint'
+import { docSelectionTouchesBlock } from '@zengchaowu/shared/functions/editor/doc/docSelection'
 import { BS_DOCUMENT_CODE_LANGUAGE_OPTIONS } from '@zengchaowu/ui-shared/components/BsDocumentEditor/codeBlock'
 import { CwSelect } from '../CwSelect/CwSelect'
 import { CwMarkdownCodeBlockFrame } from '../CwMarkdown/blocks/CwMarkdownCodeBlockFrame'
@@ -52,17 +52,8 @@ export function BsDocumentCodeBlock({ node, path }: BsDocumentCodeBlockProps) {
     highlightCode?.(code, language || undefined) ?? [],
   )
 
-  const anchor = state.selection.anchor
-  const head = state.selection.head
-  const from = compareDocPoints(anchor, head) <= 0 ? anchor : head
-  const to = from === anchor ? head : anchor
-  /** 边框高亮：整块被选中或光标位于代码块内部 */
-  // 右侧光标槽在代码块外面，不算代码块处于编辑状态
-  const highlighted =
-    anchor.affinity !== 'block-right' &&
-    head.affinity !== 'block-right' &&
-    compareDocPoints(to, docBlockStartPoint(path)) >= 0 &&
-    compareDocPoints(from, docBlockEndPoint(state.doc, path)) <= 0
+  /** 边框高亮：整块被选中或光标位于代码块内部（与远端协同光标共用同一判定） */
+  const highlighted = docSelectionTouchesBlock(state.doc, state.selection, path)
 
   const rawHeight = node.attrs?.height
   const nodeHeight = typeof rawHeight === 'number' && rawHeight > 0 ? rawHeight : null

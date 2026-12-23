@@ -102,6 +102,11 @@ export default function BsAiChatWelfareDialog({
     openInAppWeb(deps.siteUrls.video, { title: t('aiChatUser.welfare.video') })
   }
 
+  /** 社区与视频一致 */
+  function enterCommunity() {
+    openInAppWeb(deps.siteUrls.community, { title: t('aiChatUser.welfare.community') })
+  }
+
   /** 签到弹窗用 CwDynamicDialog：窄屏栈页里也能正确压在最上层 */
   function welfareSubDialogConfig(title: string) {
     return {
@@ -384,6 +389,26 @@ export default function BsAiChatWelfareDialog({
                   </p>
                 </div>
                 <CwButton size="small" onClick={enterVideo}>
+                  {t('aiChatUser.welfare.enter')}
+                </CwButton>
+              </div>
+            </section>
+
+            <section
+              className={['bg-[var(--bg-color-container)]', sectionClass]
+                .filter(Boolean)
+                .join(' ')}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="m-0 text-base font-medium text-[var(--text-color-primary)]">
+                    {t('aiChatUser.welfare.community')}
+                  </h3>
+                  <p className="m-0 mt-1 text-sm text-[var(--text-color-secondary)]">
+                    {t('aiChatUser.welfare.communityDescription')}
+                  </p>
+                </div>
+                <CwButton size="small" onClick={enterCommunity}>
                   {t('aiChatUser.welfare.enter')}
                 </CwButton>
               </div>

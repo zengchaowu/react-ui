@@ -36,7 +36,7 @@ export interface DocEditorOutlineOptions {
   scrollToBlock?: (path: readonly number[]) => boolean
 }
 
-/** 文档大纲：默认折叠，只显示浮动图标按钮 */
+/** 文档大纲：默认折叠为右侧浮动图标，用户点击后展开为全高侧栏 */
 const OUTLINE_REFRESH_DELAY = 120
 
 export function useDocEditorOutline(options: DocEditorOutlineOptions) {
@@ -126,9 +126,8 @@ export function useDocEditorOutline(options: DocEditorOutlineOptions) {
     [bodyRef, scrollRef, scrollToBlock],
   )
 
-  /** 标题清单变化后重算当前章节；大纲为空时收起面板 */
+  /** 标题清单变化后重算当前章节 */
   useEffect(() => {
-    if (!items.length) setOpen(false)
     scheduleSyncActive()
   }, [items, scheduleSyncActive])
 

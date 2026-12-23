@@ -36,6 +36,8 @@ export interface DocEditorSelectionSyncOptions {
 export function useDocEditorSelectionSync(options: DocEditorSelectionSyncOptions) {
   const { bodyRef, scrollRef, input } = options
   const [bodyFocused, setBodyFocused] = useState(false)
+  /** 是否正在拖选：拖选期间图片只显示高亮边框，隐藏手柄与上方工具条 */
+  const [selecting, setSelecting] = useState(false)
   /**
    * 最近一次 pointerdown 是否落在表格界面里。
    *
@@ -65,6 +67,7 @@ export function useDocEditorSelectionSync(options: DocEditorSelectionSyncOptions
         syncSelectionToDom: () => latest.current.input.syncSelectionToDom(),
       },
       afterRender: (run) => requestAnimationFrame(run),
+      onSelectingChange: setSelecting,
     }),
   )
 
@@ -228,6 +231,7 @@ export function useDocEditorSelectionSync(options: DocEditorSelectionSyncOptions
 
   return {
     bodyFocused,
+    selecting,
     isSelecting: gesture.isSelecting,
     isNestedTarget,
     projectSelection,

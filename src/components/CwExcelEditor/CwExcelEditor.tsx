@@ -6,8 +6,12 @@ import type {
 } from 'react'
 import { CwEditableTable } from '../CwEditableTable'
 import type { CwEditableTableHandle } from '../CwEditableTable'
+import { CwDropdown } from '../CwDropdown'
+import type { CwDropdownItem } from '../CwDropdown'
 import { CwExcelToolbar } from './CwExcelToolbar'
 import { excelEditorBase } from '@zengchaowu/ui-shared/components/CwExcelEditor/styles'
+import { EXCEL_TOOLBAR_ICONS } from '@zengchaowu/ui-shared/components/CwExcelEditor/icons'
+import type { CwExcelToolbarIconName } from '@zengchaowu/ui-shared/components/CwExcelEditor/icons'
 import { defaultTexts } from '@zengchaowu/ui-shared/components/CwExcelEditor/texts'
 import { tokenSolidColors } from '@zengchaowu/ui-shared/assets/tokens/tokenSolidColors'
 import type { CwExcelEditorEmits, CwExcelEditorHandle } from './types'
@@ -48,6 +52,20 @@ import {
   workbookToArrayBuffer,
   workbookToBlob,
 } from './functions/workbookIo'
+
+/** 底部工作表面板图标（16px） */
+function SheetBarIcon({ name }: { name: CwExcelToolbarIconName }) {
+  const icon = EXCEL_TOOLBAR_ICONS[name]
+  return (
+    <svg
+      className="h-4 w-4 shrink-0"
+      viewBox={icon.viewBox}
+      fill="none"
+      aria-hidden="true"
+      dangerouslySetInnerHTML={{ __html: icon.html }}
+    />
+  )
+}
 
 export interface CwExcelEditorComponentProps
   extends CwExcelEditorProps,
@@ -139,6 +157,15 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
 
     const activeSheet = workbook.sheets[sheetIndex] ?? workbook.sheets[0]
     const activeGrid = useMemo(() => sheetToGrid(activeSheet), [activeSheet])
+    const sheetListItems = useMemo<CwDropdownItem[]>(
+      () =>
+        workbook.sheets.map((sheet, index) => ({
+          value: index,
+          label: sheet.name,
+          selected: index === sheetIndex,
+        })),
+      [workbook.sheets, sheetIndex],
+    )
 
     function bumpRevision() {
       setRevision((value) => value + 1)
@@ -498,65 +525,141 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
           onSelectionChange={setSelection}
         />
 
-        <div
-          className={excelEditorBase.sheetBar}
-          role="tablist"
-          onContextMenu={onSheetBarContextMenu}
-        >
-          {workbook.sheets.map((sheet, index) =>
-            renamingSheet === index ? (
-              <input
-                key={`${sheet.name}-${index}`}
-                data-excel-rename
-                className={[
-                  excelEditorBase.sheet,
-                  excelEditorBase.sheetActive,
-                  excelEditorBase.sheetRename,
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                value={renameDraft}
-                onChange={(event) => setRenameDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    event.preventDefault()
-                    commitRename()
-                  } else if (event.key === 'Escape') {
-                    event.preventDefault()
-                    cancelRename()
-                  }
-                }}
-                onBlur={commitRename}
-                onContextMenu={(event) => event.preventDefault()}
+        <div className={excelEditorBase.sheetBar} onContextMenu={onSheetBarContextMenu}>
+          <div className={excelEditorBase.sheetBarLeft}>
+            <div className={excelEditorBase.sheetBarIcons}>
+              <CwDropdown
+                items={sheetListItems}
+                size="small"
+                onSelect={(value) => selectSheet(Number(value))}
+                triggerSlot={(scope) => (
+                  <button
+                    type="button"
+                    className={excelEditorBase.sheetIconButton}
+                    title={texts.sheetList}
+                    aria-label={texts.sheetList}
+                    onClick={scope.toggle}
+                  >
+                    <SheetBarIcon name="layers" />
+                  </button>
+                )}
               />
-            ) : (
-              <button
-                key={`${sheet.name}-${index}`}
-                type="button"
-                role="tab"
-                data-excel-sheet={index}
-                aria-selected={index === sheetIndex}
-                className={[
-                  excelEditorBase.sheet,
-                  index === sheetIndex ? excelEditorBase.sheetActive : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                onClick={() => selectSheet(index)}
-                onDoubleClick={(event) => {
-                  event.stopPropagation()
-                  startRename(index)
-                }}
-              >
-                {sheet.name}
-              </button>
-            ),
-          )}
-          {!previewing ? (
-            <button type="button" className={excelEditorBase.action} onClick={addSheet}>
-              {texts.addSheet}
+              {!previewing ? (
+                <button
+                  type="button"
+                  className={excelEditorBase.sheetIconButton}
+                  title={texts.addSheet}
+                  aria-label={texts.addSheet}
+                  onClick={addSheet}
+                >
+                  <SheetBarIcon name="plus" />
+                </button>
+              ) : null}
+            </div>
+            <div className={excelEditorBase.sheetBarTabs} role="tablist">
+              {workbook.sheets.map((sheet, index) =>
+                renamingSheet === index ? (
+                  <input
+                    key={`${sheet.name}-${index}`}
+                    data-excel-rename
+                    className={[
+                      excelEditorBase.sheet,
+                      excelEditorBase.sheetActive,
+                      excelEditorBase.sheetRename,
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    value={renameDraft}
+                    onChange={(event) => setRenameDraft(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault()
+                        commitRename()
+                      } else if (event.key === 'Escape') {
+                        event.preventDefault()
+                        cancelRename()
+                      }
+                    }}
+                    onBlur={commitRename}
+                    onContextMenu={(event) => event.preventDefault()}
+                  />
+                ) : (
+                  <button
+                    key={`${sheet.name}-${index}`}
+                    type="button"
+                    role="tab"
+                    data-excel-sheet={index}
+                    aria-selected={index === sheetIndex}
+                    className={[
+                      excelEditorBase.sheet,
+                      index === sheetIndex ? excelEditorBase.sheetActive : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    onClick={() => selectSheet(index)}
+                    onDoubleClick={(event) => {
+                      event.stopPropagation()
+                      startRename(index)
+                    }}
+                  >
+                    {index === sheetIndex ? (
+                      <>
+                        <svg
+                          className={excelEditorBase.sheetTabCornerLeft}
+                          viewBox="0 0 8 8"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <path d="M8,0 L0,0 A8,8,0 0,1 8,8 Z" fill="currentColor" />
+                        </svg>
+                        <svg
+                          className={excelEditorBase.sheetTabCornerRight}
+                          viewBox="0 0 8 8"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <path d="M0,0 L8,0 A8,8,0 0,0 0,8 Z" fill="currentColor" />
+                        </svg>
+                      </>
+                    ) : null}
+                    {sheet.name}
+                  </button>
+                ),
+              )}
+            </div>
+          </div>
+          <div className={excelEditorBase.sheetBarRight}>
+            <button
+              type="button"
+              className={excelEditorBase.sheetIconButton}
+              disabled
+              title={texts.spotlight}
+              aria-label={texts.spotlight}
+            >
+              <SheetBarIcon name="highlightLine" />
             </button>
-          ) : null}
+            <div className={excelEditorBase.sheetZoom}>
+              <button
+                type="button"
+                className={excelEditorBase.sheetZoomButton}
+                disabled
+                title={texts.zoomOut}
+                aria-label={texts.zoomOut}
+              >
+                <SheetBarIcon name="minus" />
+              </button>
+              <span className={excelEditorBase.sheetZoomText}>100%</span>
+              <button
+                type="button"
+                className={excelEditorBase.sheetZoomButton}
+                disabled
+                title={texts.zoomIn}
+                aria-label={texts.zoomIn}
+              >
+                <SheetBarIcon name="plus" />
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     )

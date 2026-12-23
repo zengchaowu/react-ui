@@ -35,13 +35,13 @@
   top: 0;
   bottom: 0;
   left: 100%;
-  width: 1.5rem;
+  width: 2.5rem;
   cursor: text;
 }
 
 @media (min-width: 640px) {
   .bs-doc-right-gutter {
-    width: 3rem;
+    width: 5rem;
   }
 }
 
@@ -130,13 +130,13 @@
 }
 
 /*
- * 空文本块也要占一整行。
+ * 文本块至少占一整行（不限于 `:empty`）。
  *
- * 没有这段时空段落高度为 0：Enter 换行后光标与点击落点都会压到上一行底部，
- * 看起来像「光标和上一行重叠」。用 min-height 而不是插 inline-block 占位：
- * 块高正好等于行高，占位符文字与光标居中对齐在同一个行盒里。
+ * 表格内正文是 `white-space: normal`，只有空白字符的块（例如空任务项里的单个空格）
+ * 会被折叠成 0 高：块高为 0 时光标测量只能按零高盒兜底，纵向跑到上一行附近，
+ * 与左侧 checkbox 对不齐。把最小高度提到 1lh，保证任何只有空白/占位的文本块都有行盒。
  */
-.bs-doc-body :is(p, h1, h2, h3, h4, h5, h6)[data-doc-path]:empty {
+.bs-doc-body :is(p, h1, h2, h3, h4, h5, h6)[data-doc-path] {
   min-height: 1.75em;
   min-height: 1lh;
 }
@@ -342,15 +342,12 @@
   background-color: var(--doc-mark-highlight-bg);
 }
 
-/* 行内 atom：图片 / 表格跟随文字排版，右侧留一点空隙避免行尾光标贴住 */
+/* 行内 atom：图片 / 表格跟随文字排版，左右留对称间距；光标定位直接量 atom 自身矩形，不受间距影响 */
 .bs-doc-inline-atom {
   display: inline-block;
-  max-width: 100%;
+  max-width: calc(100% - 0.5rem);
+  margin-inline: 0.25rem;
   vertical-align: bottom;
-}
-
-.bs-doc-inline-atom + * {
-  margin-left: 2px;
 }
 
 .bs-doc-image-selected {

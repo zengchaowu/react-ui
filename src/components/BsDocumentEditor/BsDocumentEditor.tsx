@@ -179,6 +179,13 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
       execute,
     })
 
+    /** 正文焦点变化透传给宿主：协同层只在本地有可见光标时广播远端光标 */
+    const focusChangeRef = useRef(state.onFocusChange)
+    focusChangeRef.current = state.onFocusChange
+    useEffect(() => {
+      focusChangeRef.current?.(selectionSync.bodyFocused)
+    }, [selectionSync.bodyFocused])
+
     const link = useDocEditorLink({
       controller: activeCellScope?.controller ?? controller,
       state: toolbarState,
@@ -375,7 +382,7 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
       ? { ref: scrollRef, className: 'bs-doc-cell-scroll', onScroll: onBodyScroll }
       : {
           ref: bindScrollBox,
-          className: `bs-doc-scroll min-h-0 flex-1${state.captureMode ? ' bs-doc-capture-mode' : ''}`,
+          className: `bs-doc-scroll min-h-0 min-w-0 flex-1${state.captureMode ? ' bs-doc-capture-mode' : ''}`,
           persistScrollbar: true,
           hideScrollbar: state.captureMode === true,
           onScroll: onBodyScroll,
@@ -387,6 +394,7 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
           controller,
           state: editorState,
           readonly: isReadonly,
+          selecting: selectionSync.selecting,
           placeholder,
           highlightCode: state.highlightCode,
           uploadImage: state.uploadImage,
@@ -394,13 +402,19 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
           blockRenderKey,
           activeCellScope,
           setActiveCellScope,
+          reportTablePresence: (presence) => state.onTablePresenceChange?.(presence),
         }}
       >
         <div
           className={embedded
             ? 'bs-doc-cell-editor-root relative'
-            : 'relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--bg-color-container)]'}
+            : 'relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-[var(--bg-color-container)]'}
         >
+          <div
+            className={embedded
+              ? 'contents'
+              : 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'}
+          >
           {!embedded && state.collabError ? (
             <p className="mx-3 mt-2 shrink-0 rounded border border-[var(--border-color)] bg-[var(--bg-color-secondarycontainer)] px-2 py-1.5 text-xs text-[var(--text-color-primary)]">
               {state.collabError}
@@ -433,16 +447,6 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
             >
               <CwIcon name="common--dir--arrow-down-line" prefix="icon" size={1} className="rotate-180" />
             </button>
-          ) : null}
-
-          {!embedded && !state.captureMode && state.outlineMode !== 'none' && outline.items.length > 0 ? (
-            <BsDocumentOutline
-              items={outline.items}
-              activeId={outline.activeId}
-              open={outline.open}
-              onOpenChange={outline.setOpen}
-              onSelect={outline.jumpTo}
-            />
           ) : null}
 
           <ScrollContainer {...scrollContainerProps}>
@@ -508,7 +512,7 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
                   ))}
                 </div>
 
-                {/* 正文右侧交互区：不占布局，点击可把光标放到对应行行尾 */}
+                {/* 正文右侧交互区：不占布局，点击放行尾光标，按住拖动可选取行尾到当前位置的范围 */}
                 {!embedded ? (
                   <div
                     className="bs-doc-right-gutter"
@@ -516,6 +520,7 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
                     onPointerDown={(event) => {
                       event.preventDefault()
                       input.placeCaretAtRightEdge(event.clientY)
+                      selectionSync.beginPointerGestureAt({ clientX: event.clientX, clientY: event.clientY })
                     }}
                   />
                 ) : null}
@@ -536,6 +541,14 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
                           style={selectionStyle}
                         />
                       ))}
+                      {item.overlays.map((overlayStyle, index) => (
+                        <span
+                          key={`${item.cursor.clientId}-overlay-${index}`}
+                          className="absolute"
+                          style={overlayStyle}
+                        />
+                      ))}
+                      {item.bar ? (
                       <div
                         className="absolute w-0.5 rounded-full"
                         style={item.bar}
@@ -564,12 +577,25 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
                           </span>
                         </span>
                       </div>
+                      ) : null}
                     </Fragment>
                   ))}
                 </div>
               </div>
             </div>
           </ScrollContainer>
+          </div>
+
+          {!embedded && !state.captureMode && state.outlineMode !== 'none' && outline.items.length > 0 ? (
+            <BsDocumentOutline
+              items={outline.items}
+              activeId={outline.activeId}
+              title={headerState?.title}
+              open={outline.open}
+              onOpenChange={outline.setOpen}
+              onSelect={outline.jumpTo}
+            />
+          ) : null}
 
           <BsDocumentSlashPanel
             modelValue={slash.open}

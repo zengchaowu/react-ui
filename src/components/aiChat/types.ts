@@ -96,6 +96,7 @@ export interface AiChatWelfareDeps {
     games: string
     music: string
     video: string
+    community: string
   }
 }
 
