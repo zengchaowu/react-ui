@@ -27,7 +27,14 @@ export function useEditableGridState(options: UseEditableGridStateOptions) {
     toEditableGrid(modelValue),
   )
   const [selection, setSelection, selectionRef] = useMirroredState<CwEditableSelection | null>(
-    selectionProp ? { row: selectionProp.row, col: selectionProp.col } : null,
+    selectionProp
+      ? {
+          row: selectionProp.row,
+          col: selectionProp.col,
+          focusRow: selectionProp.focusRow,
+          focusCol: selectionProp.focusCol,
+        }
+      : null,
   )
   const [editing, setEditing, editingRef] = useMirroredState(false)
   /**

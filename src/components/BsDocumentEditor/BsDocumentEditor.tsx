@@ -29,7 +29,10 @@ import { BsDocumentInsertPanel } from './BsDocumentInsertPanel'
 import { BsDocumentLinkPopup } from './BsDocumentLinkPopup'
 import { BsDocumentLinkBubble } from './BsDocumentLinkBubble'
 import { BsDocumentOutline } from './BsDocumentOutline'
+import { BsDocumentBlockMenu } from './BsDocumentBlockMenu'
+import { DocGlyphIcon } from './DocGlyphIcon'
 import { useDocEditorInput } from './useDocEditorInput'
+import { useDocEditorBlockHandle } from './useDocEditorBlockHandle'
 import { useDocEditorSlash } from './useDocEditorSlash'
 import { useDocEditorLink } from './useDocEditorLink'
 import { useDocEditorSelectionSync } from './useDocEditorSelectionSync'
@@ -77,6 +80,10 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
     const [activeCellScope, setActiveCellScope] = useState<BsDocumentEditorCellScope | null>(null)
 
     const bodyRef = useRef<HTMLDivElement | null>(null)
+    /** 正文外层：块手柄的定位基准（与正文文字左边界同一条线） */
+    const bodyWrapRef = useRef<HTMLDivElement | null>(null)
+    /** 块手柄拖拽中：窗口化临时关闭，保证 DOM 顺序即模型下标 */
+    const blockDraggingRef = useRef(false)
     /** 正文外层滚动容器：光标越界时由它负责滚动 */
     const scrollRef = useRef<HTMLDivElement | null>(null)
     /** 非嵌入态 CwDiv 实例：自绘滚动条，视口元素同步到 scrollRef */
@@ -145,8 +152,8 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
       bodyRef,
       scrollRef,
       state: editorState,
-      enabled: !embedded,
-      composingKeyRef,
+      // 块手柄拖拽期间临时关掉窗口化：全量渲染后 DOM 顺序才等于模型下标
+      enabled: !embedded && !blockDraggingRef.current,      composingKeyRef,
       // 点在未挂载区域（占位块）上：光标落到那一块的块首，窗口随即移过去
       onSelectBlock: (index) => {
         const point = docTopLevelBlockStartPoint(controller.getState().doc, index)
@@ -287,6 +294,27 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
 
     useDocEditorWindowShortcuts({ embedded, state, readonly: isReadonly, execute })
 
+    /** 块手柄：悬停文本块左侧的胶囊 + 点击弹出的块菜单 */
+    const blockHandleElementRef = useRef<HTMLButtonElement | null>(null)
+    const blockHandle = useDocEditorBlockHandle({
+      bodyRef,
+      wrapRef: bodyWrapRef,
+      handleRef: blockHandleElementRef,
+      doc: editorState.doc,
+      readonly: isReadonly,
+      selecting: selectionSync.selecting,
+      draggingRef: blockDraggingRef,
+      onMoveBlock: (fromIndex, toIndex) => controller.execute({ type: 'moveBlock', fromIndex, toIndex }),
+    })
+
+    /** 块菜单执行的命令：块级操作串行跑在同一个控制器上 */
+    const runBlockMenuCommands = useCallback(
+      (commands: DocEditorCommand[]) => {
+        for (const command of commands) controller.execute(command)
+      },
+      [controller],
+    )
+
     /**
      * 模型是选区的唯一来源：状态一变就把选区投影回 DOM。
      *
@@ -377,6 +405,7 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
     const onBodyScroll = () => {
       outline.syncActive()
       virtual.onScroll()
+      blockHandle.refresh()
     }
     const scrollContainerProps = embedded
       ? { ref: scrollRef, className: 'bs-doc-cell-scroll', onScroll: onBodyScroll }
@@ -459,7 +488,12 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
                 ].join(' ')}
             >
               {!embedded && headerState ? <BsDocumentHeader state={headerState} headerMeta={headerMeta} onFocusBody={selectionSync.focusBodyStart} /> : null}
-              <div className="relative">
+              <div
+                ref={bodyWrapRef}
+                className="relative"
+                onPointerMove={blockHandle.onPointerMove}
+                onPointerLeave={blockHandle.onPointerLeave}
+              >
                 <div
                   ref={bodyRef}
                   className={[
@@ -522,6 +556,38 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
                       input.placeCaretAtRightEdge(event.clientY)
                       selectionSync.beginPointerGestureAt({ clientX: event.clientX, clientY: event.clientY })
                     }}
+                  />
+                ) : null}
+
+                {/* 块手柄：悬停在文本块左侧出现的胶囊，点击弹出块菜单 */}
+                {!embedded ? (
+                  <button
+                    ref={blockHandleElementRef}
+                    type="button"
+                    data-role="dragHand"
+                    data-is-hover={blockHandle.menuOpen ? 'true' : undefined}
+                    className="bs-doc-block-handle"
+                    style={{ ...blockHandle.style, display: blockHandle.visible ? undefined : 'none' }}
+                    aria-label={t('commonDocEditor.blockMenuTitle')}
+                    title={t('commonDocEditor.blockMenuTitle')}
+                    aria-expanded={blockHandle.menuOpen}
+                    onPointerEnter={blockHandle.onHandleEnter}
+                    onPointerLeave={blockHandle.onHandleLeave}
+                    onPointerDown={blockHandle.onHandlePointerDown}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => blockHandle.openMenu(blockHandleElementRef.current)}
+                  >
+                    <DocGlyphIcon name={blockHandle.icon} className="text-[var(--text-color-primary)]" />
+                    <DocGlyphIcon name="drag-thin" className="text-[var(--text-color-placeholder)]" />
+                  </button>
+                ) : null}
+
+                {/* 拖拽排序的插入指示线：位置由落点块矩形算好写进内联样式 */}
+                {blockHandle.dropLineTop !== null ? (
+                  <div
+                    className="bs-doc-block-drop-line"
+                    style={{ top: `${blockHandle.dropLineTop}px` }}
+                    aria-hidden="true"
                   />
                 ) : null}
 
@@ -606,6 +672,18 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
             onSelect={(item) => slash.apply(item.id)}
             onHighlight={slash.setActiveIndex}
           />
+
+          {!embedded ? (
+            <BsDocumentBlockMenu
+              modelValue={blockHandle.menuOpen}
+              doc={editorState.doc}
+              path={blockHandle.path}
+              readonly={isReadonly}
+              virtualReference={blockHandle.reference}
+              onUpdateModelValue={blockHandle.setMenuOpen}
+              onExecute={runBlockMenuCommands}
+            />
+          ) : null}
 
           {!embedded ? (
           <BsDocumentInsertPanel

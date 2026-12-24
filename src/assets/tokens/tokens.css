@@ -94,6 +94,8 @@
   /** CwExcelEditor，中性灰 + 蓝色选中态（参考 WPS 表格，不使用绿色主题） */
   --cw-excel-bg-chrome: #F5F6F8;
   --cw-excel-bg-header: #F0F2F5;
+  /** 表头行高：数据行有固定行高，表头格是 height:100%，没有最小高度会塌成 0 */
+  --cw-excel-header-height: 24px;
   --cw-excel-bg-cell: #ffffff;
   /** 单元格网格线（白底上需比页面 --border-color 略深，否则行间线几乎看不见） */
   --cw-excel-border: #D6D9DE;

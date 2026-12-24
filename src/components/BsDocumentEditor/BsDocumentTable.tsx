@@ -76,6 +76,20 @@ import './bs-document-table.css'
  * 行列增删、列宽行高拖拽、表头开关以及右键菜单由宿主的 `BsDocumentTableAxisControls`
  * / `BsDocumentTableToolbar` 负责。
  */
+/** 两个选中格集合是否完全一致（用于避免每次 pointermove 都替换选中状态） */
+function sameStringSet(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+  if (a.size !== b.size) return false
+  for (const key of a) if (!b.has(key)) return false
+  return true
+}
+
+/** 相邻格补边表是否一致 */
+function sameEdgeRecord(a: Record<string, string>, b: Record<string, string>): boolean {
+  const keys = Object.keys(a)
+  if (keys.length !== Object.keys(b).length) return false
+  return keys.every((key) => a[key] === b[key])
+}
+
 export interface BsDocumentTableProps {
   /** 受控数据：行优先的单元格（纯文本或块节点数组） */
   modelValue: BsDocumentTableData
@@ -720,25 +734,33 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
 
   const TABLE_SELECTION_HIGHLIGHT = 'bs-doc-table-selection'
 
-  /** 把跨格选区按格映射成 DOM Range 高亮（活动格与展示态格都能映射） */
-  function applyTableSelectionDom(): void {
+  /**
+   * 把跨格选区按格映射成单元格边框高亮。
+   *
+   * `writeNativeSelection` 只在松手后（或需要派发 copy/cut 时）为真：
+   * 拖选过程中反复写原生选区会在内嵌单元格编辑器里不断触发 selectionchange → 模型回写 → 重渲染，
+   * 表现出来就是表格闪烁。
+   */
+  function applyTableSelectionDom(writeNativeSelection = false): void {
     const selection = tableSelectionRef.current
     if (!selection) return
     // 单元格级边框高亮按起止行列铺成矩形；内部文字不画选区高亮，只保留不可见原生选区供 copy/cut 事件派发
     const cells = workDocTableSelectionCells(latestDataRef.current, selection)
-    setSelectedCells(new Set(cells.map((cell) => `${cell.row}:${cell.col}`)))
+    const keys = new Set(cells.map((cell) => `${cell.row}:${cell.col}`))
+    setSelectedCells((prev) => (sameStringSet(prev, keys) ? prev : keys))
     const neighborEdges: Record<string, string> = {}
     for (const border of workDocTableSelectionNeighborBorders(latestDataRef.current, cells)) {
       neighborEdges[`${border.row}:${border.col}`] = `${border.bottom ? 'b' : ''}${border.right ? 'r' : ''}`
     }
-    setSelectedNeighborEdges(neighborEdges)
+    setSelectedNeighborEdges((prev) => (sameEdgeRecord(prev, neighborEdges) ? prev : neighborEdges))
+    reportPresence()
+    if (!writeNativeSelection) return
     const ranges = workDocTableSelectionRanges(latestDataRef.current, selection)
     const segments = ranges.flatMap((range) => {
       const cell = readonlyCellTarget(range.row, range.col)
       return cell ? [{ root: cell.root, doc: range.doc, selection: range.selection }] : []
     })
     writeDocSelectionHighlight(TABLE_SELECTION_HIGHLIGHT, segments, false)
-    reportPresence()
   }
 
   function clearTableSelectionDom(): void {
@@ -818,7 +840,7 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
     if (!tableSelectionRef.current) return
     // pointerup 的浏览器默认动作可能折叠原生选区，下一帧把跨格范围重新投上去
     window.requestAnimationFrame(() => {
-      if (tableSelectionRef.current) applyTableSelectionDom()
+      if (tableSelectionRef.current) applyTableSelectionDom(true)
     })
   }
 

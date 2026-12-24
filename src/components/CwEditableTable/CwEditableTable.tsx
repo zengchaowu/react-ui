@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react'
+﻿import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react'
 import type {
   KeyboardEvent as ReactKeyboardEvent,
   MouseEvent as ReactMouseEvent,
@@ -35,6 +35,7 @@ import { useEditableGridSelectionActions } from './hooks/useEditableGridSelectio
 import { useEditableGridState } from './hooks/useEditableGridState'
 import { useEditableMergeOverlay } from './hooks/useEditableMergeOverlay'
 import { useEditableSelectionPaint } from './hooks/useEditableSelectionPaint'
+import { useEditableSelectionDrag } from './hooks/useEditableSelectionDrag'
 import { useEditableSheetStructure } from './hooks/useEditableSheetStructure'
 import { useEditableTableScroll } from './hooks/useEditableTableScroll'
 import { useEditableTableSync } from './hooks/useEditableTableSync'
@@ -326,7 +327,13 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       anchor,
       setDraft,
       placeSelection,
-      selectCell,
+      selectCell: placeCellSelection,
+      setRange,
+      selectAll,
+      clearCellOrRange,
+      copySelectionText,
+      isInsideSelection,
+      focusCell,
       editCell,
       cancelEdit,
       commitAt,
@@ -334,13 +341,36 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       focusGrid,
     } = actions
 
+    /** 鼠标拖选 / Shift+点击扩选；单击仍走单元格自己的 click 流程 */
+    const drag = useEditableSelectionDrag({
+      rootRef,
+      previewing,
+      editingRef,
+      selectionRef,
+      setRange,
+    })
+
+    /** 拖选结束后浏览器还会补一次 click，那一下不能把范围选区折叠回单格 */
+    function selectCell(row: number, col: number) {
+      if (drag.justDragged()) return
+      placeCellSelection(row, col)
+    }
+
+    /** 单击即编辑模式同理：Shift+点击扩选后紧接着的 click 不能马上进编辑 */
+    function editCellFromCell(row: number, col: number) {
+      if (drag.justDragged()) return
+      editCell(row, col)
+    }
+
     const clipboard = useEditableClipboard({
       rootRef,
       previewing,
       selectionRef,
       anchor,
       cellTextAt,
-      commitAt,
+      copyText: copySelectionText,
+      isInsideSelection,
+      clearSelection: clearCellOrRange,
       getWorkbook,
       publish,
       ensureViewCovers: (row, col) => ensureViewCovers(row, col, contentLayout),
@@ -369,7 +399,8 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       undo,
       redo,
       copyCell: clipboard.copyCell,
-      commitAt,
+      clearSelection: clearCellOrRange,
+      isInsideSelection,
       pasteFromClipboard: clipboard.pasteFromClipboard,
       placeSelection,
       insertRow: structure.insertRow,
@@ -398,13 +429,16 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       editingRef,
       draftRef,
       anchor,
+      focusCell,
       getActiveSheet,
       setSelection,
+      setRange,
+      selectAll,
+      clearCellOrRange,
       setDraftValue: setDraft,
       setDraft,
       placeSelection,
       editCell,
-      commitAt,
       undo,
       redo,
       focusActiveEditor,
@@ -485,6 +519,8 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       const target = event.target
       if (!(target instanceof Element)) return
       if (target.closest('input, textarea, select, button, a, [contenteditable="true"]')) return
+      // 框选：Shift+点击立即扩选，普通拖拽在移出阈值后落范围选区
+      drag.onPointerDown(event.nativeEvent)
       // 编辑中按下另一个单元格：记录目标，等本轮失焦提交重绘完再处理它
       if (editingRef.current && !pendingSwitchRef.current) {
         const hit = cellCoordsAt(target)
@@ -622,7 +658,7 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       selection: () => selectionRef.current,
       widthAt: committedWidth,
       selectCell,
-      editCell,
+      editCell: editCellFromCell,
       setDraft,
       cancelEdit,
       commitAt,
@@ -666,7 +702,7 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       autofocus: editFocus === 'cell',
       readonly: previewing,
       onSelect: selectCell,
-      onEdit: editCell,
+      onEdit: editCellFromCell,
       onInput: setDraft,
       onCancel: cancelEdit,
       onCommit: (payload: { row: number; col: number; value: string; move: EditableCommitMove }) =>

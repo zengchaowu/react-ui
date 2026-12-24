@@ -85,6 +85,21 @@ export function buildSheetTable(ctx: EditableTableContext): CwDataTableConfig {
   const rightPad = sumWidths(end, width, ctx.widthAt)
 
   const renderAxis = (row: number, col: number, label: string): ReactNode => {
+    // 行号格上挂两个手柄：底部调本行、顶部调上一行。
+    // 列手柄在分割线左右各有一份（相邻两列各出一个），行也要成对，否则只有上方能抓。
+    const bodyStart = ctx.headerRow ? 1 : 0
+    const topHandle =
+      col < 0 && !ctx.previewing && row - 1 >= bodyStart ? (
+        <span
+          className={editableTableBase.rowResizeTop}
+          onPointerDown={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            ctx.startRowResize(row - 1, event.nativeEvent)
+          }}
+          onClick={(event) => event.stopPropagation()}
+        />
+      ) : null
     const handle =
       col < 0 && row >= 0 && !ctx.previewing ? (
         <span
@@ -109,6 +124,7 @@ export function buildSheetTable(ctx: EditableTableContext): CwDataTableConfig {
         }}
       >
         {label}
+        {topHandle}
         {handle}
       </span>
     )

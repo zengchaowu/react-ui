@@ -20,6 +20,7 @@ export function BsDocumentRule({ path, selected = false }: BsDocumentRuleProps) 
     // 右侧交互区在正文外侧单独处理。
     <div
       data-doc-path={docPathKey(path)}
+      data-doc-rule
       className="bs-doc-rule"
       onPointerDown={(event) => {
         event.preventDefault()

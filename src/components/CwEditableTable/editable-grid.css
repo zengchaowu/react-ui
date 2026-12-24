@@ -1,4 +1,4 @@
-/**
+﻿/**
  * CwEditableTable 网格：底层格只服务布局与命中，线统一在此绘制。
  * 单元格角色见 [data-excel-grid]（plain | covered | axis）。
  *
@@ -93,7 +93,7 @@
 .cw-editable-table .cw-data-table [data-cw-dt-header] {
   border-bottom: 1px solid var(--cw-excel-border) !important;
   /* 数据行有固定行高，表头格是 height:100%，不设最小高度会塌成 0 */
-  min-height: var(--cw-excel-header-height, 24px);
+  min-height: var(--cw-excel-header-height);
 }
 
 .cw-editable-table .cw-data-table [data-cw-dt-header] > .group {
@@ -178,4 +178,121 @@
   box-shadow: inset 0 0 0 2px var(--cw-excel-selection);
   pointer-events: none;
   z-index: var(--z-index-above-top);
+}
+
+/*
+ * 范围选区（拖选 / Shift+点击 / Ctrl+A）：矩形内逐格打底，外框按矩形边界分边画。
+ * 上下边用 ::after、左右边用 ::before——一个格子可能同时是上边界和左边界，
+ * 靠两个伪元素才能叠出正确的直角，单靠 box-shadow 只能留最后一条。
+ */
+.cw-editable-table .cw-data-table [data-excel-in] {
+  background-image: linear-gradient(var(--cw-excel-selection-bg), var(--cw-excel-selection-bg));
+}
+
+.cw-editable-table .cw-data-table [data-excel-edge]::before,
+.cw-editable-table .cw-data-table [data-excel-edge]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: var(--z-index-above-top);
+}
+
+.cw-editable-table .cw-data-table [data-excel-edge~='t']::after {
+  box-shadow: inset 0 2px 0 var(--cw-excel-selection);
+}
+
+.cw-editable-table .cw-data-table [data-excel-edge~='b']::after {
+  box-shadow: inset 0 -2px 0 var(--cw-excel-selection);
+}
+
+.cw-editable-table .cw-data-table [data-excel-edge~='t'][data-excel-edge~='b']::after {
+  box-shadow: inset 0 2px 0 var(--cw-excel-selection), inset 0 -2px 0 var(--cw-excel-selection);
+}
+
+.cw-editable-table .cw-data-table [data-excel-edge~='l']::before {
+  box-shadow: inset 2px 0 0 var(--cw-excel-selection);
+}
+
+.cw-editable-table .cw-data-table [data-excel-edge~='r']::before {
+  box-shadow: inset -2px 0 0 var(--cw-excel-selection);
+}
+
+.cw-editable-table .cw-data-table [data-excel-edge~='l'][data-excel-edge~='r']::before {
+  box-shadow: inset 2px 0 0 var(--cw-excel-selection), inset -2px 0 0 var(--cw-excel-selection);
+}
+
+/* 合并块整块在选区内时也要打底；活动合并块保留原有的 2px 外框 */
+.cw-editable-table .cw-data-table .cw-excel-merge-cell[data-excel-in] {
+  background-image: linear-gradient(var(--cw-excel-selection-bg), var(--cw-excel-selection-bg));
+}
+
+/* 合并块上的选区边：浮层格自带整块尺寸，边按整块画（::after 已被默认底线与选中框占用，这里覆盖） */
+.cw-editable-table .cw-data-table .cw-excel-merge-cell[data-excel-edge]::before,
+.cw-editable-table .cw-data-table .cw-excel-merge-cell[data-excel-edge]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: var(--z-index-above-top);
+}
+
+.cw-editable-table .cw-data-table .cw-excel-merge-cell[data-excel-edge~='t']::after {
+  box-shadow: inset 0 2px 0 var(--cw-excel-selection);
+}
+
+.cw-editable-table .cw-data-table .cw-excel-merge-cell[data-excel-edge~='b']::after {
+  box-shadow: inset 0 -2px 0 var(--cw-excel-selection);
+}
+
+.cw-editable-table .cw-data-table .cw-excel-merge-cell[data-excel-edge~='t'][data-excel-edge~='b']::after {
+  box-shadow: inset 0 2px 0 var(--cw-excel-selection), inset 0 -2px 0 var(--cw-excel-selection);
+}
+
+.cw-editable-table .cw-data-table .cw-excel-merge-cell[data-excel-edge~='l']::before {
+  box-shadow: inset 2px 0 0 var(--cw-excel-selection);
+}
+
+.cw-editable-table .cw-data-table .cw-excel-merge-cell[data-excel-edge~='r']::before {
+  box-shadow: inset -2px 0 0 var(--cw-excel-selection);
+}
+
+.cw-editable-table .cw-data-table .cw-excel-merge-cell[data-excel-edge~='l'][data-excel-edge~='r']::before {
+  box-shadow: inset 2px 0 0 var(--cw-excel-selection), inset -2px 0 0 var(--cw-excel-selection);
+}
+/*
+ * 调整行列宽高手柄：命中区保持原尺寸，可见指示条收成 2px。
+ * 原先列柄 w-1（4px）、行柄 h-1.5（6px）整条刷成主色，看起来比格线粗一大截；
+ * 改成只画中间一条 2px 线，抓取范围不变。只作用于可编辑网格，其它业务表格不受影响。
+ */
+.cw-editable-table .cw-data-table .cursor-col-resize {
+  background: transparent;
+}
+
+.cw-editable-table .cw-data-table .cursor-col-resize::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--brand-color-6);
+  pointer-events: none;
+}
+
+.cw-editable-table .cw-data-table .cursor-row-resize {
+  background: transparent;
+}
+
+.cw-editable-table .cw-data-table .cursor-row-resize::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--cw-excel-selection);
+  pointer-events: none;
 }

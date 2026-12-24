@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { downloadInBrowserResolved } from '@zengchaowu/shared/functions/download/downloadInBrowserResolved'
 import { createBrowserDownloadDepsFromGlobalThis } from '@zengchaowu/shared/functions/download/createBrowserDownloadDepsFromGlobalThis'
@@ -23,6 +23,8 @@ import {
 import type { DocNode } from '@zengchaowu/shared/functions/editor/doc/docTypes'
 import { CwDropdown } from '../CwDropdown/CwDropdown'
 import { CwIcon } from '../CwIcon/CwIcon'
+import { DocGlyphIcon } from './DocGlyphIcon'
+import type { DocGlyphIconName } from '@zengchaowu/ui-shared/components/BsDocumentEditor/docGlyphIcons'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
 import { useBsDocumentEditorContext } from './context'
 import { docPathKey } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomMapping'
@@ -40,15 +42,24 @@ export interface BsDocumentImageBlockProps {
 }
 
 const toolbarBtn =
-  'inline-flex h-7 w-7 items-center justify-center rounded border-0 bg-transparent text-[var(--text-color-primary)] transition-colors hover:bg-[var(--bg-color-component-hover)]'
+  'inline-flex h-7 w-7 items-center justify-center rounded border-0 bg-transparent text-[var(--text-color-primary)] transition-colors hover:bg-[var(--bg-color-component-hover)] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent'
 const toolbarDivider = 'mx-0.5 h-4 w-px shrink-0 bg-[var(--border-color)]'
 const handleClass =
   'absolute z-[var(--z-index-float)] h-3 w-3 rounded-full border-2 border-[var(--brand-color-6)] bg-[var(--bg-color-container)]'
 
+/** 选中工具条的一条：没有实现的能力先置灰（与参考稿的禁用态一致） */
+interface DocImageToolbarItem {
+  id: string
+  icon: DocGlyphIconName
+  label: string
+  disabled?: boolean
+}
+
 /**
  * 文档图片：既可以是顶层图片块，也可以是段落文字之间的行内图片。
  *
- * 选中后显示浮动工具条（下载 / 替换 / 对齐 / 删除）与四角缩放手柄；
+ * 选中后显示浮动工具条（提取文字 / 下载 / 样式 / 尺寸 / 裁剪 / 图注 / 链接 /
+ * 旋转 / 对齐 / 替换 / 评论，暂未实现的能力置灰）与四角缩放手柄；
  * 节点状态换算、尺寸与缩放位移、对齐写回、点选选区全部来自
  * `@zengchaowu/ui-shared` 的 `image/docImageBlock`，这里只做测量与事件绑定。
  */
@@ -159,11 +170,6 @@ export function BsDocumentImageBlock({
     }
   }
 
-  function removeImage() {
-    selectRange()
-    controller.execute({ type: 'backspace' })
-  }
-
   async function downloadImage() {
     if (!view.src) return
     await downloadInBrowserResolved(
@@ -244,6 +250,44 @@ export function BsDocumentImageBlock({
     { value: 'right', label: t('commonDocEditor.imageAlignRight'), selected: view.align === 'right' },
   ]
 
+  /**
+   * 图片选中工具条：分组顺序与参考稿一致。
+   *
+   * 依次是「提取文字 / 下载」「样式 / 尺寸 / 裁剪」「图注 / 链接」
+   * 「旋转 / 对齐」「替换 / 评论」；除下载、对齐、替换外均置灰。
+   */
+  const toolbarGroups: DocImageToolbarItem[][] = [
+    [
+      { id: 'ocr', icon: 'image-ocr', label: t('commonDocEditor.imageOcr'), disabled: true },
+      { id: 'download', icon: 'image-download', label: t('commonDocEditor.imageDownload') },
+    ],
+    [
+      { id: 'style', icon: 'image-style', label: t('commonDocEditor.imageStyle'), disabled: true },
+      { id: 'size', icon: 'image-size', label: t('commonDocEditor.imageSize'), disabled: true },
+      { id: 'crop', icon: 'image-crop', label: t('commonDocEditor.imageCrop'), disabled: true },
+    ],
+    [
+      { id: 'caption', icon: 'paragraph', label: t('commonDocEditor.imageCaption'), disabled: true },
+      { id: 'link', icon: 'image-link', label: t('commonDocEditor.imageLink'), disabled: true },
+    ],
+    [
+      { id: 'rotate', icon: 'image-rotate', label: t('commonDocEditor.imageRotateLeft'), disabled: true },
+    ],
+    [
+      { id: 'replace', icon: 'image-replace', label: t('commonDocEditor.imageReplace') },
+      { id: 'comment', icon: 'image-comment', label: t('commonDocEditor.imageComment'), disabled: true },
+    ],
+  ]
+
+  /** 对齐按钮图标跟着当前对齐方式变化 */
+  const alignGlyph: DocGlyphIconName =
+    view.align === 'center' ? 'align-center' : view.align === 'right' ? 'align-right' : 'align-left'
+
+  function onToolbarItem(id: string) {
+    if (id === 'download') void downloadImage()
+    else if (id === 'replace') fileRef.current?.click()
+  }
+
   return (
     <span
       data-doc-image=""
@@ -271,79 +315,72 @@ export function BsDocumentImageBlock({
 
       {showControls ? (
         <span
-          className={`${CW_GLASS_FROSTED_MENU_CHROME_CLASS} absolute left-1/2 top-[-44px] flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap px-1.5 py-1 ![box-shadow:var(--shadow-2)]`}
+          data-role="selection-bar"
+          data-selectionbar-target="image"
+          data-selectionbar-type="collapsed"
+          className={`${CW_GLASS_FROSTED_MENU_CHROME_CLASS} absolute left-1/2 top-[-44px] flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap px-1 py-0.5 ![box-shadow:var(--shadow-2)]`}
           onMouseDown={(event) => event.preventDefault()}
         >
-          <button
-            type="button"
-            className={toolbarBtn}
-            title={t('commonDocEditor.imageDownload')}
-            aria-label={t('commonDocEditor.imageDownload')}
-            onClick={(event) => {
-              event.stopPropagation()
-              void downloadImage()
-            }}
-          >
-            <CwIcon name="common--action--download-line" prefix="icon" size={1} />
-          </button>
-          <span className={toolbarDivider} />
-          <CwDropdown
-            open={alignMenuOpen}
-            onOpenChange={setAlignMenuOpen}
-            items={alignItems}
-            size="small"
-            showSelectedCheck
-            onSelect={(value) => {
-              if (value === 'left' || value === 'center' || value === 'right') setAlign(value)
-            }}
-            triggerSlot={({ open, toggle, menuId }) => (
-              <button
-                type="button"
-                className={`${toolbarBtn} w-auto gap-0.5 px-1`}
-                aria-label={t('commonDocEditor.imageAlign')}
-                aria-haspopup="menu"
-                aria-expanded={open}
-                aria-controls={menuId}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  toggle()
-                }}
-              >
-                <CwIcon name={`common--doc--align-${view.align}-line`} prefix="icon" size={1} />
-                <CwIcon
-                  name="common--dir--arrow-down-line"
-                  prefix="icon"
-                  size={0.75}
-                  className={open ? 'rotate-180' : ''}
+          {toolbarGroups.map((group, index) => (
+            <Fragment key={index}>
+              {index > 0 ? <span className={toolbarDivider} /> : null}
+              {group.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={toolbarBtn}
+                  title={item.label}
+                  aria-label={item.label}
+                  aria-disabled={item.disabled ? 'true' : undefined}
+                  disabled={item.disabled}
+                  data-role={`imageInlineToolbar-${item.id}`}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    onToolbarItem(item.id)
+                  }}
+                >
+                  <DocGlyphIcon name={item.icon} />
+                </button>
+              ))}
+              {/* 对齐：可展开的对齐方式下拉，图标跟随当前对齐 */}
+              {index === 3 ? (
+                <CwDropdown
+                  open={alignMenuOpen}
+                  onOpenChange={setAlignMenuOpen}
+                  items={alignItems}
+                  size="small"
+                  showSelectedCheck
+                  onSelect={(value) => {
+                    if (value === 'left' || value === 'center' || value === 'right') setAlign(value)
+                  }}
+                  triggerSlot={({ open, toggle, menuId }) => (
+                    <button
+                      type="button"
+                      className={`${toolbarBtn} w-auto gap-0.5 px-1`}
+                      title={t('commonDocEditor.imageAlign')}
+                      aria-label={t('commonDocEditor.imageAlign')}
+                      aria-haspopup="menu"
+                      aria-expanded={open}
+                      aria-controls={menuId}
+                      data-role="alignSelect"
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        toggle()
+                      }}
+                    >
+                      <DocGlyphIcon name={alignGlyph} />
+                      <CwIcon
+                        name="common--dir--arrow-down-line"
+                        prefix="icon"
+                        size={0.75}
+                        className={open ? 'rotate-180' : ''}
+                      />
+                    </button>
+                  )}
                 />
-              </button>
-            )}
-          />
-          <span className={toolbarDivider} />
-          <button
-            type="button"
-            className={toolbarBtn}
-            title={t('commonDocEditor.imageReplace')}
-            aria-label={t('commonDocEditor.imageReplace')}
-            onClick={(event) => {
-              event.stopPropagation()
-              fileRef.current?.click()
-            }}
-          >
-            <CwIcon name="common--design--image-line" prefix="icon" size={1} />
-          </button>
-          <button
-            type="button"
-            className={toolbarBtn}
-            title={t('commonDocEditor.imageDelete')}
-            aria-label={t('commonDocEditor.imageDelete')}
-            onClick={(event) => {
-              event.stopPropagation()
-              removeImage()
-            }}
-          >
-            <CwIcon name="common--action--trash-line" prefix="icon" size={1} />
-          </button>
+              ) : null}
+            </Fragment>
+          ))}
         </span>
       ) : null}
 

@@ -45,6 +45,90 @@
   }
 }
 
+/*
+ * 块手柄：悬停在文本块左侧出现的胶囊（块类型图标 + 拖拽点）。
+ *
+ * 绝对定位在正文外层里，位置由 `useDocEditorBlockHandle` 按块矩形算好写进内联样式；
+ * 尺寸与参考稿一致（35×22，圆角 6px），胶囊本体不吃文本输入光标。
+ * 视觉与浮层一致：同一套毛玻璃底色 / 描边 / 阴影 / 背景模糊。
+ */
+.bs-doc-block-handle {
+  position: absolute;
+  z-index: var(--z-index-float);
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 35px;
+  height: 22px;
+  padding: 3px 4px 3px 5px;
+  border: 1px solid color-mix(in srgb, var(--border-color) 55%, transparent);
+  border-radius: 6px;
+  background-color: color-mix(in srgb, var(--bg-color-container) 92%, transparent);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--scrim-base) 10%, transparent);
+  backdrop-filter: blur(24px);
+  color: var(--text-color-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.bs-doc-block-handle:hover {
+  background-color: color-mix(in srgb, var(--brand-color-6) 6%, var(--bg-color-container));
+}
+
+.bs-doc-block-handle[data-is-hover='true'] {
+  background-color: color-mix(in srgb, var(--brand-color-6) 12%, var(--bg-color-container));
+}
+
+/*
+ * 透明热区：向左侧与上下各扩一圈，指针稍微偏一点也能落到胶囊上。
+ * 右侧不扩，避免盖住正文行首文字、抢走文字点击。
+ */
+.bs-doc-block-handle::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0 -6px -6px;
+}
+
+/* 拖拽排序的插入指示线：横跨正文宽度，两端圆角的品牌色细线 */
+.bs-doc-block-drop-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: var(--z-index-float);
+  height: 2px;
+  border-radius: 999px;
+  background-color: var(--brand-color-6);
+  pointer-events: none;
+}
+
+/*
+ * 手柄对应的块 hover 高亮：整块铺一层浅底，与参考稿的 dragBtn 高亮一致。
+ *
+ * 只在块元素上换背景，不改内外边距，所以不会引起正文回流。
+ * 列表项要把序号一起盖住，但不能用负外边距（会改变行宽、导致文字重新折行）：
+ * 改用绝对定位的伪元素向左延伸，完全不参与布局。
+ */
+.bs-doc-body .bs-doc-block-hover {
+  border-radius: 6px;
+  background-color: var(--bg-color-component-hover);
+}
+
+.bs-doc-body li.bs-doc-block-hover {
+  position: relative;
+  background-color: transparent;
+}
+
+.bs-doc-body li.bs-doc-block-hover::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 -1.25rem;
+  border-radius: 6px;
+  background-color: var(--bg-color-component-hover);
+  /* 铺在块内容之下：高亮只做背景，不能挡住文字与序号 */
+  z-index: -1;
+}
+
 .bs-doc-body {
   position: relative;
   min-height: 18rem;

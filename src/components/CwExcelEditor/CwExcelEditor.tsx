@@ -35,9 +35,13 @@ import {
   applyEditableCellStyle,
   EDITABLE_SHEET_FONT_SIZE,
   toggleEditableCellStyleFlag,
-  writeEditableCellStyle,
   type EditableCellStylePatch,
 } from '@zengchaowu/shared/functions/editable-table/editableTableFormatting'
+import {
+  expandRectWithMerges,
+  fillRectStyle,
+  selectionRect as toRect,
+} from '@zengchaowu/shared/functions/editable-table/editableTableSelection'
 import {
   cloneWorkbook,
   createBlankWorkbook,
@@ -293,6 +297,13 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
       ),
     }
 
+    /** 工具栏作用范围：当前选区矩形（相交的合并块整块并入）；没有选区时退化成活动单元格 */
+    function selectionArea() {
+      const current = selection ?? anchorFor(workbookRef.current.sheets[sheetIndexRef.current], headerRow)
+      const merges = workbookRef.current.sheets[sheetIndexRef.current]?.merges ?? []
+      return expandRectWithMerges(toRect(current), merges)
+    }
+
     function updateActiveCellStyle(
       update: (current: CwExcelCellStyle | null) => CwExcelCellStyle | null,
     ) {
@@ -309,7 +320,8 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
       sheet.colWidths = sourceSheet.colWidths
       sheet.rowHeights = sourceSheet.rowHeights
       const current = sheet.styles?.[at.row]?.[at.col] ?? null
-      writeEditableCellStyle(sheet, at.row, at.col, update(current))
+      // 取活动单元格算一次目标样式，再铺满整个选区：框选加粗时每格结果一致
+      fillRectStyle(sheet, selectionArea(), update(current))
       applyWorkbook(next)
     }
 

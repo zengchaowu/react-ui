@@ -12,7 +12,6 @@ import type {
 } from '@zengchaowu/ui-shared/components/CwEditableTable/types'
 import {
   anchorCell,
-  selectionLabel as formatSelectionLabel,
 } from '@zengchaowu/shared/functions/editable-table/editableTableSheetMetrics'
 import {
   formatCell,
@@ -21,6 +20,16 @@ import {
 } from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
 import { writeCellDraft } from '@zengchaowu/shared/functions/editable-table/editableTableSheetEdits'
 import { cloneWorkbook } from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
+import {
+  clearRect,
+  expandRectWithMerges,
+  rectContains,
+  rectIsRange,
+  rectLabel,
+  rectToText,
+  selectionRect as toRect,
+  sheetRect,
+} from '@zengchaowu/shared/functions/editable-table/editableTableSelection'
 import type { EditableCommitMove, EditableDraftStore } from '../types'
 
 export interface UseEditableGridSelectionActionsOptions {
@@ -118,6 +127,37 @@ export function useEditableGridSelectionActions(
     draftStore.set(value)
   }
 
+  /** 选区矩形：与选区相交的合并块整块并入 */
+  function selectionRect(): ReturnType<typeof expandRectWithMerges> | null {
+    const current = selectionRef.current
+    if (!current) return null
+    return expandRectWithMerges(toRect(current), getActiveSheet().merges ?? [])
+  }
+
+  /** 框选的另一端（没有框选时就是活动单元格） */
+  function focusCell() {
+    const current = selectionRef.current
+    if (!current) return { row: 0, col: 0 }
+    return { row: current.focusRow ?? current.row, col: current.focusCol ?? current.col }
+  }
+
+  /** 复制用文本：范围选区导出 TSV，单格仍是原始文本 */
+  function copySelectionText() {
+    const rect = selectionRect()
+    if (!rect) {
+      const at = anchor()
+      return cellTextAt(at.row, at.col)
+    }
+    const sheet = getActiveSheet()
+    return rectIsRange(rect) ? rectToText(sheet, rect) : cellTextAt(rect.rowStart, rect.colStart)
+  }
+
+  /** 坐标是否落在当前选区内（右键菜单 / 工具栏判断是否作用于整块） */
+  function isInsideSelection(row: number, col: number) {
+    const rect = selectionRect()
+    return !!rect && rectContains(rect, row, col)
+  }
+
   function placeSelection(row: number, col: number, reveal = false) {
     const { width, height } = gridSize()
     const clamped = {
@@ -137,6 +177,75 @@ export function useEditableGridSelectionActions(
 
   function selectCell(row: number, col: number) {
     placeSelection(row, col)
+  }
+
+  /**
+   * 落一个范围选区：锚点固定，焦点跟着拖拽 / Shift 移动。
+   * 两端落在合并块里时归一化到整块，避免选区切进合并块中间。
+   */
+  function setRange(
+    anchorAt: { row: number; col: number },
+    focusAt: { row: number; col: number },
+    reveal = false,
+  ) {
+    const { width, height } = gridSize()
+    const clamp = (row: number, col: number) => ({
+      row: Math.min(Math.max(0, row), Math.max(0, height - 1)),
+      col: Math.min(Math.max(0, col), Math.max(0, width - 1)),
+    })
+    const merges = getActiveSheet().merges
+    const start = clamp(anchorAt.row, anchorAt.col)
+    const startMerge = mergeCovering(merges, start.row, start.col)
+    const end = clamp(focusAt.row, focusAt.col)
+    const endMerge = mergeCovering(merges, end.row, end.col)
+    const head = startMerge ? { row: startMerge.row, col: startMerge.col } : start
+    const tail = endMerge
+      ? { row: endMerge.row + endMerge.rowspan - 1, col: endMerge.col + endMerge.colspan - 1 }
+      : end
+    const next: CwEditableSelection = { row: head.row, col: head.col }
+    if (tail.row !== head.row || tail.col !== head.col) {
+      next.focusRow = tail.row
+      next.focusCol = tail.col
+    }
+    const wasEditing = editingRef.current
+    updateSelection(next)
+    setEditing(false)
+    setTypeover(null)
+    if (wasEditing) refreshGrid()
+    focusGrid()
+    if (reveal) scheduleReveal(tail.row, tail.col)
+  }
+
+  /** Ctrl+A：整张网格 */
+  function selectAll() {
+    const rect = sheetRect(getActiveSheet())
+    updateSelection({
+      row: rect.rowStart,
+      col: rect.colStart,
+      focusRow: rect.rowEnd,
+      focusCol: rect.colEnd,
+    })
+    setEditing(false)
+    refreshGrid()
+    focusGrid()
+  }
+
+  /**
+   * 清空选区（Delete / 剪切 / 右键清空）。
+   * 传了坐标且落在当前选区内时清整块，否则只清那一格。
+   */
+  function clearCellOrRange(row?: number, col?: number) {
+    if (previewing) return
+    const rect = selectionRect()
+    if (rect && (row == null || col == null || rectContains(rect, row, col))) {
+      const next = cloneWorkbook(getWorkbook())
+      const sheet = next.sheets[0]
+      if (!sheet) return
+      if (!clearRect(sheet, rect)) return
+      publish(next)
+      return
+    }
+    if (row != null && col != null) commitAt(row, col, '', 'stay')
   }
 
   function editCell(row: number, col: number, initial?: string, focus: 'cell' | 'formula' = 'cell') {
@@ -171,7 +280,8 @@ export function useEditableGridSelectionActions(
   /** 选区文案（如 `A1` / `A1:B2`），编辑栏左侧展示 */
   function selectionLabel(selection: CwEditableSelection | null) {
     if (!selection) return ''
-    return formatSelectionLabel(selection.row, selection.col, getActiveSheet().merges)
+    const rect = expandRectWithMerges(toRect(selection), getActiveSheet().merges ?? [])
+    return rectLabel(rect)
   }
 
   return {
@@ -181,8 +291,15 @@ export function useEditableGridSelectionActions(
     cellTextAt,
     anchor,
     setDraft,
+    selectionRect,
+    focusCell,
+    copySelectionText,
+    isInsideSelection,
     placeSelection,
     selectCell,
+    setRange,
+    selectAll,
+    clearCellOrRange,
     editCell,
     cancelEdit,
     commitAt,

@@ -1,20 +1,25 @@
 import type { MutableRefObject, RefObject } from 'react'
 import { applyClipboardGrid } from '@zengchaowu/shared/functions/editable-table/editableTableSheetEdits'
 import { cloneWorkbook } from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
-import type { CwEditableWorkbook } from '@zengchaowu/ui-shared/components/CwEditableTable/types'
-import type { EditableCommitMove } from '../types'
-import type { EditableCellPosition } from './useEditableGridMetrics'
+import type { CwEditableSelection, CwEditableWorkbook } from '@zengchaowu/ui-shared/components/CwEditableTable/types'
 
 /**
- * 剪贴板域：copy/cut/paste 事件、单元格复制、文本网格粘贴。
+ * 剪贴板域：copy/cut/paste 事件、选区复制、文本网格粘贴。
+ *
+ * 复制 / 剪切按选区矩形导出 TSV（多格），粘贴仍落在活动单元格。
  */
 export function useEditableClipboard(opts: {
   rootRef: RefObject<HTMLDivElement | null>
   previewing: boolean
-  selectionRef: MutableRefObject<EditableCellPosition | null>
-  anchor: () => EditableCellPosition
+  selectionRef: MutableRefObject<CwEditableSelection | null>
+  anchor: () => { row: number; col: number }
   cellTextAt: (row: number, col: number) => string
-  commitAt: (row: number, col: number, text: string, move: EditableCommitMove) => void
+  /** 选区文本：范围导出 TSV，单格给原始文本 */
+  copyText: () => string
+  /** 坐标是否在当前选区内 */
+  isInsideSelection: (row: number, col: number) => boolean
+  /** 清空选区（坐标不在选区内时只清该格） */
+  clearSelection: (row?: number, col?: number) => void
   getWorkbook: () => CwEditableWorkbook
   publish: (next: CwEditableWorkbook) => void
   ensureViewCovers: (row: number, col: number) => void
@@ -38,17 +43,15 @@ export function useEditableClipboard(opts: {
 
   function onCopy(event: ClipboardEvent) {
     if (!clipboardOwns(event)) return
-    const current = selectionRef.current ?? opts.anchor()
     event.preventDefault()
-    event.clipboardData?.setData('text/plain', opts.cellTextAt(current.row, current.col))
+    event.clipboardData?.setData('text/plain', opts.copyText())
   }
 
   function onCut(event: ClipboardEvent) {
     if (!clipboardOwns(event) || opts.previewing) return
-    const current = selectionRef.current ?? opts.anchor()
     event.preventDefault()
-    event.clipboardData?.setData('text/plain', opts.cellTextAt(current.row, current.col))
-    opts.commitAt(current.row, current.col, '', 'stay')
+    event.clipboardData?.setData('text/plain', opts.copyText())
+    opts.clearSelection()
   }
 
   function onPaste(event: ClipboardEvent) {
@@ -70,9 +73,11 @@ export function useEditableClipboard(opts: {
     opts.placeSelection(origin.row, origin.col)
   }
 
+  /** 右键菜单 / 工具栏复制：坐标在选区内时复制整块 */
   async function copyCell(row: number, col: number) {
+    const text = opts.isInsideSelection(row, col) ? opts.copyText() : opts.cellTextAt(row, col)
     try {
-      await navigator.clipboard.writeText(opts.cellTextAt(row, col))
+      await navigator.clipboard.writeText(text)
     } catch {
       // 浏览器拒绝剪贴板时，Ctrl+C 仍走 copy 事件
     }

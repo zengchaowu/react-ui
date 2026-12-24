@@ -1,25 +1,34 @@
 import type { MutableRefObject } from 'react'
 import { stepFromMerge } from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
-import type { CwEditableSheet } from '@zengchaowu/ui-shared/components/CwEditableTable/types'
-import type { EditableCommitMove } from '../types'
+import type { CwEditableSelection, CwEditableSheet } from '@zengchaowu/ui-shared/components/CwEditableTable/types'
 import type { EditableCellPosition } from './useEditableGridMetrics'
 
+type StepMove = 'down' | 'up' | 'left' | 'right'
+
 /**
- * 表格键盘域：方向键/Enter/Tab 移动、F2 编辑、Delete 清空、直接输入进入编辑。
+ * 表格键盘域：方向键/Enter/Tab 移动、Shift+方向键扩选、Ctrl+A 全选、
+ * F2 编辑、Delete 清空（范围选区清整块）、直接输入进入编辑。
  */
 export function useEditableGridKeyboard(opts: {
   previewing: boolean
-  selectionRef: MutableRefObject<EditableCellPosition | null>
+  selectionRef: MutableRefObject<CwEditableSelection | null>
   editingRef: MutableRefObject<boolean>
   draftRef: MutableRefObject<string>
-  anchor: () => EditableCellPosition
+  anchor: () => CwEditableSelection
+  focusCell: () => EditableCellPosition
   getActiveSheet: () => CwEditableSheet | undefined
-  setSelection: (value: EditableCellPosition) => void
+  setSelection: (value: CwEditableSelection) => void
+  setRange: (
+    anchorAt: { row: number; col: number },
+    focusAt: { row: number; col: number },
+    reveal?: boolean,
+  ) => void
+  selectAll: () => void
+  clearCellOrRange: (row?: number, col?: number) => void
   setDraftValue: (value: string) => void
   setDraft: (value: string) => void
   placeSelection: (row: number, col: number, reveal?: boolean) => void
   editCell: (row: number, col: number, initial?: string, focus?: 'cell' | 'formula') => void
-  commitAt: (row: number, col: number, text: string, move: EditableCommitMove) => void
   undo: () => void
   redo: () => void
   focusActiveEditor: () => void
@@ -41,6 +50,11 @@ export function useEditableGridKeyboard(opts: {
         opts.redo()
         return
       }
+      if (key === 'a' && !editingRef.current) {
+        event.preventDefault()
+        opts.selectAll()
+        return
+      }
     }
     const current = selectionRef.current ?? opts.anchor()
     if (!selectionRef.current) opts.setSelection(current)
@@ -52,20 +66,35 @@ export function useEditableGridKeyboard(opts: {
       }
       opts.placeSelection(row, col, true)
     }
+    /** Shift+方向键：锚点不动，焦点那一端按方向再走一格 */
+    const extend = (move: StepMove) => {
+      event.preventDefault()
+      if (editingRef.current) {
+        opts.afterRender(opts.focusActiveEditor)
+        return
+      }
+      const from = opts.focusCell()
+      const next = stepFromMerge(opts.getActiveSheet()?.merges ?? [], from.row, from.col, move)
+      opts.setRange({ row: current.row, col: current.col }, next, true)
+    }
     const merges = opts.getActiveSheet()?.merges ?? []
     if (event.key === 'ArrowDown') {
+      if (event.shiftKey) return extend('down')
       const next = stepFromMerge(merges, current.row, current.col, 'down')
       return go(next.row, next.col)
     }
     if (event.key === 'ArrowUp') {
+      if (event.shiftKey) return extend('up')
       const next = stepFromMerge(merges, current.row, current.col, 'up')
       return go(next.row, next.col)
     }
     if (event.key === 'ArrowRight') {
+      if (event.shiftKey) return extend('right')
       const next = stepFromMerge(merges, current.row, current.col, 'right')
       return go(next.row, next.col)
     }
     if (event.key === 'ArrowLeft') {
+      if (event.shiftKey) return extend('left')
       const next = stepFromMerge(merges, current.row, current.col, 'left')
       return go(next.row, next.col)
     }
@@ -94,7 +123,8 @@ export function useEditableGridKeyboard(opts: {
         opts.afterRender(opts.focusActiveEditor)
         return
       }
-      opts.commitAt(current.row, current.col, '', 'stay')
+      // 范围选区清整块，单格仍按原路径提交空值
+      opts.clearCellOrRange(current.row, current.col)
       return
     }
     if (

@@ -11,6 +11,8 @@ export interface BsDocColorPaletteProps {
   defaultLabel: string
   /** 默认色块背景；不传时渲染斜线表示清除颜色 */
   defaultSwatch?: string | null
+  /** 嵌在其它面板里：不再画自己的卡片与阴影 */
+  embedded?: boolean
   onSelect: (color: string | null) => void
 }
 
@@ -20,12 +22,13 @@ export function BsDocColorPalette({
   value,
   defaultLabel,
   defaultSwatch,
+  embedded = false,
   onSelect,
 }: BsDocColorPaletteProps) {
   const t = useCommonDocEditorText()
 
   return (
-    <div className={`${CW_GLASS_FROSTED_MENU_CHROME_CLASS} w-[17rem] p-3 ![box-shadow:var(--shadow-2)]`}>
+    <div className={embedded ? 'w-full' : `${CW_GLASS_FROSTED_MENU_CHROME_CLASS} w-[17rem] p-3 ![box-shadow:var(--shadow-2)]`}>
       <div className="mb-3 flex items-center justify-between">
         <button
           type="button"

@@ -161,8 +161,12 @@ export function EditableGridCell({
       clickCaretRef.current = null
       const at = caret == null ? input.value.length : Math.min(caret, input.value.length)
       input.setSelectionRange(at, at)
-    } else if (typeover == null) input.select()
-    else input.setSelectionRange(input.value.length, input.value.length)
+    } else if (typeover == null) {
+      // 双击 / F2 进编辑：光标落位即可，不进全选（全选会让用户以为内容被整体替换）
+      const at = clickCaretRef.current ?? input.value.length
+      clickCaretRef.current = null
+      input.setSelectionRange(Math.min(at, input.value.length), Math.min(at, input.value.length))
+    } else input.setSelectionRange(input.value.length, input.value.length)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing])
 
@@ -189,8 +193,10 @@ export function EditableGridCell({
     }, 0)
   }
 
-  function handleEdit() {
+  function handleEdit(event: ReactMouseEvent) {
     if (readonly || liveRef.current.editing) return
+    // 双击进编辑：光标落在双击的位置（F2 没有坐标，落到末尾），不要全选内容
+    clickCaretRef.current = caretOffsetAtPoint(event.clientX, event.clientY)
     onEdit?.()
   }
 

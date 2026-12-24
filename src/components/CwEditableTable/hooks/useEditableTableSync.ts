@@ -189,13 +189,24 @@ export function useEditableTableSync(options: UseEditableTableSyncOptions) {
     const current = selectionRef.current
     if (
       (selectionProp?.row ?? null) === (current?.row ?? null) &&
-      (selectionProp?.col ?? null) === (current?.col ?? null)
+      (selectionProp?.col ?? null) === (current?.col ?? null) &&
+      (selectionProp?.focusRow ?? null) === (current?.focusRow ?? null) &&
+      (selectionProp?.focusCol ?? null) === (current?.focusCol ?? null)
     ) {
       return
     }
-    setSelection(selectionProp ? { row: selectionProp.row, col: selectionProp.col } : null)
+    setSelection(
+      selectionProp
+        ? {
+            row: selectionProp.row,
+            col: selectionProp.col,
+            focusRow: selectionProp.focusRow,
+            focusCol: selectionProp.focusCol,
+          }
+        : null,
+    )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectionProp?.row, selectionProp?.col])
+  }, [selectionProp?.row, selectionProp?.col, selectionProp?.focusRow, selectionProp?.focusCol])
 
   // 远端选区只关心位置与配色，宿主每次重建数组不应触发重画
   const remoteSignature = useMemo(
@@ -216,7 +227,7 @@ export function useEditableTableSync(options: UseEditableTableSyncOptions) {
   useEffect(() => {
     schedulePaint()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selection?.row, selection?.col, gridEpoch])
+  }, [selection?.row, selection?.col, selection?.focusRow, selection?.focusCol, gridEpoch])
 
   useEffect(() => {
     scheduleMergeLayoutSync()

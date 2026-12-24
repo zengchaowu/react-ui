@@ -6,7 +6,6 @@ import type {
   CwEditableGrid,
   CwEditableTableTexts,
 } from '@zengchaowu/ui-shared/components/CwEditableTable/types'
-import type { EditableCommitMove } from '../types'
 import type { EditableCellPosition } from './useEditableGridMetrics'
 
 /**
@@ -26,7 +25,10 @@ export function useEditableContextMenu(opts: {
   undo: () => void
   redo: () => void
   copyCell: (row: number, col: number) => Promise<void>
-  commitAt: (row: number, col: number, text: string, move: EditableCommitMove) => void
+  /** 清空选区；坐标不在选区内时只清该格 */
+  clearSelection: (row?: number, col?: number) => void
+  /** 坐标是否落在当前选区内：区内右键不折叠选区，直接作用于整块 */
+  isInsideSelection: (row: number, col: number) => boolean
   pasteFromClipboard: () => Promise<void>
   placeSelection: (row: number, col: number, reveal?: boolean) => void
   insertRow: (at: number) => void
@@ -57,7 +59,8 @@ export function useEditableContextMenu(opts: {
     const fallback = selectionRef.current ?? opts.anchor()
     const row = hit && hit.row >= 0 ? hit.row : fallback.row
     const col = hit && hit.col >= 0 ? hit.col : fallback.col
-    opts.placeSelection(row, col)
+    // 在已框选的区域里右键时保持整块选区（Excel 行为）；区外右键才把选区移到该格
+    if (!opts.isInsideSelection(row, col)) opts.placeSelection(row, col)
     const readOnly = opts.previewing
     const items: CwContextMenuItem[] = [
       { key: 'undo', label: opts.texts.undo, shortcut: 'Ctrl+Z', disabled: readOnly || !opts.canUndo() },
@@ -121,7 +124,7 @@ export function useEditableContextMenu(opts: {
     }
     if (opts.previewing) return
     if (key === 'cut') {
-      void opts.copyCell(row, col).then(() => opts.commitAt(row, col, '', 'stay'))
+      void opts.copyCell(row, col).then(() => opts.clearSelection(row, col))
       return
     }
     if (key === 'paste') {
@@ -129,7 +132,7 @@ export function useEditableContextMenu(opts: {
       return
     }
     if (key === 'clear') {
-      opts.commitAt(row, col, '', 'stay')
+      opts.clearSelection(row, col)
       return
     }
     const span = mergeCovering(opts.grid?.merges ?? [], row, col)

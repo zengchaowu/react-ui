@@ -298,6 +298,7 @@
   --cw-excel-bg-cell: #1B1F26;
   --cw-excel-bg-chrome: #1F232A;
   --cw-excel-bg-header: #262B33;
+  --cw-excel-header-height: 24px;
   --cw-excel-border: #3A4049;
   --cw-excel-font-cell: SimSun, "宋体", "Songti SC", serif;
   --cw-excel-font-ui: "Microsoft YaHei", "微软雅黑", sans-serif;
