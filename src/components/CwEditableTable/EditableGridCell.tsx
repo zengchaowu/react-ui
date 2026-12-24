@@ -8,10 +8,15 @@ import type {
   MouseEvent as ReactMouseEvent,
 } from 'react'
 import { editableTableBase } from '@zengchaowu/ui-shared/components/CwEditableTable/styles'
+import type { CwEditableCellBlock } from '@zengchaowu/ui-shared/components/CwEditableTable/types'
 import { designPxToRem } from '@zengchaowu/ui-shared/functions/ui/cwRemSize'
+import { blocksHaveImage } from '@zengchaowu/shared/functions/editable-table/editableTableCellContent'
 import type { EditableCommitMove, EditableDraftStore, EditableRemoteBadge } from './types'
+import EditableGridCellContent from './EditableGridCellContent'
 
 const NOOP_SUBSCRIBE = () => () => {}
+/** 标量格的空块列表：保持同一个引用，重渲染时 props 不变 */
+const NO_BLOCKS: CwEditableCellBlock[] = []
 
 export type EditableGridCellProps = Omit<
   HTMLAttributes<HTMLSpanElement | HTMLTextAreaElement>,
@@ -20,6 +25,8 @@ export type EditableGridCellProps = Omit<
   /** Vue attrs 透传的 data-* 属性 */
   [dataAttr: `data-${string}`]: string | undefined
   text: string
+  /** 富内容块：含图片时按块布局渲染（图文混排 / 同格多图） */
+  blocks?: CwEditableCellBlock[]
   placeholder?: string
   align: 'left' | 'center' | 'right'
   css?: Record<string, string>
@@ -45,6 +52,14 @@ export type EditableGridCellProps = Omit<
   borderBottom?: boolean
   /** 其他协作者停在这一格时的标记 */
   remote?: EditableRemoteBadge | null
+  /** 图片块删除按钮的无障碍文案 */
+  removeLabel?: string
+  /** 图片改宽手柄的无障碍文案 */
+  resizeLabel?: string
+  /** 删掉格子里的一张图片：只报块下标，坐标由调用方补齐 */
+  onRemoveBlock?: (index: number) => void
+  /** 调整一张图片的宽度比例：只报块下标，坐标由调用方补齐 */
+  onResizeBlock?: (index: number, width: number) => void
   onSelect?: () => void
   onEdit?: () => void
   onInput?: (value: string) => void
@@ -54,6 +69,7 @@ export type EditableGridCellProps = Omit<
 
 export function EditableGridCell({
   text,
+  blocks = NO_BLOCKS,
   placeholder = '',
   align,
   css,
@@ -70,6 +86,10 @@ export function EditableGridCell({
   borderRight = false,
   borderBottom = false,
   remote = null,
+  removeLabel = '',
+  resizeLabel = '',
+  onRemoveBlock,
+  onResizeBlock,
   onSelect,
   onEdit,
   onInput,
@@ -120,6 +140,9 @@ export function EditableGridCell({
     }
     return ''
   }
+
+  /** 有图片块的格子没有文本可改：双击 / 单击只保持选中 */
+  const hasImage = blocksHaveImage(blocks)
 
   const inputRef = useRef<HTMLTextAreaElement | null>(null)
   const focusTokenRef = useRef(0)
@@ -195,6 +218,11 @@ export function EditableGridCell({
 
   function handleEdit(event: ReactMouseEvent) {
     if (readonly || liveRef.current.editing) return
+    // 有图片的格子没有文本可改：双击只保持选中，改图走右键「插入图片」
+    if (hasImage) {
+      onSelect?.()
+      return
+    }
     // 双击进编辑：光标落在双击的位置（F2 没有坐标，落到末尾），不要全选内容
     clickCaretRef.current = caretOffsetAtPoint(event.clientX, event.clientY)
     onEdit?.()
@@ -233,8 +261,8 @@ export function EditableGridCell({
       onSelect?.()
       return
     }
-    // 单击即编辑：拖动（框选）、只读、已在编辑时按选中处理，其余直接进编辑
-    if (readonly || liveRef.current.editing || dragged) {
+    // 单击即编辑：拖动（框选）、只读、已在编辑、有图片的格子都按选中处理，其余直接进编辑
+    if (readonly || liveRef.current.editing || dragged || hasImage) {
       onSelect?.()
       return
     }
@@ -265,16 +293,13 @@ export function EditableGridCell({
   }
 
   function handleKeydown(event: ReactKeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === 'Enter' && event.altKey) {
-      event.preventDefault()
-      event.stopPropagation()
-      insertNewline()
-      return
-    }
+    // 输入法选词中的回车是确认候选词，不能当成换行
+    if (event.nativeEvent.isComposing) return
+    // 编辑态回车就是换行；换格交给 Tab / Shift+Tab，退出编辑交给 Esc 或点到别的格子
     if (event.key === 'Enter') {
       event.preventDefault()
       event.stopPropagation()
-      finish(event.shiftKey ? 'up' : 'down')
+      insertNewline()
     } else if (event.key === 'Tab') {
       event.preventDefault()
       event.stopPropagation()
@@ -326,7 +351,7 @@ export function EditableGridCell({
         alignClass(false),
         !text && placeholder ? editableTableBase.cellPlaceholder : '',
         selected ? editableTableBase.cellSelected : '',
-        readonly ? '' : editTrigger === 'single' ? 'cursor-text' : 'cursor-cell',
+        readonly || hasImage ? 'cursor-cell' : editTrigger === 'single' ? 'cursor-text' : 'cursor-cell',
         borderShadow ? 'z-[var(--z-index-above-high)]' : '',
       ]
         .filter(Boolean)
@@ -345,12 +370,18 @@ export function EditableGridCell({
           style={{ boxShadow: borderShadow }}
         />
       ) : null}
-      <span
-        className={[editableTableBase.cellSpill, alignClass(false)].filter(Boolean).join(' ')}
-        style={spillCss}
-      >
-        {text || placeholder}
-      </span>
+      <EditableGridCellContent
+        blocks={blocks}
+        text={text}
+        placeholder={placeholder}
+        align={align}
+        textCss={spillCss}
+        editable={!readonly}
+        removeLabel={removeLabel}
+        resizeLabel={resizeLabel}
+        onRemoveBlock={onRemoveBlock}
+        onResizeBlock={onResizeBlock}
+      />
       {remote ? (
         <>
           <span

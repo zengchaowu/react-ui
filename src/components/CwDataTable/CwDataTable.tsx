@@ -109,6 +109,7 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
       virtualScroll,
       virtualBuffer,
       resizable,
+      resizeLive,
       showOverflowTooltip,
       sortConfig,
       defaultSortable,
@@ -322,6 +323,8 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
       flushExpandFillUpdate,
       onColumnResizing,
       onColumnResize,
+      // 大表格拖动时关掉实时改宽：每帧改列宽会让整表重渲染，改由调用方画参考线
+      livePreview: resizeLive !== false,
     })
 
     // 从表体同步列宽

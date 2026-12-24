@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import type { MouseEvent as ReactMouseEvent } from 'react'
 import { CwPopup } from '../CwPopup/CwPopup'
+import type { CwPopupInstance } from '../CwPopup/types'
 import { CwIcon } from '../CwIcon/CwIcon'
 import type {
   PopupPluginFunction,
@@ -19,15 +20,16 @@ import {
 import type { DocDocument } from '@zengchaowu/shared/functions/editor/doc/docTypes'
 import type { DocEditorCommand } from '@zengchaowu/shared/functions/editor/doc/docEditorCommands'
 import {
-  DOC_BLOCK_MENU_ACTIONS,
   DOC_BLOCK_MENU_ALIGN_ITEMS,
   DOC_BLOCK_MENU_INDENT_ITEMS,
   DOC_BLOCK_MENU_TYPES,
+  canDocBlockChangeType,
   createDocBlockAlignCommands,
   createDocBlockColorCommands,
   createDocBlockDeleteCommands,
   createDocBlockInsertBelowCommands,
   createDocBlockTypeCommands,
+  resolveDocBlockMenuActions,
   resolveDocBlockMenuSnapshot,
   type DocBlockMenuActionEntry,
   type DocBlockMenuAlign,
@@ -91,10 +93,37 @@ export function BsDocumentBlockMenu({
   const t = useCommonDocEditorText()
   /** 右侧二级面板：字体颜色 / 缩进与对齐 */
   const [subPanel, setSubPanel] = useState<'color' | 'indent' | null>(null)
-  /** 二级面板锚点：展开时那一行菜单的矩形 */
+  /** 二级面板锚点：展开时那一行菜单的元素（滚动时按活引用重新量） */
+  const subAnchorRef = useRef<HTMLElement | null>(null)
   const [subReference, setSubReference] = useState<VirtualElement | undefined>(undefined)
   const colorPanelRef = useRef<HTMLDivElement | null>(null)
   const indentPanelRef = useRef<HTMLDivElement | null>(null)
+  /** 弹层实例：滚动时手动重算位置（内容区滚动不会冒泡到 window，必须捕获阶段监听） */
+  const menuPopupRef = useRef<CwPopupInstance | null>(null)
+  const colorPopupRef = useRef<CwPopupInstance | null>(null)
+  const indentPopupRef = useRef<CwPopupInstance | null>(null)
+
+  useEffect(() => {
+    if (!modelValue) return
+    let raf = 0
+    /** 按帧重算一次弹层位置，避免滚动事件里逐条写样式 */
+    const reposition = () => {
+      if (raf) return
+      raf = requestAnimationFrame(() => {
+        raf = 0
+        menuPopupRef.current?.updatePosition()
+        colorPopupRef.current?.updatePosition()
+        indentPopupRef.current?.updatePosition()
+      })
+    }
+    window.addEventListener('scroll', reposition, true)
+    window.addEventListener('resize', reposition)
+    return () => {
+      window.removeEventListener('scroll', reposition, true)
+      window.removeEventListener('resize', reposition)
+      if (raf) cancelAnimationFrame(raf)
+    }
+  }, [modelValue])
 
   /** 主菜单关闭时一并收起二级面板 */
   useEffect(() => {
@@ -105,19 +134,30 @@ export function BsDocumentBlockMenu({
   const snapshot = path
     ? resolveDocBlockMenuSnapshot(doc, path)
     : { typeId: 'paragraph', listKind: null, align: 'left' as DocBlockMenuAlign, color: null }
+  /** 表格块只保留块级动作；块类型宫格对表格隐藏（换类型会把整张表换成段落） */
+  const menuActions = resolveDocBlockMenuActions(snapshot.typeId)
+  const canChangeType = canDocBlockChangeType(snapshot.typeId)
 
   function close() {
     onUpdateModelValue(false)
   }
 
-  /** 展开 / 收起二级面板，锚点取当前菜单行的矩形 */
+  /** 展开 / 收起二级面板，锚点取当前菜单行（活引用，滚动时子面板跟着走） */
   function toggleSubPanel(next: 'color' | 'indent', event: ReactMouseEvent<HTMLButtonElement>) {
     if (subPanel === next) {
       setSubPanel(null)
       return
     }
-    const rect = event.currentTarget.getBoundingClientRect()
-    setSubReference({ getBoundingClientRect: () => rect })
+    const anchor = event.currentTarget
+    const snapshot = anchor.getBoundingClientRect()
+    subAnchorRef.current = anchor
+    setSubReference({
+      getBoundingClientRect: () => {
+        const live = subAnchorRef.current
+        if (live && live.isConnected) return live.getBoundingClientRect()
+        return snapshot
+      },
+    })
     setSubPanel(next)
   }
 
@@ -157,6 +197,7 @@ export function BsDocumentBlockMenu({
   return (
     <Fragment>
       <CwPopup
+        ref={menuPopupRef}
         modelValue={modelValue}
         virtualReference={virtualReference}
         placement="bottom-start"
@@ -169,42 +210,46 @@ export function BsDocumentBlockMenu({
         onUpdateModelValue={onUpdateModelValue}
       >
         <div className="flex flex-col">
-          {/* 块类型宫格：7 列 × 2 行，与参考稿一致 */}
-          <div className="grid grid-cols-7 gap-1 px-1 py-1">
-            {DOC_BLOCK_MENU_TYPES.map((entry) => {
-              const active = entry.id === snapshot.typeId
-              return (
-                <button
-                  key={entry.id}
-                  type="button"
-                  disabled={entry.disabled || readonly}
-                  title={t(entry.labelKey)}
-                  aria-label={t(entry.labelKey)}
-                  aria-pressed={active}
-                  data-role="drag-menu-block-type"
-                  data-block-type={entry.id}
-                  className={[
-                    'flex h-6 w-6 items-center justify-center rounded',
-                    active
-                      ? 'bg-[var(--button-brand-tint-active-bg)] text-[var(--brand-color-6)]'
-                      : 'text-[var(--text-color-primary)]',
-                    entry.disabled || readonly
-                      ? 'cursor-default opacity-40'
-                      : 'hover:bg-[var(--bg-color-component-hover)]',
-                  ].join(' ')}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => runType(entry)}
-                >
-                  <DocGlyphIcon name={entry.icon} />
-                </button>
-              )
-            })}
-          </div>
+          {/* 块类型宫格：7 列 × 2 行，与参考稿一致（表格块没有可切换的文本类型） */}
+          {canChangeType ? (
+            <>
+              <div className="grid grid-cols-7 gap-1 px-1 py-1">
+                {DOC_BLOCK_MENU_TYPES.map((entry) => {
+                  const active = entry.id === snapshot.typeId
+                  return (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      disabled={entry.disabled || readonly}
+                      title={t(entry.labelKey)}
+                      aria-label={t(entry.labelKey)}
+                      aria-pressed={active}
+                      data-role="drag-menu-block-type"
+                      data-block-type={entry.id}
+                      className={[
+                        'flex h-6 w-6 items-center justify-center rounded',
+                        active
+                          ? 'bg-[var(--button-brand-tint-active-bg)] text-[var(--brand-color-6)]'
+                          : 'text-[var(--text-color-primary)]',
+                        entry.disabled || readonly
+                          ? 'cursor-default opacity-40'
+                          : 'hover:bg-[var(--bg-color-component-hover)]',
+                      ].join(' ')}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => runType(entry)}
+                    >
+                      <DocGlyphIcon name={entry.icon} />
+                    </button>
+                  )
+                })}
+              </div>
 
-          <span className="mx-1 my-1 h-px shrink-0 bg-[var(--border-color)]" />
+              <span className="mx-1 my-1 h-px shrink-0 bg-[var(--border-color)]" />
+            </>
+          ) : null}
 
           <div className="flex flex-col gap-0.5">
-            {DOC_BLOCK_MENU_ACTIONS.map((action) => {
+            {menuActions.map((action) => {
               const expandable = action.id === 'color' || action.id === 'indent'
               return (
                 <Fragment key={action.id}>
@@ -240,6 +285,7 @@ export function BsDocumentBlockMenu({
 
       {/* 字体颜色：从菜单行右侧浮出的色板 */}
       <CwPopup
+        ref={colorPopupRef}
         modelValue={subPanel === 'color'}
         virtualReference={subReference}
         placement="right-start"
@@ -266,6 +312,7 @@ export function BsDocumentBlockMenu({
 
       {/* 缩进与对齐：缩进内核暂不支持，先置灰；对齐项可用 */}
       <CwPopup
+        ref={indentPopupRef}
         modelValue={subPanel === 'indent'}
         virtualReference={subReference}
         placement="right-start"

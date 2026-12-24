@@ -1,5 +1,6 @@
 ﻿import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react'
 import type {
+  DragEvent as ReactDragEvent,
   KeyboardEvent as ReactKeyboardEvent,
   MouseEvent as ReactMouseEvent,
   PointerEvent as ReactPointerEvent,
@@ -25,7 +26,10 @@ import type {
 } from './types'
 import { buildSheetRows, buildSheetTable } from './functions/buildEditableTable'
 import { toEditableGrid } from '@zengchaowu/shared/functions/editable-table/editableTableGridNormalization'
-import { mergeCovering } from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
+import { cloneWorkbook, mergeCovering } from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
+import { removeCellBlockAt, setCellImageWidthAt } from '@zengchaowu/shared/functions/editable-table/editableTableSheetEdits'
+import { pickImageFile } from '@zengchaowu/shared/functions/editable-table/editableTableCellContent'
+import { useEditableCellImage } from './hooks/useEditableCellImage'
 import { useEditableClipboard } from './hooks/useEditableClipboard'
 import { useEditableContextMenu } from './hooks/useEditableContextMenu'
 import { useEditableFormulaBar } from './hooks/useEditableFormulaBar'
@@ -74,6 +78,7 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       remoteSelections = [],
       history = null,
       revision = 0,
+      uploadImage,
       texts: textsProp,
       onModelValueChange,
       onSelectionChange,
@@ -221,12 +226,12 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
     }
 
     /** fill 布局：视口里的列都挂上表头，走出视口再整窗平移；content 布局一次渲染全部列 */
-    function syncColumnWindow(scrollLeft: number) {
+    function syncColumnWindow(scrollLeft: number, viewWidth?: number) {
       if (contentLayout) return
       const viewport = sheetViewport()
       const planned = planColumnWindow({
         scrollLeft,
-        viewWidth: viewport?.clientWidth || 0,
+        viewWidth: viewWidth ?? (viewport?.clientWidth || 0),
         sheetWidth: sheetColCount(),
         windowStart: windowStartRef.current,
         columnRenderCount: columnRenderCountRef.current,
@@ -297,6 +302,18 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       syncColumnWindow,
       schedulePaint: () => paintRef.current?.schedulePaint(),
       sheetViewport,
+      readScrollMetrics: () => {
+        const viewport = sheetViewport()
+        if (!viewport) return null
+        return {
+          scrollTop: viewport.scrollTop,
+          scrollLeft: viewport.scrollLeft,
+          scrollHeight: viewport.scrollHeight,
+          clientHeight: viewport.clientHeight,
+          scrollWidth: viewport.scrollWidth,
+          clientWidth: viewport.clientWidth,
+        }
+      },
     })
 
     const actions = useEditableGridSelectionActions({
@@ -350,6 +367,41 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       setRange,
     })
 
+    /** 单元格插图域：上传 / 选图 / 写入单元格（宿主没注入 uploadImage 时整条链路不生效） */
+    const cellImage = useEditableCellImage({
+      getWorkbook,
+      previewing,
+      uploadImage,
+      publish,
+      ensureViewCovers: (row, col) => ensureViewCovers(row, col, contentLayout),
+      placeSelection,
+    })
+    const { uploadingAt, canInsertImage, insertImageFile } = cellImage
+
+    /**
+     * 删掉格子里的一张图片：只删这一块，同格其余文字 / 图片保留。
+     * 合并格与普通格走同一个入口（写库由 shared 落到合并锚点）。
+     */
+    function removeCellImageBlock(row: number, col: number, index: number) {
+      if (previewing) return
+      const next = cloneWorkbook(getWorkbook())
+      const sheet = next.sheets[0]
+      if (!sheet) return
+      if (!removeCellBlockAt(sheet, row, col, index)) return
+      publish(next)
+      ensureViewCovers(row, col, contentLayout)
+    }
+
+    /** 调整格子里一张图片的显示宽度比例：松手后才走到这里，一次发布进撤销栈 */
+    function resizeCellImageBlock(row: number, col: number, index: number, width: number) {
+      if (previewing) return
+      const next = cloneWorkbook(getWorkbook())
+      const sheet = next.sheets[0]
+      if (!sheet) return
+      if (!setCellImageWidthAt(sheet, row, col, index, width)) return
+      publish(next)
+    }
+
     /** 拖选结束后浏览器还会补一次 click，那一下不能把范围选区折叠回单格 */
     function selectCell(row: number, col: number) {
       if (drag.justDragged()) return
@@ -375,6 +427,7 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       publish,
       ensureViewCovers: (row, col) => ensureViewCovers(row, col, contentLayout),
       placeSelection,
+      insertImageFile,
     })
 
     const structure = useEditableSheetStructure({
@@ -402,6 +455,10 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       clearSelection: clearCellOrRange,
       isInsideSelection,
       pasteFromClipboard: clipboard.pasteFromClipboard,
+      canInsertImage,
+      insertImage: (row, col) => {
+        void cellImage.pickAndInsertImage(row, col)
+      },
       placeSelection,
       insertRow: structure.insertRow,
       deleteRow: structure.deleteRow,
@@ -511,6 +568,33 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       event.preventDefault()
       event.stopPropagation()
       swallowClickRef.current = null
+    }
+
+    /** 拖拽落点所在的格子：合并区内的被盖格子也接住（写值时统一落到锚点） */
+    function dropCellAt(target: EventTarget | null): { row: number; col: number } | null {
+      if (!(target instanceof Element)) return null
+      const el = target.closest('[data-excel-row][data-excel-col]')
+      if (!el) return null
+      const row = Number(el.getAttribute('data-excel-row'))
+      const col = Number(el.getAttribute('data-excel-col'))
+      if (!Number.isInteger(row) || !Number.isInteger(col) || row < 0 || col < 0) return null
+      return { row, col }
+    }
+
+    /** 只有拖进来的是文件才接管；dragOver 必须 preventDefault 才允许 drop */
+    function handleImageDragOver(event: ReactDragEvent<HTMLDivElement>) {
+      if (!canInsertImage()) return
+      if (!Array.from(event.dataTransfer?.types ?? []).includes('Files')) return
+      event.preventDefault()
+    }
+
+    function handleImageDrop(event: ReactDragEvent<HTMLDivElement>) {
+      if (!canInsertImage()) return
+      const image = pickImageFile(event.dataTransfer?.files as unknown as { type: string }[] | null)
+      if (!image) return
+      event.preventDefault()
+      const at = dropCellAt(event.target) ?? selectionRef.current ?? anchor()
+      void insertImageFile(image as unknown as File, at.row, at.col)
     }
 
     function handlePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
@@ -655,6 +739,10 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       typeover,
       editFocus,
       editAt: editAtRef.current,
+      uploadingAt,
+      imageUploadingText: texts.imageUploading,
+      imageRemoveText: texts.removeImage,
+      imageResizeText: texts.resizeImage,
       selection: () => selectionRef.current,
       widthAt: committedWidth,
       selectCell,
@@ -662,6 +750,8 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       setDraft,
       cancelEdit,
       commitAt,
+      removeBlock: removeCellImageBlock,
+      resizeBlock: resizeCellImageBlock,
       startRowResize,
       remoteAt: (row, col) => remoteSelectionMap.get(`${row}:${col}`) ?? null,
     })
@@ -690,6 +780,10 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
         const target = currentStructureTarget()
         structure.insertColumn(target.at.col + (target.span?.colspan ?? 1))
       },
+      insertImageAtSelection: () => {
+        const at = selectionRef.current ?? anchor()
+        void cellImage.pickAndInsertImage(at.row, at.col)
+      },
     }))
 
     const headerPieces = mergeLayout.headerPieces()
@@ -701,12 +795,16 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       typeover,
       autofocus: editFocus === 'cell',
       readonly: previewing,
+      removeLabel: texts.removeImage,
+      resizeLabel: texts.resizeImage,
       onSelect: selectCell,
       onEdit: editCellFromCell,
       onInput: setDraft,
       onCancel: cancelEdit,
       onCommit: (payload: { row: number; col: number; value: string; move: EditableCommitMove }) =>
         commitAt(payload.row, payload.col, payload.value, payload.move),
+      onRemoveBlock: removeCellImageBlock,
+      onResizeBlock: resizeCellImageBlock,
     }
 
     return (
@@ -733,6 +831,8 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
         onCopy={(event) => clipboard.onCopy(event.nativeEvent)}
         onCut={(event) => clipboard.onCut(event.nativeEvent)}
         onPaste={(event) => clipboard.onPaste(event.nativeEvent)}
+        onDragOver={handleImageDragOver}
+        onDrop={handleImageDrop}
       >
         {formulaBar ? (
           <EditableFormulaBar

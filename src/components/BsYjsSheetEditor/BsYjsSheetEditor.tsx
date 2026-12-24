@@ -24,6 +24,13 @@ const ExcelEditor = CwExcelEditor as unknown as ComponentType<ExcelEditorWithCol
 /** 协同表格编辑器：工作簿交给 CwExcelEditor，撤销/重做与远端选区由宿主协同层提供 */
 export default function BsYjsSheetEditor({ state, actions }: BsYjsSheetEditorProps) {
   const readonly = state.readonly === true
+  /**
+   * 协同断线 / 鉴权失效：宿主把表格切成只读。
+   *
+   * 工具栏不能跟着摘掉——高度一消失下方网格整块重排；
+   * 保留工具栏并禁用按钮，恢复连接时布局也不再跳。文档工具栏同一个策略。
+   */
+  const collabBlocked = state.collabError != null || state.syncState === 'offline'
 
   /**
    * 协同模式把撤销/重做交给宿主的 Y.UndoManager：
@@ -70,8 +77,10 @@ export default function BsYjsSheetEditor({ state, actions }: BsYjsSheetEditorPro
         headerRow={state.headerRow ?? false}
         mode={readonly ? 'preview' : 'edit'}
         readonly={readonly}
+        readonlyToolbar={collabBlocked}
         collab={collab}
         remoteSelections={remoteSelections}
+        uploadImage={state.uploadImage}
         onChange={(workbook) => actions?.changeWorkbook?.(workbook)}
         onSelectionChange={(selection) => actions?.selectionChange?.(selection)}
       />

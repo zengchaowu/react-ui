@@ -127,8 +127,10 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
       headerRow = true,
       mode = 'edit',
       readonly = false,
+      readonlyToolbar = false,
       collab = null,
       remoteSelections = [],
+      uploadImage,
       texts: textsProp,
       onModelValueChange,
       onActiveSheetChange,
@@ -280,6 +282,7 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
     const toolbarState: CwExcelToolbarState = {
       canUndo: !previewing && canUndoNow(),
       canRedo: !previewing && canRedoNow(),
+      readonly: previewing,
       fontSize: activeCellStyle?.fontSize ?? EDITABLE_SHEET_FONT_SIZE,
       bold: activeCellStyle?.bold === true,
       italic: activeCellStyle?.italic === true,
@@ -295,6 +298,7 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
           || activeCellStyle.border.top
           || activeCellStyle.border.bottom),
       ),
+      canInsertImage: !previewing && Boolean(uploadImage),
     }
 
     /** 工具栏作用范围：当前选区矩形（相交的合并块整块并入）；没有选区时退化成活动单元格 */
@@ -372,6 +376,7 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
         })
       },
       clearFormat: () => updateActiveCellStyle(() => null),
+      insertCellImage: () => kernelRef.current?.insertImageAtSelection(),
     }
 
     function selectSheet(index: number) {
@@ -515,12 +520,13 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
           </div>
         ) : null}
 
-        {!previewing ? (
+        {!previewing || readonlyToolbar ? (
           <CwExcelToolbar state={toolbarState} actions={toolbarActions} texts={texts} />
         ) : null}
 
         <CwEditableTable
           ref={kernelRef}
+          className="min-h-0 flex-1"
           modelValue={activeGrid}
           headerRow={headerRow}
           mode={mode}
@@ -533,6 +539,7 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
           history={previewing ? null : kernelHistory}
           revision={revision}
           texts={texts}
+          uploadImage={uploadImage}
           onModelValueChange={handleGridChange}
           onSelectionChange={setSelection}
         />

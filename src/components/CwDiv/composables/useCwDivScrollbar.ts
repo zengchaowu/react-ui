@@ -122,6 +122,17 @@ export function useCwDivScrollbar(
   const optionsRef = useRef(options)
   const savedUserSelectRef = useRef('')
   const rafIdRef = useRef(0)
+  /** 尺寸缓存：滚动路径复用，避免每帧回读 scrollHeight / clientHeight 触发强制重排 */
+  const sizeCacheRef = useRef<Record<CwDivAxis, { client: number; size: number; offset: number; trackLength: number }> | null>(null)
+  /** 是否需要重新量尺寸（挂载、内容尺寸变化、滚动条映射变化） */
+  const remeasureRef = useRef(true)
+  /** RO 回调里量好的尺寸快照，下一帧直接用，避免 rAF 里回读布局 */
+  const measureSnapshotRef = useRef<Record<CwDivAxis, { client: number; size: number; offset: number; trackLength: number }> | null>(null)
+  /** scroll 事件里带出来的位移，下一帧写滑块时直接用掉 */
+  const pendingOffsetRef = useRef<{ vertical: number | null; horizontal: number | null }>({
+    vertical: null,
+    horizontal: null,
+  })
   const scrollFadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   /** 程序滚动抑制窗口：滚动事件在窗口内不点亮滚动条（平滑滚动可能持续数百毫秒） */
   const programmaticScrollUntilRef = useRef(0)
@@ -166,11 +177,92 @@ export function useCwDivScrollbar(
     setHorizontal((prev) => (axisMetricsEqual(prev, nextHorizontal) ? prev : nextHorizontal))
   }
 
+  type AxisSource = { client: number; size: number; offset: number }
+
+  /** 轨道长度：量不到时按视口尺寸估算，避免滑块贴不满轨道 */
+  const resolveTrackLength = (measured: number, client: number, otherVisible: boolean) =>
+    measured > 0 ? measured : Math.max(client - (otherVisible ? 8 : 2), 0)
+
+  /** 由一次测量源构建尺寸缓存（含轨道长度），后续帧只读缓存不再碰布局 */
+  const buildCache = (verticalSource: AxisSource, horizontalSource: AxisSource) => {
+    const verticalVisible = verticalSource.size > verticalSource.client + 1
+    const horizontalVisible = horizontalSource.size > horizontalSource.client + 1
+    return {
+      vertical: {
+        ...verticalSource,
+        trackLength: resolveTrackLength(
+          verticalTrackRef.current?.clientHeight ?? 0,
+          verticalSource.client,
+          horizontalVisible,
+        ),
+      },
+      horizontal: {
+        ...horizontalSource,
+        trackLength: resolveTrackLength(
+          horizontalTrackRef.current?.clientWidth ?? 0,
+          horizontalSource.client,
+          verticalVisible,
+        ),
+      },
+    }
+  }
+
+  /**
+   * RO 回调里（布局已经算完）先把尺寸读出来存快照，rAF 里只写滑块。
+   *
+   * 追加行之后内容高度变化会触发 ResizeObserver；如果等到 rAF 里再读 scrollHeight，
+   * 前面那次大表格重排会被强制同步完成，一次就是三四十毫秒。
+   */
+  const captureMeasureSnapshot = () => {
+    const viewport = viewportRef.current
+    if (!viewport) return
+    const verticalSpan = axisSpan('vertical')
+    const horizontalSpan = axisSpan('horizontal')
+    measureSnapshotRef.current = buildCache(
+      {
+        client: viewport.clientHeight,
+        size: verticalSpan ? verticalSpan.extent : viewport.scrollHeight,
+        offset: verticalSpan ? verticalSpan.offset : viewport.scrollTop,
+      },
+      {
+        client: viewport.clientWidth,
+        size: horizontalSpan ? horizontalSpan.extent : viewport.scrollWidth,
+        offset: horizontalSpan ? horizontalSpan.offset : viewport.scrollLeft,
+      },
+    )
+  }
+
   const updateMetrics = useCallback(() => {
     const viewport = viewportRef.current
     if (!viewport) return
 
+    // RO 里量到的新尺寸优先：它就是这次内容变化后的结果，不必再读一遍布局
+    const snapshot = measureSnapshotRef.current
+    if (snapshot) {
+      sizeCacheRef.current = snapshot
+      measureSnapshotRef.current = null
+      remeasureRef.current = false
+    }
+
+    /**
+     * 只有尺寸可能变化时才量 scrollHeight / clientHeight。
+     *
+     * 滚动路径用 scroll 事件里带出来的位移 + 上一次量到的尺寸：在 rAF 里回读布局，
+     * 前面刚写完样式的长表格会被强制同步重排，一帧 50ms 以上。
+     */
+    const needMeasure = remeasureRef.current || !sizeCacheRef.current
+    const pending = pendingOffsetRef.current
     const readAxis = (axis: CwDivAxis) => {
+      const cached = sizeCacheRef.current?.[axis]
+      if (!needMeasure && cached) {
+        const offset = axis === 'vertical' ? pending.vertical : pending.horizontal
+        // 虚拟滚动（有 scrollbarMap）时位移以映射值为准，否则用 scroll 事件带来的值
+        return {
+          client: cached.client,
+          size: cached.size,
+          offset: axisSpan(axis) ? cached.offset : offset ?? cached.offset,
+        }
+      }
       const span = axis === 'vertical'
         ? optionsRef.current.scrollbarMap?.vertical
         : optionsRef.current.scrollbarMap?.horizontal
@@ -187,6 +279,10 @@ export function useCwDivScrollbar(
       horizontal: readAxis('horizontal'),
     }
 
+    // 刚量过的这一帧把轨道长度一起算进缓存，后续帧不再读 track 尺寸
+    if (needMeasure) sizeCacheRef.current = buildCache(sources.vertical, sources.horizontal)
+    const cache = sizeCacheRef.current
+
     const verticalMetrics = verticalMetricsRef.current
     const horizontalMetrics = horizontalMetricsRef.current
     verticalMetrics.visible = sources.vertical.size > sources.vertical.client + 1
@@ -200,19 +296,14 @@ export function useCwDivScrollbar(
         applyThumbOffset(axis, 0)
         return
       }
-      const track = axis === 'vertical' ? verticalTrackRef.current : horizontalTrackRef.current
-      const measured = axis === 'vertical' ? track?.clientHeight ?? 0 : track?.clientWidth ?? 0
-      const otherVisible =
-        axis === 'vertical' ? horizontalMetrics.visible : verticalMetrics.visible
-      const trackLength =
-        measured > 0 ? measured : Math.max(source.client - (otherVisible ? 8 : 2), 0)
-      const scrollRange = source.size - source.client
+      const trackLength = cache?.[axis].trackLength ?? 0
       const thumbSize = clamp(
         (source.client / source.size) * trackLength,
         MIN_THUMB_SIZE,
         trackLength,
       )
       metrics.thumbSize = thumbSize
+      const scrollRange = source.size - source.client
       const movableRange = Math.max(trackLength - thumbSize, 0)
       const offset = Math.min(Math.max(source.offset, 0), Math.max(scrollRange, 0))
       applyThumbOffset(
@@ -224,10 +315,14 @@ export function useCwDivScrollbar(
     place('vertical')
     place('horizontal')
 
+    remeasureRef.current = false
+    pendingOffsetRef.current = { vertical: null, horizontal: null }
+
     syncMetrics()
   }, [])
 
-  const scheduleUpdate = useCallback(() => {
+  const scheduleUpdate = useCallback((remeasure = true) => {
+    if (remeasure) remeasureRef.current = true
     cancelAnimationFrame(rafIdRef.current)
     rafIdRef.current = requestAnimationFrame(updateMetrics)
   }, [updateMetrics])
@@ -388,7 +483,13 @@ export function useCwDivScrollbar(
 
   const handleScroll = (event: Event) => {
     optionsRef.current.scrollListener?.(event)
-    scheduleUpdate()
+    // 位移在 scroll 事件里读一次（此时上一帧的写入已经落版，不触发重排），rAF 里只写滑块位置
+    const target = event.target
+    if (target instanceof HTMLElement) {
+      pendingOffsetRef.current.vertical = target.scrollTop
+      pendingOffsetRef.current.horizontal = target.scrollLeft
+    }
+    scheduleUpdate(false)
     // 程序滚动（scrollTo / scrollBy，如 tab 居中）不唤起滚动条，只有用户手势滚动才显示
     if (Date.now() < programmaticScrollUntilRef.current) return
     setIsScrolling(true)
@@ -450,11 +551,18 @@ export function useCwDivScrollbar(
       const viewport = viewportRef.current
       const content = contentRef.current
       if (viewport) {
-        viewportObserverRef.current = new ResizeObserver(() => scheduleUpdate())
+        viewportObserverRef.current = new ResizeObserver(() => {
+          // 布局已在 RO 回调前算完，此时量尺寸最便宜；rAF 里只写滑块
+          captureMeasureSnapshot()
+          scheduleUpdate(false)
+        })
         viewportObserverRef.current.observe(viewport)
       }
       if (content) {
-        contentObserverRef.current = new ResizeObserver(() => scheduleUpdate())
+        contentObserverRef.current = new ResizeObserver(() => {
+          captureMeasureSnapshot()
+          scheduleUpdate(false)
+        })
         contentObserverRef.current.observe(content)
       }
     }

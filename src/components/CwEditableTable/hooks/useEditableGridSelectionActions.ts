@@ -19,6 +19,7 @@ import {
   stepFromMerge,
 } from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
 import { writeCellDraft } from '@zengchaowu/shared/functions/editable-table/editableTableSheetEdits'
+import { cellHasImage } from '@zengchaowu/shared/functions/editable-table/editableTableCellContent'
 import { cloneWorkbook } from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
 import {
   clearRect,
@@ -250,6 +251,12 @@ export function useEditableGridSelectionActions(
 
   function editCell(row: number, col: number, initial?: string, focus: 'cell' | 'formula' = 'cell') {
     if (previewing) return
+    // 图片格没有文本可编辑：F2 / 回车进编辑时保持原样，别把图清成空串；直接打字仍按覆盖处理
+    if (initial == null) {
+      const imageMerge = mergeCovering(getActiveSheet().merges, row, col)
+      const imageValue = getActiveSheet().cells[imageMerge?.row ?? row]?.[imageMerge?.col ?? col] ?? null
+      if (cellHasImage(imageValue)) return
+    }
     ensureViewCovers(row, col)
     const covered = mergeCovering(getActiveSheet().merges, row, col)
     updateSelection(covered ? { row: covered.row, col: covered.col } : { row, col })

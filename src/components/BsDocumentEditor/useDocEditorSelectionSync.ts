@@ -10,6 +10,7 @@ import type { FocusEvent as ReactFocusEvent, PointerEvent as ReactPointerEvent }
 import type { DocEditorCommand } from '@zengchaowu/shared/functions/editor/doc/docEditorCommands'
 import type { DocEditorState } from '@zengchaowu/shared/functions/editor/doc/docEditorState'
 import { docPointAtStart } from '@zengchaowu/shared/functions/editor/doc/docPoint'
+import { isDocSelectionAll } from '@zengchaowu/shared/functions/editor/doc/docSelection'
 import { docCaretMetrics, type DocCaretRect } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomCaret'
 import {
   isDocFormControlTarget,
@@ -105,8 +106,15 @@ export function useDocEditorSelectionSync(options: DocEditorSelectionSyncOptions
     const docChanged = nextDoc !== lastProjectedDocRef.current
     lastProjectedDocRef.current = nextDoc
     if (docChanged) invalidateDocDomGeometryCache()
-    latest.current.input.syncSelectionToDom((metrics) => scrollCaretIntoView(metrics))
-    if (!docChanged || scrollFramePendingRef.current) return
+    /**
+     * 全选整篇（Ctrl+A 第二段）：选区焦点在文末，按它滚动会把视口一路带到底部。
+     * 这一步只扩大选中范围，滚动位置应当保持不动。
+     */
+    const wholeDoc = isDocSelectionAll(nextDoc, latest.current.state.selection)
+    latest.current.input.syncSelectionToDom(
+      (metrics) => (wholeDoc ? false : scrollCaretIntoView(metrics)),
+    )
+    if (!docChanged || scrollFramePendingRef.current || wholeDoc) return
     scrollFramePendingRef.current = true
     requestAnimationFrame(() => {
       scrollFramePendingRef.current = false

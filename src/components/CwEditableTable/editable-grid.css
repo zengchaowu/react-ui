@@ -260,6 +260,15 @@
 .cw-editable-table .cw-data-table .cw-excel-merge-cell[data-excel-edge~='l'][data-excel-edge~='r']::before {
   box-shadow: inset 2px 0 0 var(--cw-excel-selection), inset -2px 0 0 var(--cw-excel-selection);
 }
+
+/*
+ * 合并块的 ::before 是「遮住底层网格」的底色层（background: inherit），必须始终在内容下面。
+ * 上面的通用选区边规则会把它的 z-index 提到 above-top；合并块被选区矩形纳入后，
+ * 继承来的选区填充色就会整块盖住合并块里的文字（表现为选中后文字消失）。
+ */
+.cw-editable-table .cw-data-table .cw-excel-merge-cell[data-excel-edge]::before {
+  z-index: var(--z-index-base);
+}
 /*
  * 调整行列宽高手柄：命中区保持原尺寸，可见指示条收成 2px。
  * 原先列柄 w-1（4px）、行柄 h-1.5（6px）整条刷成主色，看起来比格线粗一大截；

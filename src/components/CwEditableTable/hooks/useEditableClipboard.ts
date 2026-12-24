@@ -1,5 +1,6 @@
 import type { MutableRefObject, RefObject } from 'react'
 import { applyClipboardGrid } from '@zengchaowu/shared/functions/editable-table/editableTableSheetEdits'
+import { pickImageFile } from '@zengchaowu/shared/functions/editable-table/editableTableCellContent'
 import { cloneWorkbook } from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
 import type { CwEditableSelection, CwEditableWorkbook } from '@zengchaowu/ui-shared/components/CwEditableTable/types'
 
@@ -24,6 +25,8 @@ export function useEditableClipboard(opts: {
   publish: (next: CwEditableWorkbook) => void
   ensureViewCovers: (row: number, col: number) => void
   placeSelection: (row: number, col: number, reveal?: boolean) => void
+  /** 剪贴板里是图片时交给图片域（上传并写入格子） */
+  insertImageFile?: (file: File, row: number, col: number) => void
 }) {
   const { rootRef, selectionRef } = opts
 
@@ -56,6 +59,14 @@ export function useEditableClipboard(opts: {
 
   function onPaste(event: ClipboardEvent) {
     if (!clipboardOwns(event) || opts.previewing) return
+    // 截图 / 图片文件优先：粘贴图片写入当前活动单元格，文本粘贴保持原样
+    const image = pickImageFile(event.clipboardData?.files as unknown as { type: string }[] | null)
+    if (image && opts.insertImageFile) {
+      const origin = selectionRef.current ?? opts.anchor()
+      event.preventDefault()
+      opts.insertImageFile(image as unknown as File, origin.row, origin.col)
+      return
+    }
     const text = event.clipboardData?.getData('text/plain') ?? ''
     event.preventDefault()
     pasteGrid(text)

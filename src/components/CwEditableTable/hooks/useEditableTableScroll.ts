@@ -22,9 +22,23 @@ export function useEditableTableScroll(opts: {
   setViewRows: (value: number) => void
   viewColsRef: MutableRefObject<number>
   setViewCols: (value: number) => void
-  syncColumnWindow: (scrollLeft: number) => void
+  syncColumnWindow: (scrollLeft: number, viewWidth?: number) => void
   schedulePaint: () => void
   sheetViewport: () => HTMLElement | null
+  /**
+   * 在 scroll 事件里顺手取一次滚动尺寸。
+   *
+   * 旧写法在 rAF 里读 scrollHeight / clientHeight：同一帧前面刚渲染完行，
+   * 这次读会触发整块强制重排，长表一个 rAF 就要 50ms 以上。
+   */
+  readScrollMetrics?: () => {
+    scrollTop: number
+    scrollLeft: number
+    scrollHeight: number
+    clientHeight: number
+    scrollWidth: number
+    clientWidth: number
+  } | null
 }) {
   const { ignoreEdgeGrowRef, paintedScrollBucketRef } = opts
   /** 边缘扩容检测最小间隔，避免每个 scroll 事件都测布局 */
@@ -33,6 +47,14 @@ export function useEditableTableScroll(opts: {
   let edgeCheckAt = 0
   let latestScrollTop = 0
   let latestScrollLeft = 0
+  let latestMetrics: {
+    scrollTop: number
+    scrollLeft: number
+    scrollHeight: number
+    clientHeight: number
+    scrollWidth: number
+    clientWidth: number
+  } | null = null
 
   function pinScrollLeft(viewport: HTMLElement, left: number) {
     const max = Math.max(0, viewport.scrollWidth - viewport.clientWidth)
@@ -62,18 +84,22 @@ export function useEditableTableScroll(opts: {
     requestAnimationFrame(step)
   }
 
+  /** 边缘扩容检测：判定只用 scroll 事件里缓存的尺寸，rAF 内不读布局 */
   function runEdgeCheck() {
     edgeCheckFrame = 0
     if (ignoreEdgeGrowRef.current > 0) return
     const viewport = opts.sheetViewport()
     if (!viewport) return
-    const scrollTop = latestScrollTop
-    const scrollLeft = latestScrollLeft
+    const metrics = latestMetrics
+    const scrollTop = metrics?.scrollTop ?? latestScrollTop
+    const scrollLeft = metrics?.scrollLeft ?? latestScrollLeft
     const now = performance.now()
     if (
       scrollTop > 0 &&
       now - opts.rowGrowAtRef.current >= EDGE_GROW_INTERVAL &&
-      viewport.scrollHeight - scrollTop - viewport.clientHeight < EDGE_SLACK
+      (metrics
+        ? metrics.scrollHeight - scrollTop - metrics.clientHeight < EDGE_SLACK
+        : viewport.scrollHeight - scrollTop - viewport.clientHeight < EDGE_SLACK)
     ) {
       opts.rowGrowAtRef.current = now
       opts.setViewRows(opts.viewRowsRef.current + SHEET_ROW_CHUNK)
@@ -81,10 +107,12 @@ export function useEditableTableScroll(opts: {
     if (
       scrollLeft > 0 &&
       now - opts.colGrowAtRef.current >= EDGE_GROW_INTERVAL &&
-      viewport.scrollWidth - scrollLeft - viewport.clientWidth <= 1
+      (metrics
+        ? metrics.scrollWidth - scrollLeft - metrics.clientWidth <= 1
+        : viewport.scrollWidth - scrollLeft - viewport.clientWidth <= 1)
     ) {
       opts.colGrowAtRef.current = now
-      const widthBefore = viewport.scrollWidth
+      const widthBefore = metrics?.scrollWidth ?? viewport.scrollWidth
       opts.setViewCols(opts.viewColsRef.current + SHEET_COL_CHUNK)
       keepHorizontalEnd(viewport, scrollLeft, widthBefore)
     }
@@ -92,7 +120,9 @@ export function useEditableTableScroll(opts: {
 
   function onTableScroll(scrollTop: number, scrollLeft: number) {
     opts.onScrollStart()
-    opts.syncColumnWindow(scrollLeft)
+    // 尺寸在 scroll 事件里取：此时上一帧的 DOM 写入已经落版，读布局不会触发强制重排
+    latestMetrics = opts.readScrollMetrics?.() ?? null
+    opts.syncColumnWindow(scrollLeft, latestMetrics?.clientWidth)
     // 合并块画在滚动内容里，跟着内容走，不必每个滚动像素重测。
     // 选中框在行被虚拟列表换掉之后补一次即可。
     const bucket = Math.floor(scrollTop / SHEET_ROW_HEIGHT)

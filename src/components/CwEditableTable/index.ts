@@ -8,8 +8,12 @@ export {
 export type * from './types'
 export type {
   CwEditableBorderEdge,
+  CwEditableCellBlock,
   CwEditableCellBorders,
+  CwEditableCellImageBlock,
+  CwEditableCellRich,
   CwEditableCellStyle,
+  CwEditableCellTextBlock,
   CwEditableCellValue,
   CwEditableCommitMove,
   CwEditableGrid,

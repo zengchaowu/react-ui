@@ -2,33 +2,57 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { downloadInBrowserResolved } from '@zengchaowu/shared/functions/download/downloadInBrowserResolved'
 import { createBrowserDownloadDepsFromGlobalThis } from '@zengchaowu/shared/functions/download/createBrowserDownloadDepsFromGlobalThis'
-import { CW_GLASS_FROSTED_MENU_CHROME_CLASS } from '@zengchaowu/ui-shared/components/CwContextMenu/styles'
+import { CW_GLASS_FROSTED_MENU_CHROME_CLASS, CW_GLASS_FROSTED_MENU_ITEM_CLASS, CW_GLASS_FROSTED_MENU_ITEM_HOVER_CLASS, CW_GLASS_FROSTED_MENU_ITEM_SELECTED_CLASS } from '@zengchaowu/ui-shared/components/CwContextMenu/styles'
+import type { PopupPluginFunction } from '@zengchaowu/ui-shared/components/CwPopup/types/state'
+import { createDimensions } from '@zengchaowu/ui-shared/components/CwPopup/plugins/dimensions'
+import { createFlip } from '@zengchaowu/ui-shared/components/CwPopup/plugins/flip'
+import { createPosition } from '@zengchaowu/ui-shared/components/CwPopup/plugins/position'
+import { createOffset } from '@zengchaowu/ui-shared/components/CwPopup/plugins/offset'
+import { createPreventOverflow } from '@zengchaowu/ui-shared/components/CwPopup/plugins/prevent-overflow'
 import {
+  DOC_IMAGE_ALIGN_ITEMS,
+  DOC_IMAGE_CROP_HANDLES,
+  DOC_IMAGE_FULL_CROP,
+  DOC_IMAGE_STYLE_ITEMS,
   createDocImageAlignCommands,
+  createDocImageCropAttrs,
   createDocImageReplaceAttrs,
   createDocImageResizeAttrs,
+  createDocImageStyleCommands,
   readDocImageFileNaturalSize,
   readDocImageNaturalSize,
   readDocImageNodeNaturalSize,
   readDocImageNodeView,
   writeDocImageNaturalSize,
   resolveDocImageContainerWidth,
+  resolveDocImageCropContentStyle,
+  resolveDocImageCropRectStyle,
+  resolveDocImageCropStage,
+  resolveDocImageCropStep,
   resolveDocImageDisplayBox,
   resolveDocImageNaturalSize,
   resolveDocImageResizeStep,
   resolveDocImageSelection,
+  resolveDocImageStyleClass,
   resolveDocImageWrapperStyle,
   isDocImageSelectionOnly,
 } from '@zengchaowu/ui-shared/components/BsDocumentEditor/image/docImageBlock'
 import type { DocNode } from '@zengchaowu/shared/functions/editor/doc/docTypes'
-import { CwDropdown } from '../CwDropdown/CwDropdown'
+import { CwPopup } from '../CwPopup/CwPopup'
 import { CwIcon } from '../CwIcon/CwIcon'
 import { DocGlyphIcon } from './DocGlyphIcon'
 import type { DocGlyphIconName } from '@zengchaowu/ui-shared/components/BsDocumentEditor/docGlyphIcons'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
 import { useBsDocumentEditorContext } from './context'
 import { docPathKey } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomMapping'
-import type { DocImageAlign } from '@zengchaowu/ui-shared/components/BsDocumentEditor/image/docImageBlock'
+import type {
+  DocImageAlign,
+  DocImageAlignItem,
+  DocImageCropDragTarget,
+  DocImageCropHandleItem,
+  DocImageCropRect,
+  DocImageStyleItem,
+} from '@zengchaowu/ui-shared/components/BsDocumentEditor/image/docImageBlock'
 
 export interface BsDocumentImageBlockProps {
   node: DocNode
@@ -84,6 +108,11 @@ export function BsDocumentImageBlock({
   )
   const [containerWidth, setContainerWidth] = useState(0)
   const [alignMenuOpen, setAlignMenuOpen] = useState(false)
+  const [styleMenuOpen, setStyleMenuOpen] = useState(false)
+  /** 裁剪态：进入后显示整张原图 + 裁剪框，确认时才写回节点属性 */
+  const [cropEditing, setCropEditing] = useState(false)
+  /** 裁剪草稿：相对原图的比例 */
+  const [cropDraft, setCropDraft] = useState<DocImageCropRect>({ ...DOC_IMAGE_FULL_CROP })
   /** 只有点选图片本身（选区恰好覆盖这张图片）才显示手柄与上方工具条；拖选包含图片时只留高亮边框 */
   const showControls = selected && !readonly && !selecting && isDocImageSelectionOnly({
     doc: state.doc,
@@ -108,26 +137,53 @@ export function BsDocumentImageBlock({
     )
   }, [persistedNatural?.width, persistedNatural?.height, view.src])
 
-  /** 展示宽高：按原图比例换算，并受正文栏宽度约束 */
+  /** 展示宽高：按原图比例换算，并受正文栏宽度约束（裁剪过按裁剪后的比例） */
   const box = resolveDocImageDisplayBox({
     width: dragWidth ?? view.width,
     naturalWidth: natural.width,
     naturalHeight: natural.height,
     containerWidth,
+    crop: view.crop,
   })
 
-  const wrapperStyle = {
-    ...resolveDocImageWrapperStyle({
-      width: box.width,
-      offsetX: dragWidth != null ? dragOffset : view.offsetX,
-      inline,
-      align: view.align,
-    }),
-    // 已知原图尺寸时用 aspect-ratio 预留高度：重挂时图片还没 load 也不会先塌成占位高度
-    ...(natural.width > 0 && natural.height > 0
-      ? { aspectRatio: `${box.width} / ${box.height}` }
-      : {}),
-  }
+  /** 裁剪态的舞台：显示整张原图，裁剪框叠在上面 */
+  const cropStage = resolveDocImageCropStage({
+    displayWidth: box.width,
+    displayHeight: box.height,
+    naturalWidth: natural.width,
+    naturalHeight: natural.height,
+    containerWidth,
+    crop: view.crop,
+  })
+
+  const wrapperStyle = cropEditing
+    ? {
+        ...resolveDocImageWrapperStyle({
+          width: cropStage.width,
+          offsetX: view.offsetX,
+          inline,
+          align: view.align,
+        }),
+        aspectRatio: `${cropStage.width} / ${cropStage.height}`,
+      }
+    : {
+        ...resolveDocImageWrapperStyle({
+          width: box.width,
+          offsetX: dragWidth != null ? dragOffset : view.offsetX,
+          inline,
+          align: view.align,
+        }),
+        // 已知原图尺寸时用 aspect-ratio 预留高度：重挂时图片还没 load 也不会先塌成占位高度
+        ...(natural.width > 0 && natural.height > 0
+          ? { aspectRatio: `${box.width} / ${box.height}` }
+          : {}),
+      }
+
+  /** 正常展示：裁剪过的图片按比例放大并位移，只露出裁剪区域 */
+  const imageStyle: Record<string, string> = view.crop && !cropEditing
+    ? resolveDocImageCropContentStyle(view.crop)
+    : { width: '100%' }
+  const cropRectStyle = resolveDocImageCropRectStyle(cropDraft)
 
   function measure() {
     const img = imgRef.current
@@ -244,17 +300,149 @@ export function BsDocumentImageBlock({
     event.currentTarget.setPointerCapture(event.pointerId)
   }
 
-  const alignItems = [
-    { value: 'left', label: t('commonDocEditor.imageAlignLeft'), selected: view.align === 'left' },
-    { value: 'center', label: t('commonDocEditor.imageAlignCenter'), selected: view.align === 'center' },
-    { value: 'right', label: t('commonDocEditor.imageAlignRight'), selected: view.align === 'right' },
+  /** 裁剪态拖拽会话：手柄改边，框内平移 */
+  const cropDragRef = useRef({
+    pointerId: null as number | null,
+    target: 'move' as DocImageCropDragTarget,
+    startCrop: { ...DOC_IMAGE_FULL_CROP } as DocImageCropRect,
+    startX: 0,
+    startY: 0,
+  })
+
+  /** 确认裁剪：写回裁剪区域与新的展示宽度（裁剪结果的实际宽度） */
+  function confirmCrop() {
+    const crop = cropDraft
+    setCropEditing(false)
+    updateAttrs(createDocImageCropAttrs(crop, cropStage.width * crop.width))
+  }
+
+  /** 取消裁剪：丢弃草稿，节点保持原样 */
+  function cancelCrop() {
+    setCropEditing(false)
+  }
+
+  /** 进入裁剪：从当前裁剪区域（未裁剪则为整图）开始拖 */
+  function enterCrop() {
+    if (!showControls) return
+    setCropDraft(view.crop ? { ...view.crop } : { ...DOC_IMAGE_FULL_CROP })
+    setCropEditing(true)
+    setAlignMenuOpen(false)
+  }
+
+  function startCropDrag(event: ReactPointerEvent<HTMLSpanElement>, target: DocImageCropDragTarget) {
+    if (readonly) return
+    event.preventDefault()
+    event.stopPropagation()
+    cropDragRef.current = {
+      pointerId: event.pointerId,
+      target,
+      startCrop: { ...cropDraft },
+      startX: event.clientX,
+      startY: event.clientY,
+    }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  function onCropDragMove(event: ReactPointerEvent<HTMLSpanElement>) {
+    if (event.pointerId !== cropDragRef.current.pointerId) return
+    const session = cropDragRef.current
+    setCropDraft(resolveDocImageCropStep({
+      target: session.target,
+      startCrop: session.startCrop,
+      startX: session.startX,
+      startY: session.startY,
+      clientX: event.clientX,
+      clientY: event.clientY,
+      stageWidth: cropStage.width,
+      stageHeight: cropStage.height,
+    }))
+  }
+
+  function stopCropDrag(event: ReactPointerEvent<HTMLSpanElement>) {
+    if (event.pointerId !== cropDragRef.current.pointerId) return
+    const handle = event.currentTarget
+    if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId)
+    cropDragRef.current.pointerId = null
+  }
+
+  /** 裁剪态快捷键：Enter 确认、Esc 取消 */
+  useEffect(() => {
+    if (!cropEditing) return
+    const onKeydown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        cancelCrop()
+      } else if (event.key === 'Enter') {
+        event.preventDefault()
+        confirmCrop()
+      }
+    }
+    window.addEventListener('keydown', onKeydown)
+    return () => window.removeEventListener('keydown', onKeydown)
+  }, [cropEditing, cropDraft, cropStage.width, cropStage.height])
+
+  /** 选区离开图片（点到正文别处）时退出裁剪，不写回草稿 */
+  useEffect(() => {
+    if (!showControls) setCropEditing(false)
+  }, [showControls])
+
+  const CROP_EDGE_CLASS: Record<'top' | 'right' | 'bottom' | 'left', string> = {
+    top: 'border-t-2',
+    right: 'border-r-2',
+    bottom: 'border-b-2',
+    left: 'border-l-2',
+  }
+
+  /** 手柄的细线方位：朝裁剪框内部画边框，拼成 L 形 */
+  const cropHandleEdgeClass = (handle: DocImageCropHandleItem) =>
+    handle.edges.map((edge) => CROP_EDGE_CLASS[edge]).join(' ')
+
+  /** 对齐子弹层的定位：从工具条按钮下方浮出，与块手柄菜单同一套插件 */
+  const alignPlugins: PopupPluginFunction[] = [
+    createDimensions(),
+    createFlip({ padding: 8 }),
+    createPosition(),
+    createOffset({ offset: 6 }),
+    createPreventOverflow({ padding: 8 }),
   ]
+  const alignPanelClass = `${CW_GLASS_FROSTED_MENU_CHROME_CLASS} ![box-shadow:var(--shadow-2)] w-[8.5rem] p-1`
+
+  function onAlignSelect(item: DocImageAlignItem) {
+    if (item.disabled) return
+    if (item.align === 'left' || item.align === 'center' || item.align === 'right') setAlign(item.align)
+    setAlignMenuOpen(false)
+  }
+
+  const stylePanelClass = `${CW_GLASS_FROSTED_MENU_CHROME_CLASS} ![box-shadow:var(--shadow-2)] w-[10rem] p-1`
+
+  /** 图片框类名：裁剪与显示样式都作用在这一层 */
+  const frameClass = `bs-doc-image-frame relative block h-full w-full ${resolveDocImageStyleClass(view.style)}`
+
+  /** 切换显示样式：只改当前这张图 */
+  function onStyleSelect(item: DocImageStyleItem) {
+    for (const command of createDocImageStyleCommands(item.style, { path, doc: state.doc })) {
+      controller.execute(command)
+    }
+    setStyleMenuOpen(false)
+  }
+
+  /** 应用到本文所有图片 */
+  function onApplyStyleToAll() {
+    for (const command of createDocImageStyleCommands(view.style, {
+      path,
+      doc: state.doc,
+      applyAll: true,
+    })) {
+      controller.execute(command)
+    }
+    setStyleMenuOpen(false)
+  }
 
   /**
    * 图片选中工具条：分组顺序与参考稿一致。
    *
-   * 依次是「提取文字 / 下载」「样式 / 尺寸 / 裁剪」「图注 / 链接」
-   * 「旋转 / 对齐」「替换 / 评论」；除下载、对齐、替换外均置灰。
+   * 依次是「提取文字 / 下载」「样式（子弹层）/ 尺寸 / 裁剪」「图注 / 链接」
+   * 「旋转 / 对齐」「替换 / 评论」；除下载、样式、裁剪、对齐、替换外均置灰。
    */
   const toolbarGroups: DocImageToolbarItem[][] = [
     [
@@ -262,9 +450,8 @@ export function BsDocumentImageBlock({
       { id: 'download', icon: 'image-download', label: t('commonDocEditor.imageDownload') },
     ],
     [
-      { id: 'style', icon: 'image-style', label: t('commonDocEditor.imageStyle'), disabled: true },
       { id: 'size', icon: 'image-size', label: t('commonDocEditor.imageSize'), disabled: true },
-      { id: 'crop', icon: 'image-crop', label: t('commonDocEditor.imageCrop'), disabled: true },
+      { id: 'crop', icon: 'image-crop', label: t('commonDocEditor.imageCrop') },
     ],
     [
       { id: 'caption', icon: 'paragraph', label: t('commonDocEditor.imageCaption'), disabled: true },
@@ -286,6 +473,7 @@ export function BsDocumentImageBlock({
   function onToolbarItem(id: string) {
     if (id === 'download') void downloadImage()
     else if (id === 'replace') fileRef.current?.click()
+    else if (id === 'crop') enterCrop()
   }
 
   return (
@@ -300,20 +488,95 @@ export function BsDocumentImageBlock({
       data-doc-path={inline ? undefined : docPathKey(path)}
       contentEditable={inline ? false : undefined}
     >
-      <img
-        ref={imgRef}
-        src={view.src}
-        alt={view.alt}
-        className="block h-auto max-w-full select-none"
-        draggable={false}
-        style={{ width: '100%' }}
-        onLoad={measure}
-        onClick={selectSelf}
-      />
+      {cropEditing ? (
+        <span
+          data-role="imageCropper"
+          className="bs-doc-crop-stage relative block h-full w-full select-none overflow-hidden"
+        >
+          <img
+            src={view.src}
+            alt={view.alt}
+            className="block h-full w-full select-none"
+            draggable={false}
+          />
+          <span
+            data-role="crop-rect"
+            className="bs-doc-crop-rect absolute"
+            style={cropRectStyle}
+            onPointerDown={(event) => startCropDrag(event, 'move')}
+            onPointerMove={onCropDragMove}
+            onPointerUp={stopCropDrag}
+            onPointerCancel={stopCropDrag}
+          >
+            {DOC_IMAGE_CROP_HANDLES.map((handle) => (
+              <span
+                key={handle.orient}
+                data-orient={`crop-handle-${handle.orient}`}
+                className={`bs-doc-crop-handle absolute h-3 w-3 border-solid border-[var(--text-color-anti)] ${cropHandleEdgeClass(handle)}`}
+                style={handle.style}
+                onPointerDown={(event) => startCropDrag(event, handle.orient)}
+                onPointerMove={onCropDragMove}
+                onPointerUp={stopCropDrag}
+                onPointerCancel={stopCropDrag}
+              />
+            ))}
+          </span>
+        </span>
+      ) : (
+        <span
+          data-role="imageFrame"
+          className={frameClass}
+        >
+          <img
+            ref={imgRef}
+            src={view.src}
+            alt={view.alt}
+            className="block h-auto max-w-full select-none"
+            draggable={false}
+            style={imageStyle}
+            onLoad={measure}
+            onClick={selectSelf}
+          />
+        </span>
+      )}
 
       <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onReplaceFile} />
 
-      {showControls ? (
+      {showControls && cropEditing ? (
+        <span
+          data-role="imageCropBar"
+          className={`${CW_GLASS_FROSTED_MENU_CHROME_CLASS} absolute left-1/2 top-[-44px] flex -translate-x-1/2 items-center gap-1 whitespace-nowrap px-1.5 py-0.5 ![box-shadow:var(--shadow-2)]`}
+          onMouseDown={(event) => event.preventDefault()}
+        >
+          <span className="px-1 text-xs text-[var(--text-color-secondary)]">
+            {t('commonDocEditor.imageCrop')}
+          </span>
+          <button
+            type="button"
+            className={`${toolbarBtn} w-auto px-2 text-xs`}
+            data-role="imageCropCancel"
+            onClick={(event) => {
+              event.stopPropagation()
+              cancelCrop()
+            }}
+          >
+            {t('commonDocEditor.imageCropCancel')}
+          </button>
+          <button
+            type="button"
+            className="inline-flex h-7 items-center rounded border-0 bg-[var(--brand-color-6)] px-2 text-xs text-[var(--text-color-anti)]"
+            data-role="imageCropConfirm"
+            onClick={(event) => {
+              event.stopPropagation()
+              confirmCrop()
+            }}
+          >
+            {t('commonDocEditor.imageCropConfirm')}
+          </button>
+        </span>
+      ) : null}
+
+      {showControls && !cropEditing ? (
         <span
           data-role="selection-bar"
           data-selectionbar-target="image"
@@ -324,6 +587,82 @@ export function BsDocumentImageBlock({
           {toolbarGroups.map((group, index) => (
             <Fragment key={index}>
               {index > 0 ? <span className={toolbarDivider} /> : null}
+              {/* 图片显示样式子弹层：8 个预设 + 应用到本文所有图片 */}
+              {index === 1 ? (
+                <CwPopup
+                  modelValue={styleMenuOpen}
+                  onUpdateModelValue={setStyleMenuOpen}
+                  placement="bottom-start"
+                  trigger="manual"
+                  plugins={alignPlugins}
+                  popupClass={stylePanelClass}
+                  triggerClass=""
+                  closeOnClickOutside
+                  triggerSlot={
+                    <button
+                      type="button"
+                      className={toolbarBtn}
+                      title={t('commonDocEditor.imageStyle')}
+                      aria-label={t('commonDocEditor.imageStyle')}
+                      aria-haspopup="menu"
+                      aria-expanded={styleMenuOpen}
+                      data-role="imageStyleSelect"
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        setStyleMenuOpen(!styleMenuOpen)
+                      }}
+                    >
+                      <DocGlyphIcon name="image-style" />
+                    </button>
+                  }
+                >
+                  <div role="menu" className="flex flex-col gap-1">
+                    <div className="grid grid-cols-4 gap-1" data-role="imageStyleList">
+                      {DOC_IMAGE_STYLE_ITEMS.map((item) => (
+                        <button
+                          key={item.style}
+                          type="button"
+                          title={t(item.labelKey)}
+                          aria-label={t(item.labelKey)}
+                          aria-pressed={item.style === view.style}
+                          data-role={`imageStyleItem-${item.style}`}
+                          className={[
+                            'flex h-9 w-9 items-center justify-center rounded border p-0.5 transition-colors hover:bg-[var(--bg-color-component-hover)]',
+                            item.style === view.style
+                              ? 'border-[var(--brand-color-6)]'
+                              : 'border-transparent',
+                          ].join(' ')}
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            onStyleSelect(item)
+                          }}
+                        >
+                          {item.style === 'default' ? (
+                            <span className="flex h-6 w-full items-center justify-center rounded-[0.125rem] bg-[var(--bg-color-secondarycontainer)] text-xs leading-none text-[var(--text-color-secondary)]">
+                              {t(item.labelKey)}
+                            </span>
+                          ) : (
+                            <span className={`bs-doc-image-style-preview h-6 w-6 ${item.className}`} />
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      className="rounded border-0 bg-transparent px-1 py-1 text-left text-xs text-[var(--text-color-secondary)] hover:bg-[var(--bg-color-component-hover)]"
+                      data-role="imageStyleApplyAll"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        onApplyStyleToAll()
+                      }}
+                    >
+                      {t('commonDocEditor.imageStyleApplyAll')}
+                    </button>
+                  </div>
+                </CwPopup>
+              ) : null}
               {group.map((item) => (
                 <button
                   key={item.id}
@@ -342,30 +681,29 @@ export function BsDocumentImageBlock({
                   <DocGlyphIcon name={item.icon} />
                 </button>
               ))}
-              {/* 对齐：可展开的对齐方式下拉，图标跟随当前对齐 */}
+              {/* 对齐子弹层：左 / 居中 / 右 / 两端，图标 + 文案与参考稿一致 */}
               {index === 3 ? (
-                <CwDropdown
-                  open={alignMenuOpen}
-                  onOpenChange={setAlignMenuOpen}
-                  items={alignItems}
-                  size="small"
-                  showSelectedCheck
-                  onSelect={(value) => {
-                    if (value === 'left' || value === 'center' || value === 'right') setAlign(value)
-                  }}
-                  triggerSlot={({ open, toggle, menuId }) => (
+                <CwPopup
+                  modelValue={alignMenuOpen}
+                  onUpdateModelValue={setAlignMenuOpen}
+                  placement="bottom-start"
+                  trigger="manual"
+                  plugins={alignPlugins}
+                  popupClass={alignPanelClass}
+                  triggerClass=""
+                  closeOnClickOutside
+                  triggerSlot={
                     <button
                       type="button"
                       className={`${toolbarBtn} w-auto gap-0.5 px-1`}
                       title={t('commonDocEditor.imageAlign')}
                       aria-label={t('commonDocEditor.imageAlign')}
                       aria-haspopup="menu"
-                      aria-expanded={open}
-                      aria-controls={menuId}
+                      aria-expanded={alignMenuOpen}
                       data-role="alignSelect"
                       onClick={(event) => {
                         event.stopPropagation()
-                        toggle()
+                        setAlignMenuOpen(!alignMenuOpen)
                       }}
                     >
                       <DocGlyphIcon name={alignGlyph} />
@@ -373,18 +711,46 @@ export function BsDocumentImageBlock({
                         name="common--dir--arrow-down-line"
                         prefix="icon"
                         size={0.75}
-                        className={open ? 'rotate-180' : ''}
+                        className={alignMenuOpen ? 'rotate-180' : ''}
                       />
                     </button>
-                  )}
-                />
+                  }
+                >
+                  <div role="menu" className="flex flex-col gap-0.5">
+                    {DOC_IMAGE_ALIGN_ITEMS.map((item) => (
+                      <button
+                        key={item.align}
+                        type="button"
+                        disabled={item.disabled}
+                        aria-pressed={item.align === view.align}
+                        data-role={`alignSelect__list_${item.align}`}
+                        className={[
+                          CW_GLASS_FROSTED_MENU_ITEM_CLASS,
+                          item.disabled
+                            ? 'cursor-default opacity-40'
+                            : item.align === view.align
+                              ? CW_GLASS_FROSTED_MENU_ITEM_SELECTED_CLASS
+                              : CW_GLASS_FROSTED_MENU_ITEM_HOVER_CLASS,
+                        ].join(' ')}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          onAlignSelect(item)
+                        }}
+                      >
+                        <DocGlyphIcon name={item.icon} className="text-[var(--text-color-primary)]" />
+                        <span className="min-w-0 flex-1 truncate text-left">{t(item.labelKey)}</span>
+                      </button>
+                    ))}
+                  </div>
+                </CwPopup>
               ) : null}
             </Fragment>
           ))}
         </span>
       ) : null}
 
-      {showControls ? (
+      {showControls && !cropEditing ? (
         <>
           <span
             className={`${handleClass} -left-1.5 -top-1.5 cursor-nwse-resize`}

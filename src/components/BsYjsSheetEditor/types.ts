@@ -4,6 +4,7 @@ import type {
   YjsSheetSelection,
   YjsSheetSelectionPeer,
 } from '@zengchaowu/ui-shared/components/BsYjsSheetEditor/types'
+import type { CwEditableImageUpload } from '@zengchaowu/ui-shared/components/CwEditableTable/types'
 
 /**
  * BsYjsSheetEditor 对外契约：宿主只负责把响应式状态聚合成 `state`，
@@ -24,6 +25,8 @@ export type BsYjsSheetEditorState = {
    * @default false
    */
   headerRow?: boolean
+  /** 图片上传能力：注入后单元格支持插图（与文档编辑器同一个上传函数） */
+  uploadImage?: CwEditableImageUpload
 }
 
 export type BsYjsSheetEditorActions = {

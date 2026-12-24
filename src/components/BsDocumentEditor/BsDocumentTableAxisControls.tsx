@@ -74,6 +74,13 @@ export interface BsDocumentTableAxisControlsProps {
   scopeSelector?: string
   /** 行列控制条 / 插入圆点是否可见；列宽行高拖拽热区不受此开关影响 */
   controlsVisible?: boolean
+  /**
+   * 正文是否正在拖选。
+   *
+   * 拖拽热区是压在行列分隔线上的 3px 透明带，拖选经过时它会盖住文字，
+   * 浏览器算选区端点就落到这块空 div 上，表现为「拖过表格分隔线选中态消失」。
+   */
+  selecting?: boolean
   /** 宿主是否提供图片上传能力；没有时禁用「插入图片」菜单项 */
   canInsertImage?: boolean
   onInsertRow?: (at: number) => void
@@ -109,6 +116,7 @@ export function BsDocumentTableAxisControls({
   layoutRevision,
   scopeSelector,
   controlsVisible,
+  selecting = false,
   canInsertImage = true,
   onInsertRow,
   onDeleteRow,
@@ -145,6 +153,14 @@ export function BsDocumentTableAxisControls({
    * 层本身的可见性只看 `autoVisible`，保证拖拽热区在悬停时能被抓到。
    */
   const showControls = controlsVisible ?? autoVisible
+
+  /**
+   * 分隔线热区的指针开关。
+   *
+   * 正文拖选期间热区必须让开指针：它压在分隔线上、盖住文字，浏览器会把选区端点算到这块空
+   * div 上，拖过表格时选中态就会丢失、表格选中框反复闪烁。松手后恢复，列宽行高照常拖拽。
+   */
+  const hotspotPointerClass = selecting ? 'pointer-events-none' : 'pointer-events-auto'
 
   const closeCellContextMenu = useCallback(() => {
     closeCellMenuRef.current?.()
@@ -326,7 +342,7 @@ export function BsDocumentTableAxisControls({
       {colBoundaries.map((boundary) => (
         <div
           key={`col-boundary-${boundary.index}`}
-          className="pointer-events-auto absolute top-0 h-full w-[3px] -translate-x-1/2 cursor-col-resize"
+          className={`${hotspotPointerClass} absolute top-0 h-full w-[3px] -translate-x-1/2 cursor-col-resize`}
           style={styleOf(resolveDocTableColHotspotStyle(boundary.at))}
           onPointerDown={(event) => beginBoundaryResize('col', boundary.index, event)}
         />
@@ -334,7 +350,7 @@ export function BsDocumentTableAxisControls({
       {rowBoundaries.map((boundary) => (
         <div
           key={`row-boundary-${boundary.index}`}
-          className="pointer-events-auto absolute left-0 h-[3px] w-full -translate-y-1/2 cursor-row-resize"
+          className={`${hotspotPointerClass} absolute left-0 h-[3px] w-full -translate-y-1/2 cursor-row-resize`}
           style={styleOf(resolveDocTableRowHotspotStyle(boundary.at))}
           onPointerDown={(event) => beginBoundaryResize('row', boundary.index, event)}
         />

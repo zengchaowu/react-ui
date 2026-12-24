@@ -103,11 +103,11 @@
 }
 
 /*
- * 手柄对应的块 hover 高亮：整块铺一层浅底，与参考稿的 dragBtn 高亮一致。
+ * 手柄的块背景高亮：只在点击手柄、菜单展开时出现（hover 只出胶囊）。
  *
  * 只在块元素上换背景，不改内外边距，所以不会引起正文回流。
  * 列表项要把序号一起盖住，但不能用负外边距（会改变行宽、导致文字重新折行）：
- * 改用绝对定位的伪元素向左延伸，完全不参与布局。
+ * 用 `isolation` 建独立层，再让绝对定位的伪元素向左延伸盖住序号，完全不参与布局。
  */
 .bs-doc-body .bs-doc-block-hover {
   border-radius: 6px;
@@ -116,17 +116,26 @@
 
 .bs-doc-body li.bs-doc-block-hover {
   position: relative;
-  background-color: transparent;
+  isolation: isolate;
 }
 
 .bs-doc-body li.bs-doc-block-hover::before {
   content: '';
   position: absolute;
-  inset: 0 0 0 -1.25rem;
+  /* 向左盖住列表的序号区（正文列表 `padding-left` 为 1.5rem） */
+  inset: 0 0 0 -1.6rem;
   border-radius: 6px;
   background-color: var(--bg-color-component-hover);
   /* 铺在块内容之下：高亮只做背景，不能挡住文字与序号 */
   z-index: -1;
+}
+
+/*
+ * 任务项没有列表缩进（勾选框从正文左边界开始），向左延伸会溢出正文栏，
+ * 这里只覆盖自身盒子。
+ */
+.bs-doc-body .bs-doc-task-list li.bs-doc-block-hover::before {
+  inset: 0;
 }
 
 .bs-doc-body {
@@ -438,6 +447,56 @@
   box-shadow: 0 0 0 1px var(--brand-color-6);
 }
 
+/* 图片裁剪态：舞台内整图打底，裁剪框外压暗，框边白线与手柄细线对齐参考稿 */
+.bs-doc-crop-stage {
+  touch-action: none;
+}
+
+.bs-doc-crop-rect {
+  border: 1px solid var(--text-color-anti);
+  box-shadow: 0 0 0 100vmax var(--mask-active);
+  cursor: move;
+}
+
+.bs-doc-crop-handle {
+  touch-action: none;
+}
+
+/* 图片框：裁剪与显示样式都作用在这一层，圆角裁切不外溢 */
+.bs-doc-image-frame {
+  overflow: hidden;
+}
+
+/* 图片显示样式：与参考稿的 8 个预设对应，圆角 / 描边 / 阴影 / 白框 */
+.bs-doc-image-style-radius {
+  border-radius: 4px;
+}
+
+.bs-doc-image-style-grayline {
+  border: 1px solid var(--border-color);
+}
+
+.bs-doc-image-style-blackline {
+  border: 2px solid var(--text-color-primary);
+}
+
+.bs-doc-image-style-shadow {
+  box-shadow: var(--shadow-2);
+}
+
+.bs-doc-image-style-whiteframe {
+  border: 2px solid var(--bg-color-container);
+  box-shadow: var(--shadow-2);
+}
+
+/* 样式子弹层的预览方块：与图片框共用同一套样式类名 */
+.bs-doc-image-style-preview {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+  background-color: var(--bg-color-component);
+}
+
 .bs-doc-table-selected {
   box-shadow: 0 0 0 1px var(--brand-color-6);
 }
@@ -495,6 +554,15 @@
 .bs-doc-body > h1 {
   margin: 0 0 0.35em;
   padding-top: 0.93em;
+}
+
+/* 标题元信息条带：紧跟标题块渲染在正文流里，间距独立于正文块规则 */
+.bs-doc-body > .bs-doc-title-meta {
+  margin: 0 0 0.75em;
+}
+
+.bs-doc-body > .bs-doc-title-meta > header {
+  margin-bottom: 0;
 }
 
 .bs-doc-body > h2 {

@@ -74,6 +74,13 @@ export interface CwDataTableConfig {
   /** 是否启用列宽调整（默认开启；设 false 可整体关闭；单列可设 column.resizable: false） */
   resizable?: boolean
   /**
+   * 拖动列宽时是否实时改写列宽（默认 true）。
+   *
+   * 表格行数多时每帧改列宽会整表重新渲染，调用方可以设 false 改成自己画参考线，
+   * 只在松手时接收最终宽度。
+   */
+  resizeLive?: boolean
+  /**
    * 单元格省略时是否显示完整文案 Tooltip（默认开启）。
    * 单列可用 `column.showOverflowTooltip: false` 关闭。
    */

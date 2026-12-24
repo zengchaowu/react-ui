@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+﻿import { useEffect, useRef } from 'react'
 import type { RefObject } from 'react'
 import type { CwEditableSheet } from '@zengchaowu/ui-shared/components/CwEditableTable/types'
 import type { EditableMergePiece } from '../types'
@@ -8,6 +8,7 @@ import {
   visibleMergeBorders,
 } from '@zengchaowu/shared/functions/editable-table/editableTableSheetMetrics'
 import { formatCell } from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
+import { cellBlocks } from '@zengchaowu/shared/functions/editable-table/editableTableCellContent'
 import { useMirroredState } from './useMirroredState'
 
 /**
@@ -38,7 +39,9 @@ export function useEditableMergeOverlay(options: {
     const pieces: EditableMergePiece[] = []
     for (const merge of sheet.merges) {
       const anchorKey = `${merge.row}:${merge.col}`
-      const text = formatCell(sheet.cells[merge.row]?.[merge.col] ?? null)
+      const anchorValue = sheet.cells[merge.row]?.[merge.col] ?? null
+      const text = formatCell(anchorValue)
+      const blocks = cellBlocks(anchorValue)
       const cellStyle = sheet.styles?.[merge.row]?.[merge.col]
       const align = cellStyle?.align ?? 'left'
       const css = cellCss(cellStyle)
@@ -52,6 +55,7 @@ export function useEditableMergeOverlay(options: {
           col: merge.col,
           showText: true,
           text,
+          blocks,
           align,
           css,
           borderShadow: border.shadow,
@@ -84,6 +88,7 @@ export function useEditableMergeOverlay(options: {
         col: merge.col,
         showText: merge.row >= bodyStart,
         text,
+        blocks,
         align,
         css,
         borderShadow: border.shadow,
@@ -108,12 +113,23 @@ export function useEditableMergeOverlay(options: {
     return pieces
   }
 
-  function cellWrapRect(root: HTMLElement, row: number, col: number): DOMRect | null {
-    const marker = root.querySelector(`[data-excel-row="${row}"][data-excel-col="${col}"]`)
-    if (!(marker instanceof Element)) return null
-    const wrap = marker.closest('.group > div')
-    if (!(wrap instanceof HTMLElement)) return null
-    return wrap.getBoundingClientRect()
+  /**
+   * 一次性把「已渲染格子」的坐标映射到外层元素。
+   *
+   * 旧实现按每个合并块各查两次 `querySelector`，合并块多的表滚一帧就是几百次全文档查询，
+   * 每个查询还要再读一次布局，滚动时连续触发强制重排；这里改成扫一遍 DOM 建索引，
+   * 只有真正渲染出来的合并块才去量位置。
+   */
+  function collectRenderedWraps(root: HTMLElement): Map<string, HTMLElement> {
+    const wraps = new Map<string, HTMLElement>()
+    root.querySelectorAll('[data-excel-row][data-excel-col]').forEach((marker) => {
+      const row = marker.getAttribute('data-excel-row')
+      const col = marker.getAttribute('data-excel-col')
+      if (row == null || col == null) return
+      const wrap = marker.closest('.group > div')
+      if (wrap instanceof HTMLElement) wraps.set(`${row}:${col}`, wrap)
+    })
+    return wraps
   }
 
   function syncMergeLayoutFromDom() {
@@ -127,28 +143,30 @@ export function useEditableMergeOverlay(options: {
     }
     const bodyStart = headerRow ? 1 : 0
     const next: Record<string, Record<string, string>> = {}
+    const wraps = collectRenderedWraps(root)
     const assign = (
       layerSelector: string,
       filter: (merge: { row: number; rowspan: number }) => boolean,
     ) => {
       const layer = root.querySelector(layerSelector)
       if (!(layer instanceof HTMLElement)) return
-      const layerRect = layer.getBoundingClientRect()
+      let layerRect: DOMRect | null = null
       for (const merge of sheet.merges) {
         if (!filter(merge)) continue
         const anchorKey = `${merge.row}:${merge.col}`
-        const tl = cellWrapRect(root, merge.row, merge.col)
-        const br = cellWrapRect(
-          root,
-          merge.row + merge.rowspan - 1,
-          merge.col + merge.colspan - 1,
+        const tl = wraps.get(`${merge.row}:${merge.col}`)
+        const br = wraps.get(
+          `${merge.row + merge.rowspan - 1}:${merge.col + merge.colspan - 1}`,
         )
         if (!tl || !br) continue
-        const top = Math.round(tl.top - layerRect.top)
-        const left = Math.round(tl.left - layerRect.left)
+        layerRect ??= layer.getBoundingClientRect()
+        const tlRect = tl.getBoundingClientRect()
+        const brRect = br.getBoundingClientRect()
+        const top = Math.round(tlRect.top - layerRect.top)
+        const left = Math.round(tlRect.left - layerRect.left)
         // 宽度按列宽累加，不用 DOM 右下角：虚拟列/右侧 pad 会把 br 量到表格外，横幅会多出一截。
         const width = sumWidths(merge.col, merge.col + merge.colspan, current.layoutWidth)
-        const height = Math.round(br.bottom - tl.top)
+        const height = Math.round(brRect.bottom - tlRect.top)
         next[anchorKey] = {
           top: `${top}px`,
           left: `${left}px`,

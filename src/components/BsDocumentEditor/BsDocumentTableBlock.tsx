@@ -72,7 +72,7 @@ export function BsDocumentTableBlock({
   atomStart = 0,
   selected = false,
 }: BsDocumentTableBlockProps) {
-  const { controller, state, readonly, uploadImage, reportTablePresence } = useBsDocumentEditorContext()
+  const { controller, state, readonly, selecting, uploadImage, reportTablePresence } = useBsDocumentEditorContext()
   const hostRef = useRef<HTMLSpanElement | null>(null)
   const tableRef = useRef<BsDocumentTableHandle | null>(null)
   /**
@@ -304,11 +304,12 @@ export function BsDocumentTableBlock({
       const detail = (event as CustomEvent<DocTableEditRequestDetail>).detail
       const latest = latestDataRef.current
       if (!detail || !latest || readonly) return
-      const row = detail.corner === 'top-left' ? 0 : latest.rows.length - 1
-      const col = detail.corner === 'top-left' ? 0 : workDocTableColumnCount(latest) - 1
+      const topLeft = detail.corner === 'top-left'
+      const row = topLeft ? 0 : latest.rows.length - 1
+      const col = topLeft ? 0 : workDocTableColumnCount(latest) - 1
       if (row < 0 || col < 0) return
       event.preventDefault()
-      tableRef.current?.beginCellEdit(row, col)
+      tableRef.current?.beginCellEdit(row, col, topLeft ? 'start' : 'end')
     }
     host.addEventListener(DOC_TABLE_EDIT_REQUEST_EVENT, handleEditRequest)
     const subscription = createWorkDocTableInteractivity({ host, document }, setInteractivity)
@@ -335,53 +336,54 @@ export function BsDocumentTableBlock({
     controller.execute({ type: 'setSelection', selection })
   }
 
-  /** 单元格内方向键走到表格边界：退出表格，把外层光标落到相邻块 */
+  /** 把外层正文光标落到指定点（表格外槽 / 相邻块） */
+  function focusBodyAt(point: DocPoint) {
+    hostRef.current?.closest<HTMLElement>('.bs-doc-body')?.focus({ preventScroll: true })
+    controller.execute({ type: 'setSelection', selection: { anchor: point, head: point } })
+  }
+
+  /**
+   * 单元格内方向键走到表格边界：退出表格编辑。
+   *
+   * - 左右：回到表格自己的外侧槽（左侧槽 / 块尾），与「外槽按方向键进入单元格」构成闭环：
+   *   末格末尾按右 → 表格右侧，再按左又回末格；首格开头按左 → 表格左侧，再按右回首格。
+   * - 上下：落到相邻块；表格是首块 / 末块时补一个空段落接住光标。
+   */
   function exitTable(direction: 'up' | 'down' | 'left' | 'right') {
     if (readonly) return
     const doc = state.doc
-    const body = hostRef.current?.closest<HTMLElement>('.bs-doc-body')
-    const before = direction === 'up' || direction === 'left'
     if (inline) {
       const blockPath = path.slice(0, -1)
-      const point: DocPoint = {
-        path: [...blockPath],
-        offset: before ? atomStart : atomStart + 1,
-      }
-      body?.focus({ preventScroll: true })
-      controller.execute({ type: 'setSelection', selection: { anchor: point, head: point } })
+      const offset = direction === 'up' || direction === 'left' ? atomStart : atomStart + 1
+      focusBodyAt({ path: [...blockPath], offset })
+      return
+    }
+    if (direction === 'left' || direction === 'right') {
+      focusBodyAt(direction === 'left'
+        ? { path: [...path], offset: 0, affinity: 'block-left' }
+        : docBlockEndPoint(doc, path))
       return
     }
     const leaves = docLeafBlocks(doc)
     const index = leaves.findIndex((leaf) => isSameDocPath(leaf.path, path))
     if (index < 0) return
-    if (before) {
-      const previous = leaves[index - 1]
-      if (previous) {
-        const point: DocPoint = docBlockEndPoint(doc, previous.path)
-        body?.focus({ preventScroll: true })
-        controller.execute({ type: 'setSelection', selection: { anchor: point, head: point } })
-        return
-      }
+    const neighbor = leaves[index + (direction === 'up' ? -1 : 1)]
+    if (neighbor) {
+      focusBodyAt(
+        direction === 'up' || (neighbor.node && isDocAtomOnlyBlock(neighbor.node))
+          ? docBlockEndPoint(doc, neighbor.path)
+          : docBlockStartPoint(neighbor.path),
+      )
+      return
+    }
+    if (direction === 'up') {
       // 表格是首块：在它前面补一个空段落接住光标
-      const left: DocPoint = { path: [...path], offset: 0, affinity: 'block-left' }
-      body?.focus({ preventScroll: true })
-      controller.execute({ type: 'setSelection', selection: { anchor: left, head: left } })
+      focusBodyAt({ path: [...path], offset: 0, affinity: 'block-left' })
       controller.execute({ type: 'insertBlocks', nodes: [{ type: 'paragraph' }] })
       return
     }
-    const next = leaves[index + 1]
-    if (next) {
-      const point: DocPoint = next.node && isDocAtomOnlyBlock(next.node)
-        ? docBlockEndPoint(doc, next.path)
-        : docBlockStartPoint(next.path)
-      body?.focus({ preventScroll: true })
-      controller.execute({ type: 'setSelection', selection: { anchor: point, head: point } })
-      return
-    }
     // 表格是最后一块：在它下面补一个空段落接住光标
-    const tableEnd = docBlockEndPoint(doc, path)
-    body?.focus({ preventScroll: true })
-    controller.execute({ type: 'setSelection', selection: { anchor: tableEnd, head: tableEnd } })
+    focusBodyAt(docBlockEndPoint(doc, path))
     controller.execute({ type: 'appendTrailingParagraph' })
   }
 
@@ -422,6 +424,7 @@ export function BsDocumentTableBlock({
           colCount={colCount}
           layoutRevision={tableLayoutRevision}
           controlsVisible={toolbarState.focused}
+          selecting={selecting}
           canInsertImage={Boolean(uploadImage)}
           onInsertRow={insertRow}
           onDeleteRow={deleteRow}

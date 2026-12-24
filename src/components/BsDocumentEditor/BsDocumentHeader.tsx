@@ -34,6 +34,8 @@ export function BsDocumentHeader({ state, headerMeta, onFocusBody }: { state: Bs
 
   const readonly = state.readonly === true
   const showMeta = state.hideMeta !== true
+  /** 标题已并入正文首块：头部只留元信息 */
+  const hideTitle = state.hideTitle === true
   const titleText = state.title.trim()
   const placeholder = t('commonDocEditor.docHeaderTitlePlaceholder')
 
@@ -174,8 +176,8 @@ export function BsDocumentHeader({ state, headerMeta, onFocusBody }: { state: Bs
   const readersTitle = t('commonDocEditor.docHeaderReadersTitle', { count: readerCount })
 
   return (
-    <header className="mb-6 flex min-w-0 flex-col gap-2">
-      {readonly ? (
+    <header className="mb-6 flex min-w-0 flex-col gap-2" contentEditable={false}>
+      {hideTitle ? null : readonly ? (
         <h1 className="m-0 whitespace-pre-wrap break-words text-[1.75rem] font-bold leading-tight tracking-tight text-[var(--text-color-primary)]">
           {titleText || placeholder}
         </h1>

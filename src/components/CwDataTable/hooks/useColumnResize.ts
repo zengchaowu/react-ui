@@ -37,6 +37,13 @@ export interface UseColumnResizeOptions {
   flushExpandFillUpdate: () => void
   onColumnResizing?: (column: CwDataTableColumn, width: number) => void
   onColumnResize?: (column: CwDataTableColumn, width: number) => void
+  /**
+   * 拖动时是否实时改写列宽（默认 true）。
+   *
+   * 大表格里每帧改宽度会让整张表重新渲染，调用方可以关掉它、自己画参考线，
+   * 只在松手时接收最终宽度。
+   */
+  livePreview?: boolean
 }
 
 /** 表头列宽拖拽：pointer 会话、手柄显隐与悬停态 */
@@ -123,6 +130,9 @@ export function useColumnResize(options: UseColumnResizeOptions) {
 
   const onPointerMoveRef = useRef<(event: PointerEvent) => void>(() => {})
   const endResizeRef = useRef<() => void>(() => {})
+  /** 拖动过程中最后一次算出的宽度（livePreview=false 时松手用它落宽） */
+  const lastWidthRef = useRef(0)
+  const livePreviewRef = useRef(options.livePreview !== false)
 
   const onPointerMove = useCallback(
     (event: PointerEvent) => {
@@ -136,11 +146,15 @@ export function useColumnResize(options: UseColumnResizeOptions) {
         session.column.minWidth,
         session.column.maxWidth,
       )
+      lastWidthRef.current = width
+      onColumnResizingRef.current?.(session.column, width)
+      // 大表格拖动时每帧改列宽会整表重渲染：调用方可以用 livePreview=false 改成只画参考线，
+      // 此时也不能重测布局（会强制回流），只通知参考线。
+      if (!livePreviewRef.current) return
       setColumnWidths({
         ...columnWidthsRef.current,
         [session.column.key]: width,
       })
-      onColumnResizingRef.current?.(session.column, width)
       afterWidthCommitted(session.pinScrollRight)
     },
     [columnWidthsRef, setColumnWidths, afterWidthCommitted],
@@ -151,10 +165,10 @@ export function useColumnResize(options: UseColumnResizeOptions) {
     if (!isResizingRef.current && !resizeSessionRef.current) return
     const active = resizeSessionRef.current
     if (active) {
-      onColumnResizeRef.current?.(
-        active.column,
-        columnWidthsRef.current[active.column.key] ?? active.column.width ?? 100,
-      )
+      const stored = columnWidthsRef.current[active.column.key] ?? active.column.width ?? 100
+      const finalWidth = livePreviewRef.current ? stored : lastWidthRef.current || stored
+      setColumnWidths({ ...columnWidthsRef.current, [active.column.key]: finalWidth })
+      onColumnResizeRef.current?.(active.column, finalWidth)
     }
 
     const shouldPin = active?.pinScrollRight ?? false

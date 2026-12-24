@@ -118,6 +118,11 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
     }, [])
 
     const isReadonly = state.readonly === true || state.captureMode === true
+    /**
+     * 协同异常（断线 / 鉴权失效）：正文已锁，但工具栏要保留 ——
+     * 高度一消失正文整块重排；保留并禁用后恢复连接也不再跳。表格工具栏同一个策略。
+     */
+    const collabBlocked = state.collabError != null || state.syncState === 'offline'
     const placeholder = state.placeholder ?? t('commonDocEditor.editorPlaceholder')
 
     /* -------------------------------------------------------------- 状态订阅 */
@@ -302,6 +307,8 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
       handleRef: blockHandleElementRef,
       doc: editorState.doc,
       readonly: isReadonly,
+      // 标题并入正文时（宿主 hideTitle）首块不出块手柄
+      hasDocTitle: state.header?.hideTitle === true,
       selecting: selectionSync.selecting,
       draggingRef: blockDraggingRef,
       onMoveBlock: (fromIndex, toIndex) => controller.execute({ type: 'moveBlock', fromIndex, toIndex }),
@@ -399,6 +406,12 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
         }
       : null
 
+    /**
+     * 标题元信息条带：标题并入正文首块后，元信息要紧跟标题、
+     * 排在正文流里（宿主 `hideTitle` 时才这样渲染）。
+     */
+    const titleMetaState = headerState?.hideTitle === true ? headerState : null
+
     /** 非嵌入态用 CwDiv 自绘滚动条（工作台全局隐藏了原生滚动条）；嵌入态表格单元格保持普通滚动 div */
     const ScrollContainer = (embedded ? 'div' : CwDiv) as ElementType
     /** 正文滚动：同时驱动大纲高亮与窗口重算 */
@@ -450,12 +463,16 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
             </p>
           ) : null}
 
-          {!embedded && !isReadonly && !state.captureMode && toolbar.layout !== 'hidden' ? (
+          {!embedded
+          && !state.captureMode
+          && toolbar.layout !== 'hidden'
+          && (!isReadonly || collabBlocked) ? (
             <BsDocumentToolbar
               state={toolbarState}
               readonly={isReadonly}
               layout={toolbar.layout === 'double' ? 'double' : 'single'}
               active={activeCellScope != null || selectionSync.bodyFocused}
+              titleBlock={titleMetaState != null}
               linkActive={(activeCellScope != null || selectionSync.bodyFocused) && link.linkActive}
               canCreateLink={(activeCellScope != null || selectionSync.bodyFocused) && link.canCreateLink}
               onCommand={executeToolbar}
@@ -487,7 +504,7 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
                   state.captureMode ? 'pb-4 pt-6' : 'pb-16 pt-10',
                 ].join(' ')}
             >
-              {!embedded && headerState ? <BsDocumentHeader state={headerState} headerMeta={headerMeta} onFocusBody={selectionSync.focusBodyStart} /> : null}
+              {!embedded && headerState && !state.captureMode && !headerState.hideTitle ? <BsDocumentHeader state={headerState} headerMeta={headerMeta} onFocusBody={selectionSync.focusBodyStart} /> : null}
               <div
                 ref={bodyWrapRef}
                 className="relative"
@@ -537,11 +554,23 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
                         style={{ height: `${item.height}px` }}
                       />
                     ) : (
-                      <BsDocumentNode
-                        key={blockRenderKey([item.index])}
-                        node={editorState.doc.content[item.index]!}
-                        path={[item.index]}
-                      />
+                      <Fragment key={item.key}>
+                        <BsDocumentNode
+                          key={blockRenderKey([item.index])}
+                          node={editorState.doc.content[item.index]!}
+                          path={[item.index]}
+                        />
+                        {/* 标题元信息：紧跟正文首块（标题）渲染，不可编辑且不参与块定位 */}
+                        {item.index === 0 && titleMetaState ? (
+                          <div
+                            className="bs-doc-title-meta"
+                            data-doc-decoration
+                            onPointerDown={(event) => event.stopPropagation()}
+                          >
+                            <BsDocumentHeader state={titleMetaState} headerMeta={headerMeta} />
+                          </div>
+                        ) : null}
+                      </Fragment>
                     )
                   ))}
                 </div>

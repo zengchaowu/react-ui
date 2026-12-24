@@ -2,6 +2,7 @@ import type { CwExcelBorderEdge, CwExcelCellBorders, CwExcelCellStyle, CwExcelCe
 import { tokenSolidColors } from '@zengchaowu/ui-shared/assets/tokens/tokenSolidColors'
 import { patchXlsx, workbookContentSame, type ExcelSourcePackage } from '@zengchaowu/ui-shared-office/CwExcelEditor/patchXlsx'
 import { cloneWorkbook, normalizeCell, normalizeWorkbook } from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
+import { cellPlainText, isCellRich } from '@zengchaowu/shared/functions/editable-table/editableTableCellContent'
 
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
@@ -587,7 +588,8 @@ async function writeWorkbook(workbook: CwExcelWorkbook): Promise<Uint8Array> {
   const used = new Set<string>()
   normalized.sheets.forEach((sheet) => {
     const name = uniqueSheetName(sheet.name, used)
-    const aoa = sheet.cells.map((row) => row.map((cell) => (cell == null ? null : cell)))
+    // 富内容格（图文混排 / 图片）在 xlsx 里没有对应的单元格值：导出时落成纯文本，至少保留说明
+    const aoa = sheet.cells.map((row) => row.map((cell) => (isCellRich(cell) ? cellPlainText(cell) : cell)))
     const ws = XLSX.utils.aoa_to_sheet(aoa)
     if (sheet.merges.length > 0) {
       ws['!merges'] = sheet.merges.map((merge) => ({

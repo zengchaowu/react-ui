@@ -1,5 +1,6 @@
 import type { HTMLAttributes } from 'react'
 import type {
+  CwEditableCellBlock,
   CwEditableGrid,
   CwEditableRemoteSelection,
   CwEditableSelection,
@@ -17,6 +18,8 @@ export interface EditableMergePiece {
   col: number
   showText: boolean
   text: string
+  /** 合并锚点上的富内容块（含图片时浮层里同样按块渲染） */
+  blocks?: CwEditableCellBlock[]
   align: 'left' | 'center' | 'right'
   css?: Record<string, string>
   borderShadow?: string

@@ -30,6 +30,10 @@ export function useEditableContextMenu(opts: {
   /** 坐标是否落在当前选区内：区内右键不折叠选区，直接作用于整块 */
   isInsideSelection: (row: number, col: number) => boolean
   pasteFromClipboard: () => Promise<void>
+  /** 当前是否可插入图片（宿主注入了上传能力且不是只读） */
+  canInsertImage: () => boolean
+  /** 选图并写入该格 */
+  insertImage: (row: number, col: number) => void
   placeSelection: (row: number, col: number, reveal?: boolean) => void
   insertRow: (at: number) => void
   deleteRow: (at: number) => void
@@ -78,6 +82,11 @@ export function useEditableContextMenu(opts: {
         label: opts.texts.paste,
         shortcut: 'Ctrl+V',
         disabled: readOnly,
+      },
+      {
+        key: 'insert-image',
+        label: opts.texts.insertImage,
+        disabled: readOnly || !opts.canInsertImage(),
         dividerAfter: true,
       },
       { key: 'insert-row-above', label: opts.texts.insertRowAbove, disabled: readOnly },
@@ -133,6 +142,10 @@ export function useEditableContextMenu(opts: {
     }
     if (key === 'clear') {
       opts.clearSelection(row, col)
+      return
+    }
+    if (key === 'insert-image') {
+      opts.insertImage(row, col)
       return
     }
     const span = mergeCovering(opts.grid?.merges ?? [], row, col)

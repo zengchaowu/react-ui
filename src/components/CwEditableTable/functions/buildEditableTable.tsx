@@ -4,6 +4,7 @@ import EditableGridCell from '../EditableGridCell'
 import { editableGridCellRole, renderEditableGridSlot } from '../editableGrid'
 import { editableTableBase } from '@zengchaowu/ui-shared/components/CwEditableTable/styles'
 import type {
+  CwEditableCellBlock,
   CwEditableCellStyle,
   CwEditableCellValue,
   CwEditableMerge,
@@ -13,6 +14,7 @@ import {
   columnLetter,
   formatCell,
 } from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
+import { cellBlocks } from '@zengchaowu/shared/functions/editable-table/editableTableCellContent'
 import {
   GUTTER_WIDTH,
   MIN_COL_WIDTH,
@@ -22,6 +24,9 @@ import {
   visibleCellBorders,
 } from '@zengchaowu/shared/functions/editable-table/editableTableSheetMetrics'
 import type { EditableCommitMove, EditableDraftStore, EditableRemoteBadge } from '../types'
+
+/** 标量格的空块列表：保持同一个引用，重渲染时 props 不变 */
+const EMPTY_BLOCKS: CwEditableCellBlock[] = []
 
 export interface EditableTableContext {
   headerRow: boolean
@@ -44,6 +49,14 @@ export interface EditableTableContext {
   typeover: string | null
   editFocus: 'cell' | 'formula'
   editAt: { row: number; col: number } | null
+  /** 正在上传图片的格子：该格显示上传提示 */
+  uploadingAt?: { row: number; col: number } | null
+  /** 上传提示文案 */
+  imageUploadingText?: string
+  /** 图片块删除按钮文案 */
+  imageRemoveText?: string
+  /** 图片改宽手柄文案 */
+  imageResizeText?: string
   selection: () => CwEditableSelection | null
   widthAt: (col: number) => number
   selectCell: (row: number, col: number) => void
@@ -51,6 +64,10 @@ export interface EditableTableContext {
   setDraft: (value: string) => void
   cancelEdit: () => void
   commitAt: (row: number, col: number, value: string, move: EditableCommitMove) => void
+  /** 删掉格子里某个内容块（图片块右上角的删除按钮），合并格由实现落锚点 */
+  removeBlock: (row: number, col: number, index: number) => void
+  /** 改某张图片的显示宽度比例（0.1–1），合并格由实现落锚点 */
+  resizeBlock: (row: number, col: number, index: number, width: number) => void
   startRowResize: (row: number, event: PointerEvent) => void
   /** 查询该单元格上的远端选区，没有返回 null */
   remoteAt?: (row: number, col: number) => EditableRemoteBadge | null
@@ -76,6 +93,19 @@ export function buildSheetRows(input: {
 
 export function buildSheetTable(ctx: EditableTableContext): CwDataTableConfig {
   void ctx.gridEpoch
+  /**
+   * 富内容的块列表按值对象缓存：同一份内容重复渲染时 props 保持同一引用，
+   * 否则每次重建表格配置都会让含图片的单元格重渲染。标量格直接给共享的空数组。
+   */
+  const blocksCache = new WeakMap<object, CwEditableCellBlock[]>()
+  const blocksFor = (value: CwEditableCellValue): CwEditableCellBlock[] => {
+    if (!value || typeof value !== 'object') return EMPTY_BLOCKS
+    const cached = blocksCache.get(value)
+    if (cached) return cached
+    const blocks = cellBlocks(value)
+    blocksCache.set(value, blocks)
+    return blocks
+  }
   const cells = ctx.cells.length ? ctx.cells : [[null]]
   const width = ctx.sheetWidth
   const header = ctx.headerRow ? cells[0] ?? [] : []
@@ -149,10 +179,12 @@ export function buildSheetTable(ctx: EditableTableContext): CwDataTableConfig {
     const style = ctx.styles[rowIndex]?.[colIndex]
     const border = visibleCellBorders(ctx.styles, ctx.merges, rowIndex, colIndex)
     const remote = ctx.remoteAt?.(rowIndex, colIndex) ?? null
+    const uploading = ctx.uploadingAt?.row === rowIndex && ctx.uploadingAt?.col === colIndex
     return (
       <EditableGridCell
         text={formatCell(value)}
-        placeholder={placeholder}
+        blocks={blocksFor(value)}
+        placeholder={uploading ? ctx.imageUploadingText ?? '' : placeholder}
         align={style?.align ?? 'left'}
         css={cellCss(style)}
         borderShadow={border.shadow}
@@ -173,6 +205,10 @@ export function buildSheetTable(ctx: EditableTableContext): CwDataTableConfig {
         onInput={(next) => ctx.setDraft(next)}
         onCancel={() => ctx.cancelEdit()}
         onCommit={(payload) => ctx.commitAt(rowIndex, colIndex, payload.value, payload.move)}
+        removeLabel={ctx.imageRemoveText ?? ''}
+        resizeLabel={ctx.imageResizeText ?? ''}
+        onRemoveBlock={(index) => ctx.removeBlock(rowIndex, colIndex, index)}
+        onResizeBlock={(index, width) => ctx.resizeBlock(rowIndex, colIndex, index, width)}
       />
     )
   }
@@ -245,6 +281,8 @@ export function buildSheetTable(ctx: EditableTableContext): CwDataTableConfig {
     syncColumnWidthsFromBody: !fill,
     stretchFitColumnsToContainer: !fill,
     defaultExpandFillColumns: false,
+    // 网格可能有上千行：拖动列宽时每帧改宽会整表重渲染，改由 CwEditableTable 画参考线，松手才落宽
+    resizeLive: false,
     // 非虚拟滚动不读 rowHeightKey，行高只能通过行属性传入，否则文档内嵌表格会塌成一条线
     rowAttrs: fill
       ? undefined

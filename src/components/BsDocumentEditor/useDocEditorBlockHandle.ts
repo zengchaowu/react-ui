@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, MutableRefObject, PointerEvent as ReactPointerEvent, RefObject } from 'react'
 import type { DocDocument } from '@zengchaowu/shared/functions/editor/doc/docTypes'
 import { getDocNode, isDocTextBlock } from '@zengchaowu/shared/functions/editor/doc/docTree'
+import { DOC_TABLE_NODE } from '@zengchaowu/shared/functions/editor/doc/docTypes'
+import { isDocTitlePath } from '@zengchaowu/shared/functions/editor/doc/docTitle'
 import type { VirtualElement } from '@zengchaowu/ui-shared/components/CwPopup/types/state'
 import {
   docElementBlockPath,
@@ -17,7 +19,7 @@ import {
   readDocBlockDropRects,
   resolveDocBlockDropTarget,
 } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docBlockDrag'
-import { findDocBlockElement } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomMapping'
+import { closestOwnedDocPathElement, findDocBlockElement, isInsideNestedDocScope } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomMapping'
 import { resolveDocBlockHandleIcon } from '@zengchaowu/ui-shared/components/BsDocumentEditor/menu/docBlockMenu'
 import type { DocGlyphIconName } from '@zengchaowu/ui-shared/components/BsDocumentEditor/docGlyphIcons'
 
@@ -37,6 +39,8 @@ export interface DocEditorBlockHandleOptions {
   handleRef: RefObject<HTMLElement | null>
   doc: DocDocument
   readonly: boolean
+  /** 正文首块是文档标题：标题块不出块手柄（不可拖走 / 不可删） */
+  hasDocTitle?: boolean
   /** 是否正在拖选：拖选期间不出手柄，避免挡住选区的起始行 */
   selecting?: boolean
   /** 拖拽状态外置：窗口化要据此临时关掉（全量渲染才能拿到稳定的块下标） */
@@ -79,8 +83,8 @@ export function useDocEditorBlockHandle(options: DocEditorBlockHandleOptions) {
   moveBlockRef.current = options.onMoveBlock
 
   /** 事件与延时回调里读最新值，避免闭包拿到旧状态 */
-  const latest = useRef({ doc: options.doc, readonly: options.readonly, selecting: options.selecting === true, hoverPath, menuPath, menuOpen })
-  latest.current = { doc: options.doc, readonly: options.readonly, selecting: options.selecting === true, hoverPath, menuPath, menuOpen }
+  const latest = useRef({ doc: options.doc, readonly: options.readonly, selecting: options.selecting === true, hasDocTitle: options.hasDocTitle === true, hoverPath, menuPath, menuOpen })
+  latest.current = { doc: options.doc, readonly: options.readonly, selecting: options.selecting === true, hasDocTitle: options.hasDocTitle === true, hoverPath, menuPath, menuOpen }
 
   const path = menuOpen ? menuPath : hoverPath
   const icon: DocGlyphIconName = path && latest.current.doc
@@ -125,9 +129,11 @@ export function useDocEditorBlockHandle(options: DocEditorBlockHandleOptions) {
       if (!wrap) return
       /** 列表项里的段落要贴整块的左边界，不能跟着列表缩进往里挪 */
       const topLevel = resolveDocTopLevelBlockElement(bodyRef.current, element)
+      const node = getDocNode(latest.current.doc, target)
       const placement = resolveDocBlockHandlePlacement({
         block: element.getBoundingClientRect(),
-        firstLine: readDocBlockFirstLineRect(element),
+        // 表格块按整块上沿对齐：量首行会让胶囊跟着第一格里的文字走
+        firstLine: node?.type === DOC_TABLE_NODE ? null : readDocBlockFirstLineRect(element),
         wrap: wrap.getBoundingClientRect(),
         anchorLeft: topLevel.getBoundingClientRect().left,
         width: HANDLE_WIDTH,
@@ -135,30 +141,59 @@ export function useDocEditorBlockHandle(options: DocEditorBlockHandleOptions) {
       })
       setStyle({ top: `${placement.top}px`, left: `${placement.left}px` })
       setHoverPath(target)
-      setHighlight(resolveDocBlockHighlightElement(element))
     },
     [bodyRef, wrapRef, setHighlight],
   )
 
-  /** 手柄消失时同时收掉块高亮 */
+  /**
+   * 块背景高亮只在菜单展开时出现（hover 只出手柄胶囊）。
+   *
+   * 高亮挂在标题 / 段落的那一行上；列表项挂到 `<li>`，
+   * 让底色连同左侧序号一起覆盖（序号由样式向左延伸）。
+   */
   useEffect(() => {
-    if (!path) setHighlight(null)
-  }, [path, setHighlight])
+    if (!menuOpen || !menuPath) {
+      setHighlight(null)
+      return
+    }
+    const element = findDocBlockElement(bodyRef.current ?? undefined, menuPath)
+    setHighlight(element ? resolveDocBlockHighlightElement(element) : null)
+  }, [menuOpen, menuPath, bodyRef, setHighlight])
+
+  /** 切到只读时收掉手柄与高亮（只读下不应残留可交互提示） */
+  useEffect(() => {
+    if (options.readonly) setHoverPath(null)
+  }, [options.readonly])
 
   useEffect(() => () => setHighlight(null), [setHighlight])
 
-  /** 指针在正文上移动：只给文本块出手柄，图片 / 表格有自己的选中工具条 */
+  /** 指针在正文上移动：文本块与表格块出手柄，其余块（图片等）有自己的选中工具条 */
   const onPointerMove = useCallback(
     (event: ReactPointerEvent) => {
       const state = latest.current
       if (state.readonly || state.selecting || state.menuOpen) return
       clearHideTimer()
+      /**
+       * 指针落在表格单元格里时回退到承载整张表格的外层块：
+       * 单元格内是嵌套文档（有自己的列宽 / 行高工具条），但手柄仍属于整张表格。
+       */
       const element = resolveDocHoveredBlockElement(bodyRef.current, event.target)
-      if (!element) return
+        ?? closestOwnedDocPathElement(event.target as Node, bodyRef.current)
+      if (!element) {
+        // 指针移到胶囊或正文留白上时保持现状，否则还没碰到胶囊它就被收掉了；
+        // 只有进到嵌套文档（单元格内部再套表格）才收手柄
+        if (isInsideNestedDocScope(event.target as Node, bodyRef.current)) setHoverPath(null)
+        return
+      }
       const nextPath = docElementBlockPath(element)
       if (!nextPath) return
+      // 标题（正文首块）不参与块级操作：不出手柄，避免被拖走 / 删掉
+      if (state.hasDocTitle && isDocTitlePath(state.doc, nextPath)) {
+        setHoverPath(null)
+        return
+      }
       const node = getDocNode(state.doc, nextPath)
-      if (!node || !isDocTextBlock(node)) {
+      if (!node || !(isDocTextBlock(node) || node.type === DOC_TABLE_NODE)) {
         setHoverPath(null)
         return
       }
@@ -281,6 +316,8 @@ export function useDocEditorBlockHandle(options: DocEditorBlockHandleOptions) {
       if (state.menuOpen) setMenuOpenState(false)
       return
     }
+    // 菜单打开时胶囊位置由弹层自己按活引用跟滚动重算，这里不再逐帧写样式
+    if (state.menuOpen) return
     measure(element, current)
   }, [bodyRef, measure])
 

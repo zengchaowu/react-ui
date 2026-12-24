@@ -117,7 +117,7 @@ type CellCaretPoint = { x: number; y: number }
 /** 表格组件暴露给表格块的命令：结构变化同步 / 键盘进入指定格编辑 */
 export interface BsDocumentTableHandle {
   applyStructureChange: (change: WorkDocTableStructureChange, next: BsDocumentTableData) => void
-  beginCellEdit: (row: number, col: number) => void
+  beginCellEdit: (row: number, col: number, edge?: 'start' | 'end') => void
 }
 
 export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTableProps>(function BsDocumentTable({
@@ -435,10 +435,15 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
     [placeCellCaretAfterRender, readonly, reportPresence],
   )
 
-  /** 键盘从表格外槽进入指定单元格编辑，光标落在格内内容末尾 */
+  /**
+   * 键盘从表格外槽进入指定单元格编辑。
+   *
+   * `edge` 决定光标落在格内内容开头还是末尾：左侧槽按右进首格落开头，
+   * 右侧槽按左进末格落末尾，与退出时的外槽落点对称。
+   */
   const beginCellEdit = useCallback(
-    (row: number, col: number) => {
-      beginCell(row, col)
+    (row: number, col: number, edge: 'start' | 'end' = 'end') => {
+      beginCell(row, col, undefined, edge)
     },
     [beginCell],
   )

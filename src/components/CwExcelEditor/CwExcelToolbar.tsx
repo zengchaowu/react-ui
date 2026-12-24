@@ -126,6 +126,19 @@ export function CwExcelToolbar({ state, actions, texts }: CwExcelToolbarProps) {
     { value: 'right', icon: 'alignRight', label: texts.toolbarAlignRight },
   ]
 
+  /** 已实现的插入项按状态放开，其余保持置灰 */
+  function isInsertItemDisabled(key: string, itemDisabled?: boolean) {
+    if (state.readonly) return true
+    if (key === 'insertCellImg') return !state.canInsertImage
+    return itemDisabled === true
+  }
+
+  function onInsertItem(key: string) {
+    if (key !== 'insertCellImg' || !state.canInsertImage) return
+    setInsertOpen(false)
+    actions.insertCellImage?.()
+  }
+
   function onBorderSelect(value: string | number) {
     if (value === 'all' && !state.hasBorder) actions.toggleBorder()
     else if (value === 'clear' && state.hasBorder) actions.toggleBorder()
@@ -188,6 +201,7 @@ export function CwExcelToolbar({ state, actions, texts }: CwExcelToolbarProps) {
               <button
                 type="button"
                 className={excelToolbarBase.bigButton}
+                disabled={state.readonly}
                 aria-label={texts.toolbarInsert}
                 title={texts.toolbarInsert}
                 aria-haspopup="menu"
@@ -225,8 +239,9 @@ export function CwExcelToolbar({ state, actions, texts }: CwExcelToolbarProps) {
                       type="button"
                       role="menuitem"
                       data-excel-insert-item={item.key}
-                      disabled={item.disabled}
+                      disabled={isInsertItemDisabled(item.key, item.disabled)}
                       className={excelToolbarBase.insertMenuItem}
+                      onClick={() => onInsertItem(item.key)}
                     >
                       <span className={excelToolbarBase.insertMenuIcon} aria-hidden="true">
                         <InsertMenuIcon name={item.icon} />
@@ -262,7 +277,7 @@ export function CwExcelToolbar({ state, actions, texts }: CwExcelToolbarProps) {
               <button
                 type="button"
                 className={excelToolbarBase.button}
-                disabled={!state.canUndo}
+                disabled={state.readonly || !state.canUndo}
                 title={texts.undo}
                 aria-label={texts.undo}
                 onClick={() => actions.undo()}
@@ -272,7 +287,7 @@ export function CwExcelToolbar({ state, actions, texts }: CwExcelToolbarProps) {
               <button
                 type="button"
                 className={excelToolbarBase.button}
-                disabled={!state.canRedo}
+                disabled={state.readonly || !state.canRedo}
                 title={texts.redo}
                 aria-label={texts.redo}
                 onClick={() => actions.redo()}
@@ -293,6 +308,7 @@ export function CwExcelToolbar({ state, actions, texts }: CwExcelToolbarProps) {
               <button
                 type="button"
                 className={excelToolbarBase.button}
+                disabled={state.readonly}
                 title={texts.toolbarClearFormat}
                 aria-label={texts.toolbarClearFormat}
                 onClick={() => actions.clearFormat()}
@@ -330,6 +346,7 @@ export function CwExcelToolbar({ state, actions, texts }: CwExcelToolbarProps) {
                     <button
                       type="button"
                       className={`${excelToolbarBase.selectTrigger} w-12`}
+                      disabled={state.readonly}
                       aria-label={texts.toolbarFontSize}
                       title={texts.toolbarFontSize}
                       onClick={scope.toggle}
@@ -347,6 +364,7 @@ export function CwExcelToolbar({ state, actions, texts }: CwExcelToolbarProps) {
                   className={[excelToolbarBase.colorButton, fontColorOpen ? excelToolbarBase.buttonActive : '']
                     .filter(Boolean)
                     .join(' ')}
+                  disabled={state.readonly}
                   title={texts.toolbarFontColor}
                   aria-label={texts.toolbarFontColor}
                   aria-expanded={fontColorOpen}
@@ -387,6 +405,7 @@ export function CwExcelToolbar({ state, actions, texts }: CwExcelToolbarProps) {
                   className={[excelToolbarBase.button, item.active ? excelToolbarBase.buttonActive : '']
                     .filter(Boolean)
                     .join(' ')}
+                  disabled={state.readonly}
                   title={item.label}
                   aria-label={item.label}
                   aria-pressed={item.active}
@@ -406,6 +425,7 @@ export function CwExcelToolbar({ state, actions, texts }: CwExcelToolbarProps) {
                     className={[excelToolbarBase.colorButton, state.hasBorder ? excelToolbarBase.buttonActive : '']
                       .filter(Boolean)
                       .join(' ')}
+                    disabled={state.readonly}
                     title={texts.toolbarBorders}
                     aria-label={texts.toolbarBorders}
                     onClick={scope.toggle}
@@ -422,6 +442,7 @@ export function CwExcelToolbar({ state, actions, texts }: CwExcelToolbarProps) {
                   className={[excelToolbarBase.colorButton, fillColorOpen ? excelToolbarBase.buttonActive : '']
                     .filter(Boolean)
                     .join(' ')}
+                  disabled={state.readonly}
                   title={texts.toolbarFillColor}
                   aria-label={texts.toolbarFillColor}
                   aria-expanded={fillColorOpen}
@@ -492,6 +513,7 @@ export function CwExcelToolbar({ state, actions, texts }: CwExcelToolbarProps) {
                   className={[excelToolbarBase.button, state.align === item.value ? excelToolbarBase.buttonActive : '']
                     .filter(Boolean)
                     .join(' ')}
+                  disabled={state.readonly}
                   title={item.label}
                   aria-label={item.label}
                   aria-pressed={state.align === item.value}

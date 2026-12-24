@@ -42,6 +42,8 @@ export interface BsDocumentToolbarProps {
    * 传 false 让工具栏回到默认态（段落、无格式）。
    */
   active?: boolean
+  /** 正文首块是文档标题：光标落在标题里时整条工具栏置灰 */
+  titleBlock?: boolean
   onCommand: (command: DocEditorCommand) => void
   onOpenInsert: (anchor: HTMLElement | null) => void
   onOpenLink: (anchor: HTMLElement | null) => void
@@ -62,6 +64,7 @@ export function BsDocumentToolbar({
   linkActive,
   canCreateLink,
   active,
+  titleBlock,
   onCommand,
   onOpenInsert,
   onOpenLink,
@@ -85,7 +88,7 @@ export function BsDocumentToolbar({
    * 焦点不在正文时由快照回落默认态（段落、无格式、左对齐）：正文选区这时没变，
    * 直接跟着它走会让工具栏停留在上一行的块类型与格式。撤销 / 重做仍看真实 history。
    */
-  const snapshot = resolveDocToolbarSnapshot(state, { active })
+  const snapshot = resolveDocToolbarSnapshot(state, { active, titleBlock, readonly })
 
   const blockType = snapshot.blockType
 
@@ -107,34 +110,36 @@ export function BsDocumentToolbar({
     return snapshot.listKind === kind
   }
 
-  const isBlockquoteActive = () => snapshot.blockquote
-  const isCodeBlockActive = () => snapshot.codeBlock
-
   function isAlignActive(align: 'left' | 'center' | 'right'): boolean {
     return snapshot.align === align
   }
 
   const canUndo = snapshot.canUndo
   const canRedo = snapshot.canRedo
+  /** 格式类按钮是否可用：只读、光标在标题块、或光标不在正文里，判定统一在 shared 快照里 */
+  const formatDisabled = !snapshot.editable
 
   function execute(command: DocEditorCommand) {
-    if (readonly) return
+    if (formatDisabled) return
     onCommand(command)
   }
 
   function setBlockType(value: string) {
+    if (formatDisabled) return
     setBlockTypeOpen(false)
     const command = createDocBlockTypeCommand(value)
     if (command) execute(command)
   }
 
   function applyFontColor(color: string | null) {
+    if (formatDisabled) return
     setFontColorOpen(false)
     setFontColor(color)
     execute(createDocColorCommand('textStyle', color))
   }
 
   function applyHighlight(color: string | null) {
+    if (formatDisabled) return
     setHighlightOpen(false)
     setHighlightColor(color)
     execute(createDocColorCommand('highlight', color))
@@ -182,6 +187,7 @@ export function BsDocumentToolbar({
         ref={insertButtonRef}
         type="button"
         className={toolbarBtn}
+        disabled={formatDisabled}
         title={t('commonDocEditor.insert')}
         aria-label={t('commonDocEditor.insert')}
         onClick={() => onOpenInsert(insertButtonRef.current)}
@@ -194,7 +200,7 @@ export function BsDocumentToolbar({
       <button
         type="button"
         className={toolbarBtn}
-        disabled={!canUndo}
+        disabled={readonly || !canUndo}
         title={t('commonDocEditor.undo')}
         aria-label={t('commonDocEditor.undo')}
         onClick={() => execute({ type: 'undo' })}
@@ -204,7 +210,7 @@ export function BsDocumentToolbar({
       <button
         type="button"
         className={toolbarBtn}
-        disabled={!canRedo}
+        disabled={readonly || !canRedo}
         title={t('commonDocEditor.redo')}
         aria-label={t('commonDocEditor.redo')}
         onClick={() => execute({ type: 'redo' })}
@@ -217,7 +223,8 @@ export function BsDocumentToolbar({
       <div className="relative">
         <button
           type="button"
-          className={`inline-flex h-7 items-center gap-1 rounded border-0 bg-transparent px-1.5 text-[length:var(--font-size-body)] leading-none text-[var(--text-color-primary)] transition-colors duration-150 hover:bg-[var(--bg-color-component-hover)]${blockTypeOpen ? ' !bg-[var(--bg-color-component-hover)]' : ''}`}
+          className={`inline-flex h-7 items-center gap-1 rounded border-0 bg-transparent px-1.5 text-[length:var(--font-size-body)] leading-none text-[var(--text-color-primary)] transition-colors duration-150 hover:bg-[var(--bg-color-component-hover)] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent${blockTypeOpen ? ' !bg-[var(--bg-color-component-hover)]' : ''}`}
+          disabled={formatDisabled}
           title={t('commonDocEditor.textStyle')}
           aria-label={t('commonDocEditor.textStyle')}
           aria-expanded={blockTypeOpen}
@@ -261,6 +268,7 @@ export function BsDocumentToolbar({
           key={item.type}
           type="button"
           className={`${toolbarBtn} ${isMarkActive(item.type) ? toolbarBtnOn : ''}`}
+          disabled={formatDisabled}
           title={item.label}
           aria-label={item.label}
           aria-pressed={isMarkActive(item.type)}
@@ -270,10 +278,11 @@ export function BsDocumentToolbar({
         </button>
       ))}
 
-      <div className="relative flex items-center">
+      <div className="group relative flex items-center">
         <button
           type="button"
-          className={`${toolbarBtn} !rounded-r-none !pr-1`}
+          className={`${toolbarBtn} !rounded-r-none !pr-1 group-hover:bg-[var(--bg-color-component-hover)] ${fontColorOpen ? toolbarBtnOn : ''}`}
+          disabled={formatDisabled}
           title={t('commonDocEditor.fontColor')}
           aria-label={t('commonDocEditor.fontColor')}
           onClick={() => applyFontColor(fontColor)}
@@ -289,7 +298,8 @@ export function BsDocumentToolbar({
         </button>
         <button
           type="button"
-          className={`${toolbarBtn} !min-w-4 !rounded-l-none !pl-0.5 !pr-1 ${fontColorOpen ? toolbarBtnOn : ''}`}
+          className={`${toolbarBtn} !min-w-4 !rounded-l-none !pl-0.5 !pr-1 group-hover:bg-[var(--bg-color-component-hover)] ${fontColorOpen ? toolbarBtnOn : ''}`}
+          disabled={formatDisabled}
           title={t('commonDocEditor.fontColor')}
           aria-label={t('commonDocEditor.fontColor')}
           aria-expanded={fontColorOpen}
@@ -313,10 +323,11 @@ export function BsDocumentToolbar({
         ) : null}
       </div>
 
-      <div className="relative flex items-center">
+      <div className="group relative flex items-center">
         <button
           type="button"
-          className={`${toolbarBtn} !rounded-r-none !pr-1`}
+          className={`${toolbarBtn} !rounded-r-none !pr-1 group-hover:bg-[var(--bg-color-component-hover)] ${highlightOpen ? toolbarBtnOn : ''}`}
+          disabled={formatDisabled}
           title={t('commonDocEditor.highlight')}
           aria-label={t('commonDocEditor.highlight')}
           onClick={() => applyHighlight(highlightColor)}
@@ -332,7 +343,8 @@ export function BsDocumentToolbar({
         </button>
         <button
           type="button"
-          className={`${toolbarBtn} !min-w-4 !rounded-l-none !pl-0.5 !pr-1 ${highlightOpen ? toolbarBtnOn : ''}`}
+          className={`${toolbarBtn} !min-w-4 !rounded-l-none !pl-0.5 !pr-1 group-hover:bg-[var(--bg-color-component-hover)] ${highlightOpen ? toolbarBtnOn : ''}`}
+          disabled={formatDisabled}
           title={t('commonDocEditor.highlight')}
           aria-label={t('commonDocEditor.highlight')}
           aria-expanded={highlightOpen}
@@ -360,6 +372,7 @@ export function BsDocumentToolbar({
       <button
         type="button"
         className={`${toolbarBtn} ${isListActive('bulletList') ? toolbarBtnOn : ''}`}
+        disabled={formatDisabled}
         title={t('commonDocEditor.bulletList')}
         aria-label={t('commonDocEditor.bulletList')}
         aria-pressed={isListActive('bulletList')}
@@ -370,6 +383,7 @@ export function BsDocumentToolbar({
       <button
         type="button"
         className={`${toolbarBtn} ${isListActive('orderedList') ? toolbarBtnOn : ''}`}
+        disabled={formatDisabled}
         title={t('commonDocEditor.orderedList')}
         aria-label={t('commonDocEditor.orderedList')}
         aria-pressed={isListActive('orderedList')}
@@ -380,6 +394,7 @@ export function BsDocumentToolbar({
       <button
         type="button"
         className={`${toolbarBtn} ${isListActive('taskList') ? toolbarBtnOn : ''}`}
+        disabled={formatDisabled}
         title={t('commonDocEditor.taskList')}
         aria-label={t('commonDocEditor.taskList')}
         aria-pressed={isListActive('taskList')}
@@ -394,7 +409,7 @@ export function BsDocumentToolbar({
         title={t(linkActive ? 'commonDocEditor.linkUnlink' : 'commonDocEditor.link')}
         aria-label={t(linkActive ? 'commonDocEditor.linkUnlink' : 'commonDocEditor.link')}
         aria-pressed={linkActive}
-        disabled={!canCreateLink}
+        disabled={!canCreateLink || formatDisabled}
         onClick={() => {
           if (linkActive) onRemoveLink()
           else onOpenLink(linkButtonRef.current)
@@ -410,6 +425,7 @@ export function BsDocumentToolbar({
           key={item.value}
           type="button"
           className={`${toolbarBtn} ${isAlignActive(item.value) ? toolbarBtnOn : ''}`}
+          disabled={formatDisabled}
           title={item.label}
           aria-label={item.label}
           aria-pressed={isAlignActive(item.value)}
@@ -418,29 +434,6 @@ export function BsDocumentToolbar({
           <DocToolbarIcon name={item.icon} />
         </button>
       ))}
-
-      <span className={dividerClass} />
-
-      <button
-        type="button"
-        className={`${toolbarBtn} ${isBlockquoteActive() ? toolbarBtnOn : ''}`}
-        title={t('commonDocEditor.blockquote')}
-        aria-label={t('commonDocEditor.blockquote')}
-        aria-pressed={isBlockquoteActive()}
-        onClick={() => execute({ type: 'setBlockType', blockType: { type: 'blockquote' } })}
-      >
-        <DocToolbarIcon name="quote" />
-      </button>
-      <button
-        type="button"
-        className={`${toolbarBtn} ${isCodeBlockActive() ? toolbarBtnOn : ''}`}
-        title={t('commonDocEditor.codeBlock')}
-        aria-label={t('commonDocEditor.codeBlock')}
-        aria-pressed={isCodeBlockActive()}
-        onClick={() => execute({ type: 'setBlockType', blockType: { type: 'codeBlock' } })}
-      >
-        <DocToolbarIcon name="code" />
-      </button>
 
       <span className={dividerClass} />
 

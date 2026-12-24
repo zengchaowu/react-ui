@@ -148,7 +148,17 @@ export function useEditableSelectionPaint(opts: {
       node.setAttribute('data-excel-in', '1')
       if (edges.length) node.setAttribute('data-excel-edge', edges.join(' '))
     })
-    // 合并块与选区相交时整块高亮，同样不区分谁是起始格
+    // 合并块与选区相交时整块高亮，同样不区分谁是起始格。
+    // 浮层节点先扫一遍建索引：按合并块逐个 querySelectorAll 在合并块多的表里会拖慢每帧重绘。
+    const mergeNodes = new Map<string, HTMLElement[]>()
+    root.querySelectorAll('[data-excel-merge]').forEach((node) => {
+      if (!(node instanceof HTMLElement)) return
+      const key = node.getAttribute('data-excel-merge')
+      if (!key) return
+      const bucket = mergeNodes.get(key)
+      if (bucket) bucket.push(node)
+      else mergeNodes.set(key, [node])
+    })
     for (const merge of merges) {
       const rowEnd = merge.row + merge.rowspan - 1
       const colEnd = merge.col + merge.colspan - 1
@@ -159,12 +169,11 @@ export function useEditableSelectionPaint(opts: {
       if (rowEnd === rect.rowEnd) edges.push('b')
       if (merge.col === rect.colStart) edges.push('l')
       if (colEnd === rect.colEnd) edges.push('r')
-      root.querySelectorAll(`[data-excel-merge="${merge.row}:${merge.col}"]`).forEach((node) => {
-        if (!(node instanceof HTMLElement)) return
+      for (const node of mergeNodes.get(`${merge.row}:${merge.col}`) ?? []) {
         node.setAttribute('data-excel-in', '1')
         if (edges.length) node.setAttribute('data-excel-edge', edges.join(' '))
         paintedRef.current.push(node)
-      })
+      }
     }
   }
 
