@@ -281,8 +281,9 @@ export function buildSheetTable(ctx: EditableTableContext): CwDataTableConfig {
     syncColumnWidthsFromBody: !fill,
     stretchFitColumnsToContainer: !fill,
     defaultExpandFillColumns: false,
-    // 网格可能有上千行：拖动列宽时每帧改宽会整表重渲染，改由 CwEditableTable 画参考线，松手才落宽
-    resizeLive: false,
+    // 网格可能有上千行：拖动列宽时每帧改宽会整表重渲染，
+    // 改由 CwDataTable 写列宽 CSS 变量做真实时预览，松手才落宽
+    resizeMode: 'preview',
     // 非虚拟滚动不读 rowHeightKey，行高只能通过行属性传入，否则文档内嵌表格会塌成一条线
     rowAttrs: fill
       ? undefined

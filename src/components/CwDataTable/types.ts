@@ -1,6 +1,7 @@
 import type { ComponentType, CSSProperties, ReactNode } from 'react'
 
 import type { CwDataTableTreeRowMeta, CwDataTableSortState, CwDataTableSortConfig, CwDataTableColumnSelectConfig, CwDataTableTreeConfig, CwDataTableAppearance, CwDataTableTexts, CwDataTableColumnBase } from '@zengchaowu/ui-shared/components/CwDataTable/types'
+import type { DataTableResizeMode } from '@zengchaowu/shared/functions/data-table/dataTableTypes'
 import type { CwDataTableStyles } from '@zengchaowu/ui-shared/components/CwDataTable/types'
 
 /** 表格行数据（列配置按 key 取值） */
@@ -74,12 +75,13 @@ export interface CwDataTableConfig {
   /** 是否启用列宽调整（默认开启；设 false 可整体关闭；单列可设 column.resizable: false） */
   resizable?: boolean
   /**
-   * 拖动列宽时是否实时改写列宽（默认 true）。
+   * 拖动列宽时的预览方式（默认 `live`）。
    *
-   * 表格行数多时每帧改列宽会整表重新渲染，调用方可以设 false 改成自己画参考线，
-   * 只在松手时接收最终宽度。
+   * - `live`：每帧改写列宽状态，交给框架重渲染，表格小的时候最省事；
+   * - `preview`：每帧只写 CSS 变量（浏览器自己重排，零框架渲染），松手才落宽，
+   *   上千行的表格用它既真实时又不掉帧。
    */
-  resizeLive?: boolean
+  resizeMode?: DataTableResizeMode
   /**
    * 单元格省略时是否显示完整文案 Tooltip（默认开启）。
    * 单列可用 `column.showOverflowTooltip: false` 关闭。

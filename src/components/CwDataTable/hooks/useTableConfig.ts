@@ -14,8 +14,8 @@ export function useTableConfig(config: CwDataTableConfig) {
   const virtualScroll = config.virtualScroll ?? false
   const virtualBuffer = config.virtualBuffer ?? 3
   const resizable = config.resizable !== false
-  /** 拖动时是否实时改写列宽（大表格可关掉，改由调用方画参考线） */
-  const resizeLive = config.resizeLive !== false
+  /** 拖动列宽的预览方式（默认 live：每帧落宽） */
+  const resizeMode = config.resizeMode ?? 'live'
   const showOverflowTooltip = config.showOverflowTooltip !== false
   const sortConfig = useMemo(() => config.sort ?? {}, [config.sort])
   const defaultSortable = sortConfig.defaultSortable ?? false
@@ -43,7 +43,7 @@ export function useTableConfig(config: CwDataTableConfig) {
     virtualScroll,
     virtualBuffer,
     resizable,
-    resizeLive,
+    resizeMode,
     showOverflowTooltip,
     sortConfig,
     defaultSortable,

@@ -2,6 +2,17 @@
 
 ## 0.8.0 (未发布)
 
+### 列宽拖拽改为「实时预览」（破坏性，与 vue-ui 2.8.0 对齐）
+
+- `CwDataTable` 的 `config.resizeLive?: boolean` 改为 `config.resizeMode?: 'live' | 'preview'`
+  （默认 `live`，与旧行为一致）。`preview` 模式拖动时每帧只在表格根节点写一次
+  `--cw-dt-w-<列 key>`，浏览器自己重排、表格不重渲染，松手才落宽。
+- 列宽内联样式改为 `var(--cw-dt-w-<列 key>, <px>)`（`@zengchaowu/shared` 的
+  `calculateColumnStyle` + `dataTableColumnWidthVar`），不写变量的调用方行为不变。
+- `CwEditableTable` 内部固定走 `preview` 模式，删除列宽参考线；拖动中合并浮层跟着
+  位移（`editableMergeResizeShift`），松手后重新实测并落宽。
+- 使用方升级步骤：把 `config.resizeLive: false` 改成 `config.resizeMode: 'preview'`。
+
 ### 协作文档编辑器改为自研内核（破坏性，与 vue-ui 2.8.0 对齐）
 
 - 删除 `BsYjsDocumentEditor`（TipTap / ProseMirror 版），新增 `BsDocumentEditor`：

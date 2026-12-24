@@ -24,11 +24,17 @@ import {
   shiftMetricValues,
   writeSheetMetricValue,
 } from '@zengchaowu/shared/functions/editable-table/editableTableLayoutMetrics'
+import {
+  startEditableMergeColumnShift,
+  type EditableMergeColumnShiftSession,
+} from '@zengchaowu/shared/functions/editable-table/editableMergeResizeShift'
 import { useMirroredState } from './useMirroredState'
 
 export type EditableCellPosition = { row: number; col: number }
 
 export interface UseEditableGridMetricsOptions {
+  /** 表格根节点：拖列宽时用它找合并浮层，跟着一起位移 */
+  rootRef: MutableRefObject<HTMLElement | null>
   /** 读最新工作簿：同一事件里 publish 之后还要继续写度量，不能用渲染时的快照 */
   getWorkbook: () => CwEditableWorkbook
   getActiveSheet: () => CwEditableSheet | undefined
@@ -44,7 +50,7 @@ export function useEditableGridMetrics(options: UseEditableGridMetricsOptions) {
   const optionsRef = useRef(options)
   optionsRef.current = options
 
-  /** 拖过的列宽。没拖过的列用 COL_WIDTH。拖动中用参考线预览，松手才写这里。 */
+  /** 拖过的列宽。没拖过的列用 COL_WIDTH。拖动中靠列宽 CSS 变量实时预览，松手才写这里。 */
   const [committedWidths, setCommittedWidths, committedWidthsRef] = useMirroredState<number[]>([])
   /** 拖过的行高。没拖过的行用 SHEET_ROW_HEIGHT。拖动中用参考线预览，松手才写这里。 */
   const [committedRowHeights, setCommittedRowHeights, committedRowHeightsRef] = useMirroredState<
@@ -57,7 +63,7 @@ export function useEditableGridMetrics(options: UseEditableGridMetricsOptions) {
     () => () => {
       stopRowResizeRef.current?.()
       removeRowResizeGuide()
-      removeColumnResizeGuide()
+      endColumnShift()
     },
     [],
   )
@@ -215,60 +221,33 @@ export function useEditableGridMetrics(options: UseEditableGridMetricsOptions) {
   }
 
   /**
-   * 拖列宽时也只挪参考线，松手才写列宽。
+   * 拖列宽时合并浮层要跟着挪。
    *
-   * 每来一次 pointermove 就改列宽状态会把整张表（上千行 × 每行几十个格子）
-   * 重新渲染一遍；参考线是纯 DOM 写入，跟渲染无关。
+   * 格子本身靠 CwDataTable 的列宽 CSS 变量实时变形（零框架渲染），
+   * 浮层是按像素绝对定位的独立节点，这里直接 DOM 写入跟着位移；
+   * 全程不 setState，避免每帧把整张表重渲染一遍。
    */
-  let columnResizeOrigin: { left: number; top: number; height: number } | null = null
+  const columnShiftRef = useRef<EditableMergeColumnShiftSession | null>(null)
 
-  function moveColumnResizeGuide(col: number, width: number) {
-    if (!columnResizeOrigin) {
-      const cell = document.querySelector<HTMLElement>(`[data-excel-col="${col}"]`)
-      const host = cell?.closest<HTMLElement>('.cw-editable-table')
-      if (!cell || !host) return
-      const cellRect = cell.getBoundingClientRect()
-      const hostRect = host.getBoundingClientRect()
-      // 用首格实测位置换算出内容原点：行号列与横向滚动都已包含在内
-      columnResizeOrigin = {
-        left: cellRect.left - layoutLeft(col),
-        top: hostRect.top,
-        height: hostRect.height,
-      }
-    }
-    let guide = document.querySelector<HTMLDivElement>('[data-role="column-resize-guide"]')
-    if (!guide) {
-      guide = document.createElement('div')
-      guide.setAttribute('data-role', 'column-resize-guide')
-      guide.style.cssText = [
-        'position:fixed',
-        'width:0',
-        'border-left:2px solid var(--brand-color-6)',
-        'pointer-events:none',
-        'z-index:var(--z-index-float)',
-      ].join(';')
-      document.body.appendChild(guide)
-    }
-    const origin = columnResizeOrigin
-    guide.style.top = `${origin.top}px`
-    guide.style.height = `${origin.height}px`
-    guide.style.left = `${origin.left + layoutLeft(col) + width}px`
-  }
-
-  function removeColumnResizeGuide() {
-    document.querySelector('[data-role="column-resize-guide"]')?.remove()
-    columnResizeOrigin = null
+  function endColumnShift() {
+    columnShiftRef.current?.end()
+    columnShiftRef.current = null
   }
 
   function onColumnResizing(column: CwDataTableColumn, width: number) {
     const col = columnIndexFromKey(column.key)
     if (col == null || !Number.isFinite(width) || width <= 0) return
-    moveColumnResizeGuide(col, width)
+    columnShiftRef.current ??= startEditableMergeColumnShift({
+      root: optionsRef.current.rootRef.current,
+      merges: optionsRef.current.getActiveSheet()?.merges ?? [],
+      col,
+    })
+    columnShiftRef.current?.move(width - committedWidth(col))
   }
 
   function onColumnResize(column: CwDataTableColumn, width: number) {
     const col = columnIndexFromKey(column.key)
-    removeColumnResizeGuide()
+    endColumnShift()
     if (col == null || !Number.isFinite(width) || width <= 0) return
     if (committedWidthsRef.current[col] === width) {
       optionsRef.current.scheduleMergeLayoutSync()
@@ -285,7 +264,7 @@ export function useEditableGridMetrics(options: UseEditableGridMetricsOptions) {
     stopRowResizeRef.current?.()
     stopRowResizeRef.current = null
     removeRowResizeGuide()
-    removeColumnResizeGuide()
+    endColumnShift()
   }
 
   return {

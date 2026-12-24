@@ -21,6 +21,7 @@ import {
   resolveDataTableStyles,
 } from '@zengchaowu/ui-shared/components/CwDataTable/styles'
 import { defaultTexts } from '@zengchaowu/ui-shared/components/CwDataTable/texts'
+import { dataTableColumnWidthVar } from '@zengchaowu/shared/functions/data-table/dataTableColumnUtils'
 import { useCommonDisplayText } from '../../i18n/domains/commonDisplay'
 import { useContainerSize } from '../CwVirtualScroll/hooks/useContainerSize'
 import CwDiv from '../CwDiv/CwDiv'
@@ -109,7 +110,7 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
       virtualScroll,
       virtualBuffer,
       resizable,
-      resizeLive,
+      resizeMode,
       showOverflowTooltip,
       sortConfig,
       defaultSortable,
@@ -144,6 +145,8 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
     const t = useCommonDisplayText()
 
     const headerRef = useRef<HTMLDivElement | null>(null)
+    /** 列宽预览变量写在根节点：表头、表体、外部行一次覆盖，浏览器自己重排 */
+    const rootRef = useRef<HTMLDivElement | null>(null)
     const externalRowRef = useRef<HTMLDivElement | null>(null)
     const cwDivHandleRef = useRef<CwDivHandle | null>(null)
     const bodyElRef = useRef<HTMLElement | null>(null)
@@ -323,8 +326,14 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
       flushExpandFillUpdate,
       onColumnResizing,
       onColumnResize,
-      // 大表格拖动时关掉实时改宽：每帧改列宽会让整表重渲染，改由调用方画参考线
-      livePreview: resizeLive !== false,
+      // 大表格（preview 模式）拖动时只写 CSS 变量：浏览器自己重排，零框架渲染，松手才落宽
+      resizeMode,
+      onPreview: (column, width) => {
+        rootRef.current?.style.setProperty(dataTableColumnWidthVar(column.key), `${width}px`)
+      },
+      onPreviewEnd: (column) => {
+        rootRef.current?.style.removeProperty(dataTableColumnWidthVar(column.key))
+      },
     })
 
     // 从表体同步列宽
@@ -737,7 +746,7 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
     )
 
     return (
-      <div className={[wrapperClass, className].filter(Boolean).join(' ')} {...rest}>
+      <div ref={rootRef} className={[wrapperClass, className].filter(Boolean).join(' ')} {...rest}>
         {externalRowSlot ? (
           <div
             ref={externalRowRef}

@@ -5,6 +5,7 @@ import type {
   RefObject,
 } from 'react'
 import type { CwDataTableColumn } from '../types'
+import type { DataTableResizeMode } from '@zengchaowu/shared/functions/data-table/dataTableTypes'
 import {
   calculateColumnWidth,
   getHorizontalScrollMetrics,
@@ -38,12 +39,16 @@ export interface UseColumnResizeOptions {
   onColumnResizing?: (column: CwDataTableColumn, width: number) => void
   onColumnResize?: (column: CwDataTableColumn, width: number) => void
   /**
-   * 拖动时是否实时改写列宽（默认 true）。
-   *
-   * 大表格里每帧改宽度会让整张表重新渲染，调用方可以关掉它、自己画参考线，
-   * 只在松手时接收最终宽度。
+   * 拖动时的预览方式（默认 `live`）：
+   * - `live`：每帧改写列宽状态，交给框架重渲染（小表格够用）；
+   * - `preview`：每帧只调 `onPreview`（调用方写列宽 CSS 变量，浏览器自己重排、零框架渲染），
+   *   松手才写列宽并调 `onPreviewEnd`。
    */
-  livePreview?: boolean
+  resizeMode?: DataTableResizeMode
+  /** `resizeMode: 'preview'` 时每帧回调（纯 DOM 写入，禁止读布局） */
+  onPreview?: (column: CwDataTableColumn, width: number) => void
+  /** `resizeMode: 'preview'` 时松手回调，用于撤掉预览覆盖 */
+  onPreviewEnd?: (column: CwDataTableColumn) => void
 }
 
 /** 表头列宽拖拽：pointer 会话、手柄显隐与悬停态 */
@@ -62,6 +67,10 @@ export function useColumnResize(options: UseColumnResizeOptions) {
   onColumnResizeRef.current = options.onColumnResize
   const onColumnResizingRef = useRef(options.onColumnResizing)
   onColumnResizingRef.current = options.onColumnResizing
+  const onPreviewRef = useRef(options.onPreview)
+  onPreviewRef.current = options.onPreview
+  const onPreviewEndRef = useRef(options.onPreviewEnd)
+  onPreviewEndRef.current = options.onPreviewEnd
 
   const setDraggingChrome = useCallback((active: boolean) => {
     document.body.style.cursor = active ? 'col-resize' : ''
@@ -130,9 +139,10 @@ export function useColumnResize(options: UseColumnResizeOptions) {
 
   const onPointerMoveRef = useRef<(event: PointerEvent) => void>(() => {})
   const endResizeRef = useRef<() => void>(() => {})
-  /** 拖动过程中最后一次算出的宽度（livePreview=false 时松手用它落宽） */
+  /** 拖动过程中最后一次算出的宽度（preview 模式松手用它落宽） */
   const lastWidthRef = useRef(0)
-  const livePreviewRef = useRef(options.livePreview !== false)
+  const previewModeRef = useRef(options.resizeMode === 'preview')
+  previewModeRef.current = options.resizeMode === 'preview'
 
   const onPointerMove = useCallback(
     (event: PointerEvent) => {
@@ -148,9 +158,12 @@ export function useColumnResize(options: UseColumnResizeOptions) {
       )
       lastWidthRef.current = width
       onColumnResizingRef.current?.(session.column, width)
-      // 大表格拖动时每帧改列宽会整表重渲染：调用方可以用 livePreview=false 改成只画参考线，
-      // 此时也不能重测布局（会强制回流），只通知参考线。
-      if (!livePreviewRef.current) return
+      // preview 模式只做一次 DOM 写入（CSS 变量），不改响应式列宽：
+      // 大表格每帧改列宽会整表重渲染，写变量由浏览器自己重排，松手才落宽。
+      if (previewModeRef.current) {
+        onPreviewRef.current?.(session.column, width)
+        return
+      }
       setColumnWidths({
         ...columnWidthsRef.current,
         [session.column.key]: width,
@@ -166,7 +179,9 @@ export function useColumnResize(options: UseColumnResizeOptions) {
     const active = resizeSessionRef.current
     if (active) {
       const stored = columnWidthsRef.current[active.column.key] ?? active.column.width ?? 100
-      const finalWidth = livePreviewRef.current ? stored : lastWidthRef.current || stored
+      const finalWidth = previewModeRef.current ? lastWidthRef.current || stored : stored
+      // 先撤预览覆盖再落宽：两次写入都在同一帧刷新前完成，不会闪回旧宽度
+      onPreviewEndRef.current?.(active.column)
       setColumnWidths({ ...columnWidthsRef.current, [active.column.key]: finalWidth })
       onColumnResizeRef.current?.(active.column, finalWidth)
     }

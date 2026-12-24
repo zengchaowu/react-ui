@@ -167,6 +167,7 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
     const rootRef = useRef<HTMLDivElement | null>(null)
 
     const metrics = useEditableGridMetrics({
+      rootRef,
       getWorkbook,
       getActiveSheet,
       previewing,
