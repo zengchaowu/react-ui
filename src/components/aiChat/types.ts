@@ -97,6 +97,8 @@ export interface AiChatWelfareDeps {
     music: string
     video: string
     community: string
+    /** 管理后台首页（打开时通过 URL fragment 同步登录态） */
+    admin: string
   }
 }
 

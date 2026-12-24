@@ -107,6 +107,11 @@ export default function BsAiChatWelfareDialog({
     openInAppWeb(deps.siteUrls.community, { title: t('aiChatUser.welfare.community') })
   }
 
+  /** 管理后台首页：走应用内容器，URL fragment 带 token，桌面端新窗口同样自动登录 */
+  function enterAdmin() {
+    openInAppWeb(deps.siteUrls.admin, { title: t('aiChatUser.welfare.adminConsole') })
+  }
+
   /** 签到弹窗用 CwDynamicDialog：窄屏栈页里也能正确压在最上层 */
   function welfareSubDialogConfig(title: string) {
     return {
@@ -409,6 +414,26 @@ export default function BsAiChatWelfareDialog({
                   </p>
                 </div>
                 <CwButton size="small" onClick={enterCommunity}>
+                  {t('aiChatUser.welfare.enter')}
+                </CwButton>
+              </div>
+            </section>
+
+            <section
+              className={['bg-[var(--bg-color-container)]', sectionClass]
+                .filter(Boolean)
+                .join(' ')}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="m-0 text-base font-medium text-[var(--text-color-primary)]">
+                    {t('aiChatUser.welfare.adminConsole')}
+                  </h3>
+                  <p className="m-0 mt-1 text-sm text-[var(--text-color-secondary)]">
+                    {t('aiChatUser.welfare.adminConsoleDescription')}
+                  </p>
+                </div>
+                <CwButton size="small" onClick={enterAdmin}>
                   {t('aiChatUser.welfare.enter')}
                 </CwButton>
               </div>
