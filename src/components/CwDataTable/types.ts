@@ -255,4 +255,6 @@ export interface CwDataTableHandle {
   headerRef: HTMLElement | null
   bodyRef: HTMLElement | null
   requestSyncColumnWidthsFromBody: () => void
+  /** 换表 / 导入后重测表体视口与列宽：替代整表重挂（重挂会丢焦点与滚动位置） */
+  remeasure: () => void
 }

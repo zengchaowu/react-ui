@@ -64,7 +64,6 @@ export function useEditableGridState(options: UseEditableGridStateOptions) {
   /** 只有进入或离开编辑时才让表格重画；方向键移动选中不走这里 */
   const [gridEpoch, setGridEpoch] = useMirroredState(0)
   const editAtRef = useRef<CwEditableSelection | null>(null)
-  const [tableLayoutKey, setTableLayoutKey, tableLayoutKeyRef] = useMirroredState(0)
   const [windowStart, setWindowStart, windowStartRef] = useMirroredState(0)
   const [columnRenderCount, setColumnRenderCount, columnRenderCountRef] = useMirroredState(() =>
     guessColumnRenderCount(),
@@ -89,9 +88,6 @@ export function useEditableGridState(options: UseEditableGridStateOptions) {
     gridEpoch,
     setGridEpoch,
     editAtRef,
-    tableLayoutKey,
-    setTableLayoutKey,
-    tableLayoutKeyRef,
     windowStart,
     setWindowStart,
     windowStartRef,

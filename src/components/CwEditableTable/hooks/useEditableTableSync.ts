@@ -64,6 +64,8 @@ export interface UseEditableTableSyncOptions {
   getGrid: () => CwEditableGrid
   /** 宿主网格 → 内核网格 */
   toGrid: (value: CwEditableGrid | undefined) => CwEditableGrid
+  /** 视口所有者：局部回写后由它把滚动位置放回去 */
+  viewport: { restore: (frames?: number) => void }
 }
 
 export function useEditableTableSync(options: UseEditableTableSyncOptions) {
@@ -102,6 +104,7 @@ export function useEditableTableSync(options: UseEditableTableSyncOptions) {
     scheduleMergeLayoutSync,
     getGrid,
     toGrid,
+    viewport,
   } = options
 
   const resizeObserverRef = useRef<ResizeObserver | null>(null)
@@ -170,10 +173,11 @@ export function useEditableTableSync(options: UseEditableTableSyncOptions) {
     const previousSize = gridShapeKey(current)
     setGridState(toGrid(modelValue))
     // 合并单元格 / 改内容 / 协同回写都是同一张表的局部变化：列窗与滚动位置必须保留。
-    // 以前每次回写都 resetColumnWidths + scrollTop = 0，表现为「点一下合并单元格视口就跳回顶部」；
     // 只有形状变了（插删行列、换表）才复位列宽缓存，可视范围由上面的 extent effect 收口。
     if (gridShapeKey(getGrid()) !== previousSize) resetColumnWidths()
     refreshGrid()
+    // 局部变化：位置由视口所有者还原（内容被夹取、视口被换掉两种情况都覆盖）
+    viewport.restore()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modelValue])
 

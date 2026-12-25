@@ -2,6 +2,16 @@
 
 ## 0.8.5 (未发布)
 
+### 表格视口单一所有者：与 Vue 端同构
+
+- 新增 `CwEditableTable/hooks/useEditableTableViewport`：滚动位置只由它写入，局部变化
+  （合并单元格 / 改内容 / 改样式 / 协同回写）走 `restore()`，整表替换（切工作表 / 导入）
+  才走 `reset()`；原先 `useEditableTableSync` 里的两帧 `restoreScrollAfterLayout` 删除。
+- 表体滚动容器改由 `CwDataTable` 实例提供（`handle.bodyRef`），不再在根节点上
+  `querySelector('.cw-div__viewport')`；`CwDataTable` 暴露新增 `remeasure()`（重测视口 + 表头列宽）。
+- 删除 `tableLayoutKey` 重挂：`CwEditableTable.refresh()` 改为复位视口后调 `remeasure()`，
+  换表不再丢焦点与滚动位置。
+
 ### 浮动图标开关的点击不再被拖动指针捕获吞掉
 
 - `useCwFloatingLauncher` 把 `setPointerCapture` 从 `pointerdown` 移到位移超过

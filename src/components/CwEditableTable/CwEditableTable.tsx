@@ -6,6 +6,7 @@ import type {
   PointerEvent as ReactPointerEvent,
 } from 'react'
 import { CwDataTable } from '../CwDataTable'
+import type { CwDataTableHandle } from '../CwDataTable/types'
 import EditableMergeOverlay from './EditableMergeOverlay'
 import EditableFormulaBar from './EditableFormulaBar'
 import {
@@ -43,6 +44,7 @@ import { useEditableSelectionDrag } from './hooks/useEditableSelectionDrag'
 import { useEditableSheetStructure } from './hooks/useEditableSheetStructure'
 import { useEditableTableScroll } from './hooks/useEditableTableScroll'
 import { useEditableTableSync } from './hooks/useEditableTableSync'
+import { useEditableTableViewport } from './hooks/useEditableTableViewport'
 import { useEditableViewExtent } from './hooks/useEditableViewExtent'
 import { planColumnWindow } from '@zengchaowu/shared/functions/editable-table/editableTableSheetMetrics'
 
@@ -112,9 +114,6 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       gridEpoch,
       setGridEpoch,
       editAtRef,
-      tableLayoutKey,
-      setTableLayoutKey,
-      tableLayoutKeyRef,
       windowStart,
       setWindowStart,
       windowStartRef,
@@ -165,6 +164,8 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
     const mergeSyncRef = useRef<() => void>(() => {})
     const paintRef = useRef<{ schedulePaint: () => void; clearPaint: () => void } | null>(null)
     const rootRef = useRef<HTMLDivElement | null>(null)
+    /** 表体视口由 CwDataTable 实例提供：不再靠 querySelector 猜 DOM，也不用重挂来复位 */
+    const tableRef = useRef<CwDataTableHandle | null>(null)
 
     const metrics = useEditableGridMetrics({
       rootRef,
@@ -205,7 +206,6 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
     const viewExtent = useEditableViewExtent({
       resetColumnWidths,
       setWindowStart,
-      bumpTableLayoutKey: () => setTableLayoutKey(tableLayoutKeyRef.current + 1),
     })
     const {
       viewRows,
@@ -218,9 +218,19 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
     } = viewExtent
 
     function sheetViewport(): HTMLElement | null {
-      const viewport = rootRef.current?.querySelector('.cw-div__viewport')
-      return viewport instanceof HTMLElement ? viewport : null
+      return tableRef.current?.bodyRef ?? null
     }
+
+    /**
+     * 视口状态唯一所有者：滚动位置只由它维护。
+     *
+     * 局部变化（改内容 / 合并 / 样式 / 协同回写）走 `restore()`，整表替换（切表 / 导入）走 `reset()`；
+     * 其它 hook 不允许再写 scrollTop。
+     */
+    const tableViewport = useEditableTableViewport({
+      getViewport: sheetViewport,
+      getRoot: () => rootRef.current,
+    })
 
     function sheetColCount() {
       return viewExtent.sheetColCount(gridStateRef.current.cells, contentLayout)
@@ -668,6 +678,7 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       scheduleMergeLayoutSync: mergeLayout.scheduleMergeLayoutSync,
       getGrid: () => gridStateRef.current,
       toGrid: toEditableGrid,
+      viewport: tableViewport,
     })
 
     const selectedKey = (() => {
@@ -769,8 +780,12 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       selectCell,
       editCell,
       refresh: () => {
+        // 整表替换（切工作表 / 导入）：这是唯一允许把视口复位到左上的入口
+        tableViewport.reset()
         syncViewExtent(gridStateRef.current.cells, gridStateRef.current.merges, contentLayout, true)
         refreshGrid()
+        // 上一张表的表头列宽是量出来的，换表后必须重测，否则沿用旧宽度
+        afterRender(() => tableRef.current?.remeasure())
       },
       insertRowAbove: () => structure.insertRow(currentStructureTarget().at.row),
       insertRowBelow: () => {
@@ -851,12 +866,16 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
         ) : null}
 
         <CwDataTable
-          key={tableLayoutKey}
+          ref={tableRef}
           className={[editableTableBase.table, layoutClass.table].filter(Boolean).join(' ')}
           config={tableConfig}
           modelValue={tableRows}
           texts={tableTexts}
-          onScroll={scroll.onTableScroll}
+          onScroll={(top, left) => {
+            scroll.onTableScroll(top, left)
+            // 记下用户停留的位置：局部回写后要还原到这里
+            tableViewport.rememberScroll(top, left)
+          }}
           onColumnResizing={onColumnResizing}
           onColumnResize={onColumnResize}
           headerOverlaySlot={

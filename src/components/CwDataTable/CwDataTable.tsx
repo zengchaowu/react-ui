@@ -562,6 +562,10 @@ export const CwDataTable = forwardRef<CwDataTableHandle, CwDataTableComponentPro
         headerRef: headerRef.current,
         bodyRef: bodyEl,
         requestSyncColumnWidthsFromBody: runSyncColumnWidths,
+        remeasure: () => {
+          cwDivHandleRef.current?.remeasure()
+          runSyncColumnWidths()
+        },
       }),
       [
         visibleColumns,
