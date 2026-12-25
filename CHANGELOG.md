@@ -2,6 +2,18 @@
 
 ## 0.8.5 (未发布)
 
+### 表格吸顶表头不再压住浮层
+
+- `CwDataTable` 根节点加 `isolate`（与 Vue 端同一份 class 常量）：表头 / 固定列的 z 值只在表格
+  内部比较，表格内的 Popup / Dropdown 不会被列标题行盖住。
+
+### 表格工具栏与 Vue 端 / 文档工具栏同构
+
+- `CwExcelToolbar` 从 WPS 双行分组改成单行 `flex-wrap`：28px 见方按钮、`gap-0.5`、
+  组间 16px 竖分隔线、激活态品牌色淡底；菜单 / 插入 / 条件格式 / 评论等改成图标按钮 + tooltip。
+- 根容器不再 `overflow-x-auto`，字体色 / 填充色面板不再被裁；插入菜单补 `createAdaptiveHeight`
+  与自身滚动，窗口不高时按可用高度收缩。
+
 ### 表格视口单一所有者：与 Vue 端同构
 
 - 新增 `CwEditableTable/hooks/useEditableTableViewport`：滚动位置只由它写入，局部变化
@@ -11,6 +23,9 @@
   `querySelector('.cw-div__viewport')`；`CwDataTable` 暴露新增 `remeasure()`（重测视口 + 表头列宽）。
 - 删除 `tableLayoutKey` 重挂：`CwEditableTable.refresh()` 改为复位视口后调 `remeasure()`，
   换表不再丢焦点与滚动位置。
+- 宿主回写不再靠数组引用判断来源：改用 `@zengchaowu/shared` 的
+  `buildEditableGridContentSignature`（单元格取值 / 合并块 / 样式的 32 位内容指纹），
+  深拷贝回传只要内容没变就整轮跳过，远端真实改动照常应用。
 
 ### 浮动图标开关的点击不再被拖动指针捕获吞掉
 

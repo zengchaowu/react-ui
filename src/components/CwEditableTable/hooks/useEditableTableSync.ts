@@ -66,6 +66,8 @@ export interface UseEditableTableSyncOptions {
   toGrid: (value: CwEditableGrid | undefined) => CwEditableGrid
   /** 视口所有者：局部回写后由它把滚动位置放回去 */
   viewport: { restore: (frames?: number) => void }
+  /** 宿主回写的网格是否与内核当前内容完全一致（引用不同但内容相同） */
+  isSameContent: (grid: CwEditableGrid) => boolean
 }
 
 export function useEditableTableSync(options: UseEditableTableSyncOptions) {
@@ -105,6 +107,7 @@ export function useEditableTableSync(options: UseEditableTableSyncOptions) {
     getGrid,
     toGrid,
     viewport,
+    isSameContent,
   } = options
 
   const resizeObserverRef = useRef<ResizeObserver | null>(null)
@@ -167,6 +170,8 @@ export function useEditableTableSync(options: UseEditableTableSyncOptions) {
       }
       return
     }
+    // 宿主深拷贝 / 归一化后回传（协同层重读、store 重建）：内容与内核手上的一致就什么都不做
+    if (isSameContent(modelValue)) return
     setEditing(false)
     setTypeover(null)
     draftStore.set('')

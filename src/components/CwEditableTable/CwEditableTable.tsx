@@ -16,6 +16,7 @@ import {
 } from '@zengchaowu/ui-shared/components/CwEditableTable/styles'
 import { defaultTexts } from '@zengchaowu/ui-shared/components/CwEditableTable/texts'
 import type {
+  CwEditableGrid,
   CwEditableSelection,
   CwEditableSheet,
   CwEditableWorkbook,
@@ -27,6 +28,7 @@ import type {
 } from './types'
 import { buildSheetRows, buildSheetTable } from './functions/buildEditableTable'
 import { toEditableGrid } from '@zengchaowu/shared/functions/editable-table/editableTableGridNormalization'
+import { buildEditableGridContentSignature } from '@zengchaowu/shared/functions/table/editableGridSignature'
 import { cloneWorkbook, mergeCovering } from '@zengchaowu/shared/functions/editable-table/editableTableWorkbook'
 import { removeCellBlockAt, setCellImageWidthAt } from '@zengchaowu/shared/functions/editable-table/editableTableSheetEdits'
 import { pickImageFile } from '@zengchaowu/shared/functions/editable-table/editableTableCellContent'
@@ -126,6 +128,23 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       return { name: '', ...gridStateRef.current }
     }
 
+    /**
+     * 内核网格的内容指纹。
+     *
+     * 宿主写库后往往从协同层 / store 重读出新对象回传（深拷贝），引用比较必然失效；
+     * 改成只比内容：内容没变就说明这轮回写不带来任何变化，内核直接跳过。
+     */
+    const gridSignatureRef = useRef('')
+    if (!gridSignatureRef.current) {
+      gridSignatureRef.current = buildEditableGridContentSignature(gridStateRef.current)
+    }
+
+    /** 换掉内核网格：指纹跟着重算，避免旧指纹误判下一轮回写 */
+    function replaceGrid(next: CwEditableGrid) {
+      gridSignatureRef.current = buildEditableGridContentSignature(next)
+      setGridState(next)
+    }
+
     function getWorkbook(): CwEditableWorkbook {
       return { sheets: [getActiveSheet()] }
     }
@@ -140,7 +159,7 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       const sheet = next.sheets[0]
       if (!sheet) return
       const normalized = toEditableGrid(sheet)
-      setGridState(normalized)
+      replaceGrid(normalized)
       onModelValueChange?.(normalized)
       onChange?.(normalized)
     }
@@ -669,7 +688,7 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       syncViewExtent,
       resetColumnWidths,
       setWindowStart,
-      setGridState,
+      setGridState: replaceGrid,
       setEditing,
       setTypeover,
       setSelection,
@@ -679,6 +698,7 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       getGrid: () => gridStateRef.current,
       toGrid: toEditableGrid,
       viewport: tableViewport,
+      isSameContent: (grid) => buildEditableGridContentSignature(grid) === gridSignatureRef.current,
     })
 
     const selectedKey = (() => {
