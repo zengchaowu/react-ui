@@ -17,6 +17,11 @@ import type {
 } from '@zengchaowu/ui-shared/components/CwEditableTable/types'
 import type { EditableDraftStore } from '../types'
 
+/** 网格形状（行数 × 列数）：只有形状变了才需要复位列宽缓存 */
+function gridShapeKey(grid: CwEditableGrid): string {
+  return `${grid.cells.length}:${grid.cells[0]?.length ?? 0}`
+}
+
 export interface UseEditableTableSyncOptions {
   modelValue?: CwEditableGrid
   revision: number | string
@@ -55,6 +60,8 @@ export interface UseEditableTableSyncOptions {
   refreshGrid: () => void
   schedulePaint: () => void
   scheduleMergeLayoutSync: () => void
+  /** 当前内核网格（最新引用）：判断宿主回写是否改变了网格形状 */
+  getGrid: () => CwEditableGrid
   /** 宿主网格 → 内核网格 */
   toGrid: (value: CwEditableGrid | undefined) => CwEditableGrid
 }
@@ -93,6 +100,7 @@ export function useEditableTableSync(options: UseEditableTableSyncOptions) {
     refreshGrid,
     schedulePaint,
     scheduleMergeLayoutSync,
+    getGrid,
     toGrid,
   } = options
 
@@ -159,15 +167,12 @@ export function useEditableTableSync(options: UseEditableTableSyncOptions) {
     setEditing(false)
     setTypeover(null)
     draftStore.set('')
+    const previousSize = gridShapeKey(current)
     setGridState(toGrid(modelValue))
-    // 换源（切表 / 外部替换）后列宽、列窗与滚动位置回到新表
-    resetColumnWidths()
-    setWindowStart(0)
-    const viewport = sheetViewport()
-    if (viewport) {
-      viewport.scrollTop = 0
-      viewport.scrollLeft = 0
-    }
+    // 合并单元格 / 改内容 / 协同回写都是同一张表的局部变化：列窗与滚动位置必须保留。
+    // 以前每次回写都 resetColumnWidths + scrollTop = 0，表现为「点一下合并单元格视口就跳回顶部」；
+    // 只有形状变了（插删行列、换表）才复位列宽缓存，可视范围由上面的 extent effect 收口。
+    if (gridShapeKey(getGrid()) !== previousSize) resetColumnWidths()
     refreshGrid()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modelValue])

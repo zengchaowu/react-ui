@@ -42,9 +42,13 @@ export function useEditableViewExtent(opts: {
     const extent = contentExtentOfGrid(cells, merges)
     setViewRows(content ? extent.rows : Math.max(extent.rows, MIN_SHEET_ROWS))
     setViewCols(content ? extent.cols : Math.max(extent.cols, MIN_SHEET_COLS))
+    // 只有换表 / 导入这类「整份数据换掉」才复位列宽与列窗：
+    // 合并单元格 / 改内容 / 协同回写都是同一张表的局部变化，重置列宽会让整表重新折行，
+    // 内容高度跟着变、滚动位置被浏览器夹走，表现为「点一下合并单元格纵向滚动就跳」
+    if (!remount) return
     opts.setWindowStart(0)
     opts.resetColumnWidths()
-    if (remount) opts.bumpTableLayoutKey()
+    opts.bumpTableLayoutKey()
   }
 
   function ensureViewCovers(row: number, col: number, content: boolean) {

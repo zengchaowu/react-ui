@@ -666,6 +666,7 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       refreshGrid,
       schedulePaint: paint.schedulePaint,
       scheduleMergeLayoutSync: mergeLayout.scheduleMergeLayoutSync,
+      getGrid: () => gridStateRef.current,
       toGrid: toEditableGrid,
     })
 

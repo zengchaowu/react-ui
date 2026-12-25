@@ -1,6 +1,24 @@
 # @zengchaowu/react-ui CHANGELOG
 
-## 0.8.0 (未发布)
+## 0.8.5 (未发布)
+
+### 浮动图标开关的点击不再被拖动指针捕获吞掉
+
+- `useCwFloatingLauncher` 把 `setPointerCapture` 从 `pointerdown` 移到位移超过
+  `dragThreshold` 的分支：此前在按下阶段就捕获指针，会把后续 `mousedown` / `mouseup`
+  重定向到根节点，`click` 的 target 随之变成根节点，`CwFloatingIconToggle` 挂在子按钮上的
+  点击永不触发（表现为浮动按钮能拖动、但点击完全无响应，也没有任何提示）。
+- 纯点击不再捕获指针，拖动与位置持久化行为不变；与 `@zengchaowu/shared` 的
+  `useBrowserFloatingWindowLauncher` 同步修复（Vue 端随 shared 5.2.121 生效）。
+
+### Excel 工具栏接入「合并 / 取消合并单元格」（与 vue-ui 2.8.0 对齐）
+
+- `CwExcelToolbar` 的合并按钮不再是占位：框选多格可合并、选区正好压在合并块上时
+  变成「取消合并」，只读或单格时禁用。
+- 合并把整个选区合成一个块（左上角为锚点），被盖住的格子清空取值；取消合并只拆掉
+  与选区相交的合并块，都走整本工作簿应用，自动进撤销栈与协同同步。
+- 纯逻辑复用 `@zengchaowu/shared` 的 `mergeSelection` / `unmergeSelection` /
+  `selectionIsMerged` / `canMergeSelection`。
 
 ### 列宽拖拽改为「实时预览」（破坏性，与 vue-ui 2.8.0 对齐）
 

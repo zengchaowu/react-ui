@@ -26,7 +26,11 @@ interface LauncherGesture {
   startY: number
   offsetX: number
   offsetY: number
-  element: { releasePointerCapture(pointerId: number): void; hasPointerCapture(pointerId: number): boolean } | null
+  element: {
+    releasePointerCapture(pointerId: number): void
+    hasPointerCapture(pointerId: number): boolean
+    setPointerCapture?(pointerId: number): void
+  } | null
   moved: boolean
 }
 
@@ -162,6 +166,13 @@ export function useCwFloatingLauncher(
         if (Math.abs(dx) < dragThreshold && Math.abs(dy) < dragThreshold) return
         gesture.moved = true
         setDragging(true)
+        // 拖动确定成立后才捕获指针：在 pointerdown 阶段捕获会把后续 mousedown / mouseup
+        // 重定向到根节点，click 的 target 随之变成根节点，子按钮的 click 永不触发
+        try {
+          gesture.element?.setPointerCapture?.(gesture.pointerId)
+        } catch {
+          /* ignore */
+        }
       }
 
       event.preventDefault()
@@ -192,12 +203,6 @@ export function useCwFloatingLauncher(
         offsetY: rect.top,
         element,
         moved: false,
-      }
-
-      try {
-        element.setPointerCapture(event.pointerId)
-      } catch {
-        /* ignore */
       }
 
       const doc = readGestureDocument()

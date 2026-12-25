@@ -563,14 +563,16 @@ export function CwExcelToolbar({ state, actions, texts }: CwExcelToolbarProps) {
               <button
                 type="button"
                 className={`${excelToolbarBase.buttonWide} w-[6.375rem]`}
-                disabled
-                title={texts.toolbarMergeCells}
-                aria-label={texts.toolbarMergeCells}
+                disabled={state.readonly || !state.canMerge}
+                title={state.merged ? texts.toolbarUnmergeCells : texts.toolbarMergeCells}
+                aria-label={state.merged ? texts.toolbarUnmergeCells : texts.toolbarMergeCells}
+                aria-pressed={state.merged ? true : undefined}
+                onClick={() => actions.toggleMerge?.()}
               >
                 <span className={excelToolbarBase.buttonLabelGroup}>
                   <ToolbarIcon name="merge" />
                   <span className={`${excelToolbarBase.selectLabel} ${excelToolbarBase.buttonLabel}`}>
-                    {texts.toolbarMergeCells}
+                    {state.merged ? texts.toolbarUnmergeCells : texts.toolbarMergeCells}
                   </span>
                 </span>
                 <ToolbarArrow />

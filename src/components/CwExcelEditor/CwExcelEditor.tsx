@@ -38,9 +38,13 @@ import {
   type EditableCellStylePatch,
 } from '@zengchaowu/shared/functions/editable-table/editableTableFormatting'
 import {
+  canMergeSelection,
   expandRectWithMerges,
   fillRectStyle,
+  mergeSelection,
+  selectionIsMerged,
   selectionRect as toRect,
+  unmergeSelection,
 } from '@zengchaowu/shared/functions/editable-table/editableTableSelection'
 import {
   cloneWorkbook,
@@ -279,6 +283,11 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
     const canUndoNow = () => (collab ? collab.canUndo() : undoStackRef.current.length > 0)
     const canRedoNow = () => (collab ? collab.canRedo() : redoStackRef.current.length > 0)
 
+    // 合并按钮：框选多格可合并；选区正好压在合并块上时改成取消合并
+    const mergeArea = selectionArea()
+    const mergeAreaMerges = workbook.sheets[sheetIndex]?.merges ?? []
+    const mergedNow = selectionIsMerged(mergeArea, mergeAreaMerges)
+
     const toolbarState: CwExcelToolbarState = {
       canUndo: !previewing && canUndoNow(),
       canRedo: !previewing && canRedoNow(),
@@ -299,6 +308,8 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
           || activeCellStyle.border.bottom),
       ),
       canInsertImage: !previewing && Boolean(uploadImage),
+      canMerge: !previewing && canMergeSelection(mergeArea, mergeAreaMerges),
+      merged: mergedNow,
     }
 
     /** 工具栏作用范围：当前选区矩形（相交的合并块整块并入）；没有选区时退化成活动单元格 */
@@ -377,6 +388,47 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
       },
       clearFormat: () => updateActiveCellStyle(() => null),
       insertCellImage: () => kernelRef.current?.insertImageAtSelection(),
+      toggleMerge: () => toggleMergeSelection(),
+    }
+
+    /**
+     * 合并 / 取消合并当前选区。
+     *
+     * 合并时把整块合成一个（左上角为锚点），被盖住的格子按 Excel 习惯清空取值；
+     * 取消合并只拆掉与选区相交的合并块。两条路径都克隆整本工作簿后应用，
+     * 因此会自动进撤销栈与协同同步。
+     */
+    function toggleMergeSelection() {
+      if (previewing) return
+      const index = sheetIndexRef.current
+      const sourceSheet = workbookRef.current.sheets[index]
+      if (!sourceSheet) return
+      const rect = selectionArea()
+      const next = cloneWorkbook(workbookRef.current)
+      const sheet = next.sheets[index]
+      if (!sheet) return
+      // 未改动的部分保持同一引用，内核只按需重画
+      sheet.styles = sourceSheet.styles
+      sheet.colWidths = sourceSheet.colWidths
+      sheet.rowHeights = sourceSheet.rowHeights
+
+      if (selectionIsMerged(rect, sourceSheet.merges)) {
+        sheet.merges = unmergeSelection(rect, sourceSheet.merges)
+        sheet.cells = sourceSheet.cells
+        applyWorkbook(next)
+        return
+      }
+
+      const result = mergeSelection(rect, sourceSheet.merges)
+      if (!result) return
+      const cells = sourceSheet.cells.map((row) => row.slice())
+      for (const cell of result.cleared) {
+        const row = cells[cell.row]
+        if (row) row[cell.col] = null
+      }
+      sheet.merges = result.merges
+      sheet.cells = cells
+      applyWorkbook(next)
     }
 
     function selectSheet(index: number) {

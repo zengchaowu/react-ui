@@ -43,7 +43,42 @@ export function BsDocumentCodeBlock({ node, path }: BsDocumentCodeBlockProps) {
   const hostRef = useRef<HTMLDivElement | null>(null)
   const [dragHeight, setDragHeight] = useState<number | null>(null)
   const [expanded, setExpanded] = useState(true)
-  const resizeRef = useRef({ pointerId: null as number | null, startY: 0, startHeight: 0 })
+  const resizeRef = useRef({
+    pointerId: null as number | null,
+    startY: 0,
+    startHeight: 0,
+    /** 拖拽期间锁定的块顶位置：高度只允许向下延伸，顶部在视口中不能动 */
+    top: 0,
+    scroller: null as HTMLElement | null,
+    frame: 0,
+  })
+
+  /** 正文滚动视口：CwDiv 的 viewport 在容器根节点内部 */
+  function resolveResizeScroller(el: HTMLElement): HTMLElement | null {
+    const host = el.closest('.bs-doc-scroll, .bs-doc-cell-scroll')
+    return host?.querySelector<HTMLElement>('.cw-div__viewport') ?? null
+  }
+
+  /**
+   * 校正滚动，让代码块顶部在拖动期间保持不动。
+   *
+   * 块变高会改变虚拟滚动的上方占位（spacer 高度随高度索引重算），视口内容整体位移；
+   * 浏览器原生 scroll anchoring 在「拖动块自己就是锚点」时补偿方向相反，表现为上面在动。
+   * 这里按块顶在视口中的实际位移反向补偿滚动，保证只有底边跟着手柄走。
+   */
+  function lockBlockTop() {
+    const session = resizeRef.current
+    if (session.frame) return
+    session.frame = window.requestAnimationFrame(() => {
+      session.frame = 0
+      const el = hostRef.current
+      if (!el || session.pointerId == null) return
+      const delta = el.getBoundingClientRect().top - session.top
+      if (Math.abs(delta) < 0.5) return
+      if (session.scroller) session.scroller.scrollTop += delta
+      else window.scrollBy(0, delta)
+    })
+  }
 
   const language = normalizeDocumentCodeLanguage(node.attrs?.language)
   const code = docInlineText(node.content)
@@ -114,6 +149,9 @@ export function BsDocumentCodeBlock({ node, path }: BsDocumentCodeBlockProps) {
       pointerId: event.pointerId,
       startY: event.clientY,
       startHeight: body.getBoundingClientRect().height,
+      top: host.getBoundingClientRect().top,
+      scroller: resolveResizeScroller(host),
+      frame: 0,
     }
     setDragHeight(Math.round(resizeRef.current.startHeight))
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -125,6 +163,7 @@ export function BsDocumentCodeBlock({ node, path }: BsDocumentCodeBlockProps) {
     setDragHeight(
       clampDocumentCodeBlockHeight(session.startHeight, event.clientY - session.startY, window.innerHeight),
     )
+    lockBlockTop()
   }
 
   function stopResize(event: ReactPointerEvent<HTMLSpanElement>) {
@@ -132,6 +171,10 @@ export function BsDocumentCodeBlock({ node, path }: BsDocumentCodeBlockProps) {
     if (event.pointerId !== session.pointerId) return
     const handle = event.currentTarget
     if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId)
+    if (session.frame) {
+      cancelAnimationFrame(session.frame)
+      session.frame = 0
+    }
     const height = clampDocumentCodeBlockHeight(
       session.startHeight,
       event.clientY - session.startY,
