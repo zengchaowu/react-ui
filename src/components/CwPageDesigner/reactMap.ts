@@ -247,7 +247,6 @@ import { CwVoiceWaveform } from '../CwVoiceWaveform'
 import { CwWalletPayPasswordPanel } from '../CwWalletPayPasswordPanel'
 import { CwWaterfall } from '../CwWaterfall'
 import { CwWindowTitleBar } from '../CwWindowTitleBar'
-import { CwWorkAiResultCard } from '../CwWorkAiResultCard'
 import { CwWorkbenchAiPanel } from '../CwWorkbenchAiPanel'
 import { PageAiChatShareView } from '../PageAiChatShareView'
 import { PageAiChatView } from '../PageAiChatView'
@@ -530,7 +529,6 @@ export const generatedReactMap: Record<string, ComponentType<any>> = {
   CwWalletPayPasswordPanel,
   CwWaterfall,
   CwWindowTitleBar,
-  CwWorkAiResultCard,
   CwWorkbenchAiPanel,
   CwWrapRow,
   PageAiChatShareView,

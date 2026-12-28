@@ -37,6 +37,13 @@ export function BsDocumentReadonlyView({ doc, highlightCode }: BsDocumentReadonl
       placeholder: '',
       composingKey,
       blockRenderKey: (path) => docPathKey(path),
+      // 只读视图不在虚拟滚动容器里：直接按 DOM 定位滚动，目录块点击仍然可用
+      scrollToBlock: (path) => {
+        if (typeof document === 'undefined') return
+        document
+          .querySelector<HTMLElement>(`[data-doc-path="${docPathKey(path)}"]`)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      },
       highlightCode,
     }
   }, [highlightCode, state])

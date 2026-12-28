@@ -14,7 +14,9 @@ import {
   workDocTableColumnCount,
   resizeWorkDocTableColumn,
   resizeWorkDocTableRow,
+  workDocTableRectMerges,
   type WorkDocTableData,
+  type WorkDocTableRect,
 } from '@zengchaowu/shared/functions/work/workDocTable'
 import { copyHtmlAndPlainToClipboard } from '@zengchaowu/shared/functions/dom/copyHtmlAndPlainToClipboard'
 import {
@@ -84,6 +86,8 @@ export function BsDocumentTableBlock({
   /** 表格挂载窗口 / 行高变化版本号：驱动行列控制条重新测量 */
   const [tableLayoutRevision, setTableLayoutRevision] = useState(0)
   const notifyTableLayoutChange = useCallback(() => setTableLayoutRevision((value) => value + 1), [])
+  /** 表格内当前选中的单元格矩形：操作条据此判断合并 / 拆分是否可用 */
+  const [tableSelectionRect, setTableSelectionRect] = useState<WorkDocTableRect | null>(null)
 
   const data = readDocTableData(node)
   const latestDataRef = useRef(data)
@@ -287,13 +291,29 @@ export function BsDocumentTableBlock({
     writeData(setWorkDocTableCellText(latest, row, col, text))
   }
 
-  const toolbarState = { focused: focused || selected === true, headerRow: header.headerRow, headerColumn: header.headerColumn }
+  /** 选中范围超过一格才能合并 */
+  const canMerge = !!tableSelectionRect && tableSelectionRect.rowSpan * tableSelectionRect.colSpan > 1
+  /** 选中范围命中已有的合并区才能拆分 */
+  const canUnmerge = !!(
+    tableSelectionRect
+    && data
+    && workDocTableRectMerges(data, tableSelectionRect).length
+  )
+  const toolbarState = {
+    focused: focused || selected === true,
+    headerRow: header.headerRow,
+    headerColumn: header.headerColumn,
+    canMerge,
+    canUnmerge,
+  }
   const toolbarActions: BsDocumentTableToolbarActions = {
     fitWidth,
     evenColumns,
     toggleHeaderRow,
     toggleHeaderColumn,
     deleteTable,
+    mergeCells: () => tableRef.current?.mergeSelection(),
+    unmergeCells: () => tableRef.current?.unmergeSelection(),
   }
 
   /** 悬停 / 聚焦监听交给 shared；点到表格外部自动收起；同时接外层键盘的进入编辑请求 */
@@ -345,8 +365,8 @@ export function BsDocumentTableBlock({
   /**
    * 单元格内方向键走到表格边界：退出表格编辑。
    *
-   * - 左右：回到表格自己的外侧槽（左侧槽 / 块尾），与「外槽按方向键进入单元格」构成闭环：
-   *   末格末尾按右 → 表格右侧，再按左又回末格；首格开头按左 → 表格左侧，再按右回首格。
+   * - 左右：右移停在表格的块后光标位（表格唯一的块外落点），再按左又回末格；
+   *   左移回上一块末尾，与「块后光标位按左进入末格」构成闭环。
    * - 上下：落到相邻块；表格是首块 / 末块时补一个空段落接住光标。
    */
   function exitTable(direction: 'up' | 'down' | 'left' | 'right') {
@@ -358,28 +378,27 @@ export function BsDocumentTableBlock({
       focusBodyAt({ path: [...blockPath], offset })
       return
     }
-    if (direction === 'left' || direction === 'right') {
-      focusBodyAt(direction === 'left'
-        ? { path: [...path], offset: 0, affinity: 'block-left' }
-        : docBlockEndPoint(doc, path))
+    if (direction === 'right') {
+      focusBodyAt({ ...docBlockEndPoint(doc, path), affinity: 'block-right' })
       return
     }
     const leaves = docLeafBlocks(doc)
     const index = leaves.findIndex((leaf) => isSameDocPath(leaf.path, path))
     if (index < 0) return
-    const neighbor = leaves[index + (direction === 'up' ? -1 : 1)]
+    const backward = direction === 'up' || direction === 'left'
+    const neighbor = leaves[index + (backward ? -1 : 1)]
     if (neighbor) {
       focusBodyAt(
-        direction === 'up' || (neighbor.node && isDocAtomOnlyBlock(neighbor.node))
+        backward || (neighbor.node && isDocAtomOnlyBlock(neighbor.node))
           ? docBlockEndPoint(doc, neighbor.path)
           : docBlockStartPoint(neighbor.path),
       )
       return
     }
-    if (direction === 'up') {
+    if (backward) {
       // 表格是首块：在它前面补一个空段落接住光标
-      focusBodyAt({ path: [...path], offset: 0, affinity: 'block-left' })
-      controller.execute({ type: 'insertBlocks', nodes: [{ type: 'paragraph' }] })
+      hostRef.current?.closest<HTMLElement>('.bs-doc-body')?.focus({ preventScroll: true })
+      controller.execute({ type: 'prependParagraph', path: [...path] })
       return
     }
     // 表格是最后一块：在它下面补一个空段落接住光标
@@ -414,6 +433,7 @@ export function BsDocumentTableBlock({
         onSelectTable={selectWholeTable}
         onExitTable={exitTable}
         onPresenceChange={handlePresenceChange}
+        onSelectionChange={setTableSelectionRect}
       />
       {!readonly ? (
         <BsDocumentTableToolbar state={toolbarState} actions={toolbarActions} />

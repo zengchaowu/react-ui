@@ -133,8 +133,7 @@ export function BsDocumentLinkPopup({
             <CwRadio
               value={linkStyle === 'card'}
               size="small"
-              disabled
-              title={t('commonDocEditor.insertComingSoon')}
+              onChange={() => onLinkStyleChange('card')}
             >
               {t('commonDocEditor.linkStyleCard')}
             </CwRadio>

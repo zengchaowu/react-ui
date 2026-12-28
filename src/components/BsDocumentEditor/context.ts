@@ -9,6 +9,7 @@ import type { MutableRefObject } from 'react'
 import type { DocEditorState } from '@zengchaowu/shared/functions/editor/doc/docEditorState'
 import type { DocEditorController } from '@zengchaowu/shared/functions/editor/doc/createDocEditorController'
 import type {
+  BsDocumentCodeExport,
   BsDocumentCodeHighlighter,
   BsDocumentImageUpload,
 } from '@zengchaowu/ui-shared/components/BsDocumentEditor/types'
@@ -33,6 +34,8 @@ export interface BsDocumentEditorContextValue {
   placeholder: string
   /** 代码高亮（宿主注入，组件库不依赖 highlight.js） */
   highlightCode?: BsDocumentCodeHighlighter
+  /** 代码块导出（宿主注入，右键菜单里的「导出」入口） */
+  codeExport?: BsDocumentCodeExport
   /** 图片替换上传（宿主注入） */
   uploadImage?: BsDocumentImageUpload
   /** 正在输入法合成的块路径：合成期间该块不重新渲染，避免打断 IME */
@@ -42,6 +45,8 @@ export interface BsDocumentEditorContextValue {
    * 递增，强制重挂这一块，保证 DOM 与模型一致（等价 ProseMirror 的重绘该节点）。
    */
   blockRenderKey: (path: readonly number[]) => string
+  /** 把某个块滚到视口顶部：目录块点击跳转复用虚拟滚动的定位能力 */
+  scrollToBlock: (path: readonly number[]) => void
   /** 当前正在编辑的表格单元格作用域；为 null 时表示编辑的是外层正文 */
   activeCellScope?: BsDocumentEditorCellScope | null
   /** 注册 / 注销当前单元格作用域（由 BsDocumentTable 在进入 / 退出编辑时调用） */

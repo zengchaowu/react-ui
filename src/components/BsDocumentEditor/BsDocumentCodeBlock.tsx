@@ -11,6 +11,8 @@ import {
 } from '@zengchaowu/shared/functions/editor/doc/docPoint'
 import { docSelectionTouchesBlock } from '@zengchaowu/shared/functions/editor/doc/docSelection'
 import { BS_DOCUMENT_CODE_LANGUAGE_OPTIONS } from '@zengchaowu/ui-shared/components/BsDocumentEditor/codeBlock'
+import { documentCodeFileExtension } from '@zengchaowu/shared/functions/code/documentCodeFileLanguage'
+import { CwIcon } from '../CwIcon'
 import { CwSelect } from '../CwSelect/CwSelect'
 import { CwMarkdownCodeBlockFrame } from '../CwMarkdown/blocks/CwMarkdownCodeBlockFrame'
 import { markdownBase } from '../CwMarkdown/styles'
@@ -36,7 +38,7 @@ export interface BsDocumentCodeBlockProps {
  * 标记放在带内边距的容器上，点击代码块留白也能命中块并落光标。
  */
 export function BsDocumentCodeBlock({ node, path }: BsDocumentCodeBlockProps) {
-  const { controller, readonly, highlightCode, state } = useBsDocumentEditorContext()
+  const { controller, readonly, highlightCode, codeExport, state } = useBsDocumentEditorContext()
   const t = useCommonDocEditorText()
   const tShared = useSharedUiText()
 
@@ -122,6 +124,15 @@ export function BsDocumentCodeBlock({ node, path }: BsDocumentCodeBlockProps) {
       ok ? 'success' : 'error',
     )
   }
+
+  /** 顶栏导出：把代码块原文下载成源码文件（宿主注入下载实现，不注入时不显示按钮） */
+  function exportCode() {
+    codeExport?.onExport({ code, language })
+  }
+
+  const exportLabel = t('commonDocEditor.codeBlockExportFile', {
+    ext: documentCodeFileExtension(language),
+  })
 
   /** 点击代码块四边热区：整块选中 */
   function onBorderPointerDown(event: ReactPointerEvent<HTMLElement>) {
@@ -227,6 +238,30 @@ export function BsDocumentCodeBlock({ node, path }: BsDocumentCodeBlockProps) {
               />
             </span>
           )
+        }
+        actions={
+          codeExport ? (
+            <div
+              role="button"
+              tabIndex={0}
+              className={markdownBase.codeBlockCopyBtn}
+              aria-label={exportLabel}
+              title={exportLabel}
+              onPointerDown={(event) => {
+                event.stopPropagation()
+                event.preventDefault()
+                exportCode()
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' && event.key !== ' ') return
+                event.preventDefault()
+                event.stopPropagation()
+                exportCode()
+              }}
+            >
+              <CwIcon name="common--action--download-line" prefix="icon" size={0.75} />
+            </div>
+          ) : null
         }
       >
         <pre className="m-0 whitespace-pre-wrap break-words font-inherit">

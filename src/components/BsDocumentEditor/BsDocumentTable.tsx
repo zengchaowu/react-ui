@@ -34,12 +34,17 @@ import type { DocDocument, DocPoint } from '@zengchaowu/shared/functions/editor/
 import type { DocTableCursorPresence } from '@zengchaowu/shared/functions/collab/docCollabCursor'
 import { advanceWorkDocTableCellSelectAll } from '@zengchaowu/shared/functions/work/workDocTableSelectAll'
 import {
+  mergeWorkDocTableCells,
   moveWorkDocTableCell,
   remapWorkDocTableActiveCell,
   resolveWorkDocTableRenderModel,
   setWorkDocTableCellBlocks,
+  unmergeWorkDocTableCells,
   workDocTableCellBlocks,
   workDocTableColumnCount,
+  workDocTableMergeAt,
+  workDocTableRectMerges,
+  type WorkDocTableRect,
   type WorkDocTableStructureChange,
 } from '@zengchaowu/shared/functions/work/workDocTable'
 import {
@@ -50,6 +55,7 @@ import {
   workDocTableSelectionCells,
   workDocTableSelectionNeighborBorders,
   workDocTableSelectionRanges,
+  workDocTableSelectionRect,
   type WorkDocTableSelection,
   type WorkDocTableSelectionPoint,
 } from '@zengchaowu/shared/functions/work/workDocTableSelection'
@@ -109,15 +115,19 @@ export interface BsDocumentTableProps {
   onExitTable?: (direction: 'up' | 'down' | 'left' | 'right') => void
   /** 表格内光标 / 跨格选区变化：供协同层广播给其他端 */
   onPresenceChange?: (presence: DocTableCursorPresence | null) => void
+  /** 选中的单元格矩形变化（含合并区扩展）；null 表示当前没有选中格 */
+  onSelectionChange?: (rect: WorkDocTableRect | null) => void
 }
 
 /** 点击落点（视口坐标） */
 type CellCaretPoint = { x: number; y: number }
 
-/** 表格组件暴露给表格块的命令：结构变化同步 / 键盘进入指定格编辑 */
+/** 表格组件暴露给表格块的命令：结构变化同步 / 键盘进入指定格编辑 / 合并与拆分 */
 export interface BsDocumentTableHandle {
   applyStructureChange: (change: WorkDocTableStructureChange, next: BsDocumentTableData) => void
   beginCellEdit: (row: number, col: number, edge?: 'start' | 'end') => void
+  mergeSelection: () => void
+  unmergeSelection: () => void
 }
 
 export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTableProps>(function BsDocumentTable({
@@ -130,6 +140,7 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
   onSelectTable,
   onExitTable,
   onPresenceChange,
+  onSelectionChange,
 }, ref) {
   const editorContext = useContext(BsDocumentEditorContext)
   const rootRef = useRef<HTMLDivElement | null>(null)
@@ -148,6 +159,8 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
   onExitTableRef.current = onExitTable
   const onPresenceChangeRef = useRef(onPresenceChange)
   onPresenceChangeRef.current = onPresenceChange
+  const onSelectionChangeRef = useRef(onSelectionChange)
+  onSelectionChangeRef.current = onSelectionChange
   const editorContextRef = useRef(editorContext)
   editorContextRef.current = editorContext
   /** 单元格内连续 Ctrl+A 的阶段：0 未按、1 已选当前行、2 已选整格 */
@@ -199,8 +212,25 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
   } | null>(null)
   /** 当前跨格选区；DOM 选区只负责高亮，复制 / 删除由表格层按模型处理 */
   const tableSelectionRef = useRef<WorkDocTableSelection | null>(null)
+  /**
+   * 当前选中的单元格矩形。
+   *
+   * 跨格拖选取整片矩形（合并区整块计入）；只在某一格内时取该格，
+   * 该格属于合并区则取整个合并区，工具栏据此判断「合并 / 拆分单元格」是否可用。
+   */
+  const currentSelectionRect = useCallback((): WorkDocTableRect | null => {
+    const selection = tableSelectionRef.current
+    const data = latestDataRef.current
+    if (selection) return workDocTableSelectionRect(data, selection)
+    const at = activeCellRef.current
+    if (!at) return null
+    const merge = workDocTableMergeAt(data, at.row, at.col)
+    if (merge) return { ...merge }
+    return { row: at.row, col: at.col, rowSpan: 1, colSpan: 1 }
+  }, [])
   /** 上报表格内的光标 / 跨格选区，供协同层广播给其他端 */
   const reportPresence = useCallback(() => {
+    onSelectionChangeRef.current?.(currentSelectionRect())
     const selection = tableSelectionRef.current
     if (selection) {
       onPresenceChangeRef.current?.({
@@ -222,7 +252,7 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
       return
     }
     onPresenceChangeRef.current?.(null)
-  }, [])
+  }, [currentSelectionRect])
   const clearPressedPoint = useCallback(() => {
     pressedPointRef.current = null
   }, [])
@@ -248,13 +278,14 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
    */
   const model = useMemo(() => resolveWorkDocTableRenderModel(modelValue), [modelValue])
 
-  /** 行窗口化：只挂载视口附近的行，占位行顶住表格总高度 */
+  /** 行窗口化：只挂载视口附近的行，占位行顶住表格总高度；有跨行合并时整表渲染 */
   const pinnedRows = useMemo(() => (activeCell ? [activeCell.row] : []), [activeCell])
   const { items: rowItems } = useDocTableRowVirtualScroll({
     rootRef,
     heights: model.heights,
     cacheKey: modelValue,
     pinnedRows,
+    disabled: model.rowSpanned,
     onLayoutChange,
   })
 
@@ -448,10 +479,42 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
     [beginCell],
   )
 
+  /**
+   * 合并当前选中的单元格。
+   *
+   * 只选中一格时无从合并；合并会把各格内容汇总到左上角，
+   * 正在编辑的格子随之失效，因此先退出编辑再写回新数据。
+   */
+  const mergeSelection = useCallback(() => {
+    const rect = currentSelectionRect()
+    if (!rect) return
+    const current = latestDataRef.current
+    const next = mergeWorkDocTableCells(current, rect)
+    if (next === current) return
+    endCellEditing()
+    latestDataRef.current = next
+    onChangeRef.current?.(next)
+  }, [currentSelectionRect, endCellEditing])
+
+  /** 拆分当前选中范围内命中的合并区 */
+  const unmergeSelection = useCallback(() => {
+    const rect = currentSelectionRect()
+    if (!rect) return
+    const current = latestDataRef.current
+    let next = current
+    for (const merge of workDocTableRectMerges(current, rect)) {
+      next = unmergeWorkDocTableCells(next, merge.row, merge.col)
+    }
+    if (next === current) return
+    endCellEditing()
+    latestDataRef.current = next
+    onChangeRef.current?.(next)
+  }, [currentSelectionRect, endCellEditing])
+
   useImperativeHandle(
     ref,
-    () => ({ applyStructureChange, beginCellEdit }),
-    [applyStructureChange, beginCellEdit],
+    () => ({ applyStructureChange, beginCellEdit, mergeSelection, unmergeSelection }),
+    [applyStructureChange, beginCellEdit, mergeSelection, unmergeSelection],
   )
 
   useEffect(
@@ -982,15 +1045,19 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
               )
             }
             const rowIndex = item.index
-            const row = modelValue.rows[rowIndex] ?? []
+            const spans = model.spans[rowIndex] ?? []
             return (
               <tr key={item.key}>
-                {row.map((_, colIndex) => (
+                {spans.map((span, colIndex) => {
+                  if (span.covered) return null
+                  return (
                   <td
                     key={`cell-${rowIndex}-${colIndex}`}
                     data-cw-doc-cell
                     data-cw-doc-row={rowIndex}
                     data-cw-doc-col={colIndex}
+                    rowSpan={span.rowSpan > 1 ? span.rowSpan : undefined}
+                    colSpan={span.colSpan > 1 ? span.colSpan : undefined}
                     className={[
                       'bs-doc-table-cell',
                       headerRow && rowIndex === 0 ? 'bs-doc-table-header-row' : '',
@@ -1048,7 +1115,8 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
                       </div>
                     )}
                   </td>
-                ))}
+                  )
+                })}
               </tr>
             )
           })}

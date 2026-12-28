@@ -30,6 +30,11 @@ import { BsDocumentLinkPopup } from './BsDocumentLinkPopup'
 import { BsDocumentLinkBubble } from './BsDocumentLinkBubble'
 import { BsDocumentOutline } from './BsDocumentOutline'
 import { BsDocumentBlockMenu } from './BsDocumentBlockMenu'
+import { BsDocumentFindReplace } from './BsDocumentFindReplace'
+import { BsDocumentCommentBubble } from './BsDocumentCommentBubble'
+import { BsDocumentCommentPanel } from './BsDocumentCommentPanel'
+import { BsDocumentAiSuggestionPanel } from './BsDocumentAiSuggestionPanel'
+import type { VirtualElement } from '@zengchaowu/ui-shared/components/CwPopup/types/state'
 import { DocGlyphIcon } from './DocGlyphIcon'
 import { useDocEditorInput } from './useDocEditorInput'
 import { useDocEditorBlockHandle } from './useDocEditorBlockHandle'
@@ -44,7 +49,24 @@ import { useDocEditorWindowShortcuts } from './useDocEditorWindowShortcuts'
 import { useDocEditorVirtualScroll } from './useDocEditorVirtualScroll'
 import { createDocEditorPlugins } from '@zengchaowu/ui-shared/components/BsDocumentEditor/pluginRuntime'
 import type { DocEditorPluginContext } from '@zengchaowu/ui-shared/components/BsDocumentEditor/plugins'
-import { docSelectionRect } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomCaret'
+import { docSelectionRect, docSelectionRects } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomCaret'
+import {
+  measureDocFindHighlight,
+  type DocFindHighlightRender,
+} from '@zengchaowu/ui-shared/components/BsDocumentEditor/find/docFindHighlight'
+import {
+  measureDocCommentHighlight,
+  type DocCommentHighlightItem,
+} from '@zengchaowu/ui-shared/components/BsDocumentEditor/comment/docCommentHighlight'
+import type { DocCommentSnapshot } from '@zengchaowu/ui-shared/components/BsDocumentEditor/comment/docCommentController'
+import type { DocAiSuggestionSnapshot } from '@zengchaowu/ui-shared/components/BsDocumentEditor/suggestion/docAiSuggestionController'
+import {
+  docAiSuggestionBlockPath,
+  measureDocAiSuggestionHighlight,
+  type DocAiSuggestionHighlightItem,
+} from '@zengchaowu/ui-shared/components/BsDocumentEditor/suggestion/docAiSuggestionHighlight'
+import { isDocSelectionEmpty } from '@zengchaowu/shared/functions/editor/doc/docSelection'
+import type { DocTextMatch } from '@zengchaowu/shared/functions/editor/doc/docFindReplace'
 import { docPathKey, findDocBlockElement } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomMapping'
 import './bs-document-body.css'
 
@@ -79,6 +101,8 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
     /** 表格单元格内嵌编辑器的当前作用域：外层工具栏 / 链接弹窗据此路由到正在编辑的格子 */
     const [activeCellScope, setActiveCellScope] = useState<BsDocumentEditorCellScope | null>(null)
 
+    /** 编辑器根元素：Ctrl+F 时在里面找工具栏「查找替换」按钮当弹层锚点 */
+    const rootRef = useRef<HTMLDivElement | null>(null)
     const bodyRef = useRef<HTMLDivElement | null>(null)
     /** 正文外层：块手柄的定位基准（与正文文字左边界同一条线） */
     const bodyWrapRef = useRef<HTMLDivElement | null>(null)
@@ -94,6 +118,12 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
     }, [])
     /** 远端光标叠加层：独立图层，测量以它的矩形为基准 */
     const cursorLayerRef = useRef<HTMLDivElement | null>(null)
+    /** 查找命中叠加层：面板持有焦点时正文原生选区不可见，命中底色由它自己铺 */
+    const findLayerRef = useRef<HTMLDivElement | null>(null)
+    /** 查找命中：全部命中 + 当前序号 */
+    const findMatchesRef = useRef<DocTextMatch[]>([])
+    const findActiveIndexRef = useRef(0)
+    const [findHighlight, setFindHighlight] = useState<DocFindHighlightRender>({ active: [], others: [] })
     /** 正在输入法合成的块路径：合成期间该块不重新渲染，避免打断 IME */
     const composingKeyRef = useRef<string | null>(null)
     /**
@@ -103,6 +133,49 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
     const [blockEpoch, setBlockEpoch] = useState<Record<string, number>>({})
     const blockEpochRef = useRef(blockEpoch)
     blockEpochRef.current = blockEpoch
+
+    /** 评论锚点叠加层 */
+    const commentLayerRef = useRef<HTMLDivElement | null>(null)
+    const commentController = state.comments?.controller ?? null
+    const [commentSnapshot, setCommentSnapshot] = useState<DocCommentSnapshot | null>(
+      () => commentController?.getSnapshot() ?? null,
+    )
+    const commentSnapshotRef = useRef(commentSnapshot)
+    commentSnapshotRef.current = commentSnapshot
+    const [commentHighlight, setCommentHighlight] = useState<DocCommentHighlightItem[]>([])
+    /** 选中文字后「评论」气泡的位置（相对正文外层）；null 表示不显示 */
+    const [commentBubble, setCommentBubble] = useState<{ left: number; top: number } | null>(null)
+    /** 只在非嵌入、非截图模式且宿主注入了评论能力时展示 */
+    const commentEnabled = !embedded && state.comments != null && state.captureMode !== true
+
+    /* ------------------------------------------------------- AI 改写建议 */
+
+    /** 建议控制器同样由宿主注入：没有注入时不渲染建议面板 */
+    const aiSuggestionController = state.aiSuggestions?.controller ?? null
+    const [aiSuggestionSnapshot, setAiSuggestionSnapshot] =
+      useState<DocAiSuggestionSnapshot | null>(
+        () => aiSuggestionController?.getSnapshot() ?? null,
+      )
+    const aiSuggestionEnabled =
+      !embedded && state.aiSuggestions != null && state.captureMode !== true
+
+    /** 建议目标段落的底色：与评论高亮同一套测量方式，铺在独立叠加层上 */
+    const aiSuggestionLayerRef = useRef<HTMLDivElement | null>(null)
+    const [aiSuggestionHighlight, setAiSuggestionHighlight] = useState<
+      DocAiSuggestionHighlightItem[]
+    >([])
+
+    useEffect(() => {
+      if (!aiSuggestionController) {
+        setAiSuggestionSnapshot(null)
+        return
+      }
+      setAiSuggestionSnapshot(aiSuggestionController.getSnapshot())
+      const unsubscribe = aiSuggestionController.subscribe(setAiSuggestionSnapshot)
+      // 进入文档时拉一次：AI 可能在用户上一次离开后才提交建议
+      void aiSuggestionController.ensureLoaded()
+      return unsubscribe
+    }, [aiSuggestionController])
 
     const blockRenderKey = useCallback(
       (path: readonly number[]): string => {
@@ -322,6 +395,235 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
       [controller],
     )
 
+    /* -------------------------------------------------------------- 查找替换 */
+
+    const [findOpen, setFindOpen] = useState(false)
+    const [findReference, setFindReference] = useState<VirtualElement | undefined>(undefined)
+    /** 查找替换打开计数：面板已打开时再按 Ctrl+F / 再点按钮也要把焦点送回输入框 */
+    const [findFocusKey, setFindFocusKey] = useState(0)
+
+    /**
+     * 工具栏「查找替换」按钮 / Ctrl+F：弹层锚在按钮正下方。
+     *
+     * Ctrl+F 时按钮可能还没被点过，按 `data-role` 在编辑器内查一次；
+     * 工具栏被收起（layout hidden）时退回视口右上角的固定点。
+     * 每次打开都把计数 +1，让面板把焦点重新送回查询输入框。
+     */
+    const openFind = useCallback((anchor: HTMLElement | null) => {
+      const el = anchor ?? rootRef.current?.querySelector<HTMLElement>('[data-role="toolbar-find"]') ?? null
+      setFindReference(
+        el
+          ? { getBoundingClientRect: () => el.getBoundingClientRect() }
+          : {
+              getBoundingClientRect: () => {
+                const width = typeof window === 'undefined' ? 0 : window.innerWidth
+                return new DOMRect(Math.max(width - 24, 24), 56, 0, 0)
+              },
+            },
+      )
+      setFindOpen(true)
+      setFindFocusKey((key) => key + 1)
+    }, [])
+
+    /** 重铺查找高亮：命中区域靠文档点换算，目标块未挂载时该处自然跳过 */
+    const measureFindHighlight = useCallback(() => {
+      const matches = findMatchesRef.current
+      if (!matches.length) {
+        setFindHighlight((prev) =>
+          prev.active.length || prev.others.length ? { active: [], others: [] } : prev,
+        )
+        return
+      }
+      setFindHighlight(
+        measureDocFindHighlight({
+          root: bodyRef.current,
+          layer: findLayerRef.current,
+          matches,
+          activeIndex: findActiveIndexRef.current,
+        }),
+      )
+    }, [])
+
+    const onFindMatchesChange = useCallback(
+      (payload: { matches: DocTextMatch[]; activeIndex: number }) => {
+        findMatchesRef.current = payload.matches
+        findActiveIndexRef.current = payload.activeIndex
+        requestAnimationFrame(measureFindHighlight)
+      },
+      [measureFindHighlight],
+    )
+
+    /** 命中定位：先把虚拟窗口滚到该块，再按矩形精确对齐并重铺高亮 */
+    const locateFindSelection = useCallback(
+      (path: number[]) => {
+        virtual.scrollToBlock(path)
+        requestAnimationFrame(() => {
+          const root = bodyRef.current
+          if (!root) return
+          const rect = docSelectionRect(root, controller.getState().selection)
+          if (rect) {
+            // rect 是视口坐标，scrollBy 要的是相对当前位置的增量
+            const box = root.getBoundingClientRect()
+            const margin = 120
+            if (!(rect.top >= box.top + margin && rect.bottom <= box.bottom - margin)) {
+              root.scrollBy({ top: rect.top - box.top - margin, behavior: 'smooth' })
+            }
+          }
+          measureFindHighlight()
+        })
+      },
+      [controller, measureFindHighlight],
+    )
+
+    /* -------------------------------------------------------------- 评论（批注） */
+
+    /** 重铺评论高亮：锚点失效的线程不出现在结果里，正文不会标错位置 */
+    const measureComments = useCallback(() => {
+      const snapshot = commentSnapshotRef.current
+      if (!commentEnabled || !snapshot?.threads.length) {
+        setCommentHighlight((prev) => (prev.length ? [] : prev))
+        return
+      }
+      setCommentHighlight(
+        measureDocCommentHighlight({
+          root: bodyRef.current,
+          layer: commentLayerRef.current,
+          doc: controller.getState().doc,
+          threads: snapshot.threads,
+        }),
+      )
+    }, [commentEnabled, controller])
+
+    /* ------------------------------------------------------- AI 改写建议 */
+
+    /** 重铺建议底色：锚点按当前正文重新定位，定位不到的建议不铺（侧栏里仍可见） */
+    const measureAiSuggestions = useCallback(() => {
+      const snapshot = aiSuggestionSnapshot
+      if (!aiSuggestionEnabled || !snapshot?.items.length) {
+        setAiSuggestionHighlight((prev) => (prev.length ? [] : prev))
+        return
+      }
+      setAiSuggestionHighlight(
+        measureDocAiSuggestionHighlight({
+          root: bodyRef.current,
+          layer: aiSuggestionLayerRef.current,
+          doc: controller.getState().doc,
+          suggestions: snapshot.items,
+        }),
+      )
+    }, [aiSuggestionEnabled, aiSuggestionSnapshot, controller])
+
+    /** 选区变化时把「评论」气泡贴到最后一行选区的右上方 */    const refreshCommentBubble = useCallback(() => {
+      if (!commentEnabled || isReadonly || !commentController) {
+        setCommentBubble(null)
+        return
+      }
+      const wrap = bodyWrapRef.current
+      const selection = controller.getState().selection
+      if (!wrap || isDocSelectionEmpty(selection)) {
+        setCommentBubble(null)
+        return
+      }
+      const rects = docSelectionRects(bodyRef.current, selection)
+      const rect = rects[rects.length - 1]
+      if (!rect) {
+        setCommentBubble(null)
+        return
+      }
+      const wrapRect = wrap.getBoundingClientRect()
+      setCommentBubble({
+        left: rect.right - wrapRect.left + 8,
+        top: Math.max(rect.top - wrapRect.top - 34, 0),
+      })
+    }, [commentController, commentEnabled, controller, isReadonly])
+
+    /** 订阅评论控制器：状态变化后同时重铺高亮 */
+    useEffect(() => {
+      if (!commentController) {
+        setCommentSnapshot(null)
+        return
+      }
+      setCommentSnapshot(commentController.getSnapshot())
+      return commentController.subscribe((snapshot) => {
+        setCommentSnapshot(snapshot)
+        requestAnimationFrame(measureComments)
+      })
+    }, [commentController, measureComments])
+
+    /** 评论列表进文档即预取：角标与侧栏打开都要用到 */
+    useEffect(() => {
+      void commentController?.ensureLoaded()
+    }, [commentController])
+
+    /** 选中文字后点「评论」：以当前选区建草稿并展开侧栏 */
+    const onCommentAdd = useCallback(() => {
+      commentController?.startDraft()
+      setCommentBubble(null)
+    }, [commentController])
+
+    /** 点击线程：把正文选区落到锚点上并滚过去（锚点失效时保持原位置） */
+    /**
+     * 定位到某条建议的目标段落：按当前正文重新算块路径（建议记的下标可能已漂移），
+     * 滚到该块并把光标放到段首，用户可以直接对照差异手改。
+     */
+    const locateAiSuggestion = useCallback(
+      (suggestionId: string) => {
+        const item = aiSuggestionSnapshot?.items.find(
+          (suggestion) => suggestion.id === suggestionId,
+        )
+        if (!item) return
+        const path = docAiSuggestionBlockPath(controller.getState().doc, item)
+        if (!path) return
+        virtual.scrollToBlock(path)
+        const selection = { anchor: { path, offset: 0 }, head: { path, offset: 0 } }
+        controller.execute({ type: 'setSelection', selection })
+        requestAnimationFrame(() => {
+          const root = bodyRef.current
+          const rect = root ? docSelectionRect(root, selection) : null
+          if (!root || !rect) return
+          const box = root.getBoundingClientRect()
+          const margin = 120
+          if (rect.top >= box.top + margin && rect.bottom <= box.bottom - margin) return
+          root.scrollBy({ top: rect.top - box.top - margin, behavior: 'smooth' })
+        })
+      },
+      [aiSuggestionSnapshot, controller, virtual],
+    )
+
+    const locateComment = useCallback(
+      (threadId: string) => {
+        const selection = commentController?.selectionOf(threadId)
+        if (!selection) return
+        virtual.scrollToBlock(selection.anchor.path)
+        controller.execute({ type: 'setSelection', selection })
+        requestAnimationFrame(() => {
+          const root = bodyRef.current
+          const rect = root ? docSelectionRect(root, controller.getState().selection) : null
+          if (!root || !rect) return
+          const box = root.getBoundingClientRect()
+          const margin = 120
+          if (rect.top >= box.top + margin && rect.bottom <= box.bottom - margin) return
+          root.scrollBy({ top: rect.top - box.top - margin, behavior: 'smooth' })
+        })
+      },
+      [commentController, controller, virtual],
+    )
+
+    /** Ctrl/Cmd + F：打开查找替换，接管浏览器原生查找 */
+    useEffect(() => {
+      if (embedded) return
+      const onKeydown = (event: KeyboardEvent) => {
+        if (!(event.ctrlKey || event.metaKey) || event.altKey) return
+        if (event.key.toLowerCase() !== 'f') return
+        event.preventDefault()
+        // 捕获阶段先吃掉：页面上其它查找实现（宿主 / 旧编辑器）挂在冒泡阶段时不再弹自己的面板
+        event.stopPropagation()
+        openFind(null)
+      }
+      window.addEventListener('keydown', onKeydown, { capture: true })
+      return () => window.removeEventListener('keydown', onKeydown, { capture: true })
+    }, [embedded, openFind])
+
     /**
      * 模型是选区的唯一来源：状态一变就把选区投影回 DOM。
      *
@@ -332,6 +634,9 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
       plugins.update()
       if (selectionSync.isSelecting() || composingKeyRef.current) return
       selectionSync.projectSelection()
+      measureComments()
+      measureAiSuggestions()
+      refreshCommentBubble()
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [editorState])
 
@@ -379,9 +684,14 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
         },
         scrollSelectionIntoView: () => {
           const root = bodyRef.current
+          if (!root) return
           const rect = docSelectionRect(root, controller.getState().selection)
-          if (!rect || !root) return
-          root.scrollBy({ top: rect.top - 120, behavior: 'smooth' })
+          if (!rect) return
+          // rect 是视口坐标，scrollBy 要的是相对当前位置的增量，且命中已在视野内时不要动
+          const box = root.getBoundingClientRect()
+          const margin = 120
+          if (rect.top >= box.top + margin && rect.bottom <= box.bottom - margin) return
+          root.scrollBy({ top: rect.top - box.top - margin, behavior: 'smooth' })
         },
         // 宿主自己摆放大纲时（outlineMode: 'none'）用它跳转，滚动计算不重复实现
         scrollToBlock: (path: readonly number[]) => {
@@ -414,11 +724,14 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
 
     /** 非嵌入态用 CwDiv 自绘滚动条（工作台全局隐藏了原生滚动条）；嵌入态表格单元格保持普通滚动 div */
     const ScrollContainer = (embedded ? 'div' : CwDiv) as ElementType
-    /** 正文滚动：同时驱动大纲高亮与窗口重算 */
+    /** 正文滚动：同时驱动大纲高亮、窗口重算与查找 / 评论高亮 */
     const onBodyScroll = () => {
       outline.syncActive()
       virtual.onScroll()
       blockHandle.refresh()
+      measureFindHighlight()
+      measureComments()
+      refreshCommentBubble()
     }
     const scrollContainerProps = embedded
       ? { ref: scrollRef, className: 'bs-doc-cell-scroll', onScroll: onBodyScroll }
@@ -439,15 +752,20 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
           selecting: selectionSync.selecting,
           placeholder,
           highlightCode: state.highlightCode,
+          codeExport: state.codeExport,
           uploadImage: state.uploadImage,
           composingKey: composingKeyRef,
           blockRenderKey,
+          scrollToBlock: (path) => {
+            virtual.scrollToBlock(path)
+          },
           activeCellScope,
           setActiveCellScope,
           reportTablePresence: (presence) => state.onTablePresenceChange?.(presence),
         }}
       >
         <div
+          ref={rootRef}
           className={embedded
             ? 'bs-doc-cell-editor-root relative'
             : 'relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-[var(--bg-color-container)]'}
@@ -475,9 +793,12 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
               titleBlock={titleMetaState != null}
               linkActive={(activeCellScope != null || selectionSync.bodyFocused) && link.linkActive}
               canCreateLink={(activeCellScope != null || selectionSync.bodyFocused) && link.canCreateLink}
+              aiSuggestionCount={aiSuggestionEnabled ? (aiSuggestionSnapshot?.items.length ?? 0) : 0}
               onCommand={executeToolbar}
               onOpenInsert={insert.openPanel}
               onOpenLink={link.openEditor}
+              onOpenFind={openFind}
+              onOpenAiSuggestions={() => aiSuggestionController?.setOpen(true)}
               onRemoveLink={link.remove}
               onLayoutChange={toolbar.set}
             />
@@ -620,6 +941,71 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
                   />
                 ) : null}
 
+                {/* 选中文字后的「评论」入口：位置按选区矩形算好 */}
+                {!embedded ? (
+                  <BsDocumentCommentBubble position={commentBubble} onAdd={onCommentAdd} />
+                ) : null}
+
+                {/* 评论锚点底色：未解决评论铺淡色底，当前线程加深 */}
+                {commentEnabled ? (
+                  <div ref={commentLayerRef} className="pointer-events-none absolute inset-0" aria-hidden="true">
+                    {commentHighlight.map((item) => (
+                      <Fragment key={item.threadId}>
+                        {item.boxes.map((style, index) => (
+                          <span
+                            key={`${item.threadId}-${index}`}
+                            className={`bs-doc-comment-hit absolute rounded-[2px]${
+                              commentSnapshot?.activeId === item.threadId
+                                ? ' bs-doc-comment-hit-active'
+                                : ''
+                            }`}
+                            style={style}
+                          />
+                        ))}
+                      </Fragment>
+                    ))}
+                  </div>
+                ) : null}
+
+                {/* AI 建议目标段落底色：与评论层分开，颜色也不一样 */}
+                {aiSuggestionEnabled ? (
+                  <div
+                    ref={aiSuggestionLayerRef}
+                    className="pointer-events-none absolute inset-0"
+                    aria-hidden="true"
+                  >
+                    {aiSuggestionHighlight.map((item) => (
+                      <Fragment key={item.suggestionId}>
+                        {item.boxes.map((style, index) => (
+                          <span
+                            key={`${item.suggestionId}-${index}`}
+                            className="bs-doc-ai-suggestion-hit absolute rounded-[2px]"
+                            style={style}
+                          />
+                        ))}
+                      </Fragment>
+                    ))}
+                  </div>
+                ) : null}
+
+                {/* 查找命中底色：查找面板持有焦点，正文原生选区不可见，这里补一层可视高亮 */}
+                <div
+                  ref={embedded ? undefined : findLayerRef}
+                  className={`pointer-events-none absolute inset-0${embedded ? ' hidden' : ''}`}
+                  aria-hidden="true"
+                >
+                  {findHighlight.others.map((style, index) => (
+                    <span key={`find-${index}`} className="bs-doc-find-hit absolute rounded-[2px]" style={style} />
+                  ))}
+                  {findHighlight.active.map((style, index) => (
+                    <span
+                      key={`find-active-${index}`}
+                      className="bs-doc-find-hit bs-doc-find-hit-active absolute rounded-[2px]"
+                      style={style}
+                    />
+                  ))}
+                </div>
+
                 {/* 远端协作者光标：位置由文档点换算，纯展示不参与编辑 */}
                 <div
                   ref={embedded ? undefined : cursorLayerRef}
@@ -668,7 +1054,12 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
                             className="pointer-events-none absolute bottom-full left-1/2 mb-1 -translate-x-1/2 whitespace-nowrap rounded px-1 py-0.5 text-[0.6875rem] leading-none text-white opacity-0 transition-opacity group-hover:opacity-100"
                             style={{ backgroundColor: item.cursor.color }}
                           >
-                            {item.cursor.name || t('commonDocEditor.collabAnonymous')}
+                            {item.cursor.name ||
+                              t(
+                                item.cursor.kind === 'agent'
+                                  ? 'commonDocEditor.collabAgent'
+                                  : 'commonDocEditor.collabAnonymous',
+                              )}
                           </span>
                         </span>
                       </div>
@@ -709,8 +1100,44 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
               path={blockHandle.path}
               readonly={isReadonly}
               virtualReference={blockHandle.reference}
+              blockLink={state.blockLink}
               onUpdateModelValue={blockHandle.setMenuOpen}
               onExecute={runBlockMenuCommands}
+            />
+          ) : null}
+
+          {!embedded ? (
+            <BsDocumentFindReplace
+              modelValue={findOpen}
+              reference={findReference}
+              focusKey={findFocusKey}
+              state={editorState}
+              controller={controller}
+              readonly={isReadonly}
+              onChange={setFindOpen}
+              onMatchesChange={onFindMatchesChange}
+              onLocate={locateFindSelection}
+            />
+          ) : null}
+
+          {commentEnabled && commentSnapshot?.open && commentController ? (
+            <BsDocumentCommentPanel
+              controller={commentController}
+              snapshot={commentSnapshot}
+              members={state.comments?.members}
+              readonly={isReadonly}
+              onClose={() => commentController.setOpen(false)}
+              onLocate={locateComment}
+            />
+          ) : null}
+
+          {aiSuggestionEnabled && aiSuggestionSnapshot?.open && aiSuggestionController ? (
+            <BsDocumentAiSuggestionPanel
+              controller={aiSuggestionController}
+              snapshot={aiSuggestionSnapshot}
+              readonly={isReadonly}
+              onClose={() => aiSuggestionController.setOpen(false)}
+              onLocate={locateAiSuggestion}
             />
           ) : null}
 
@@ -732,11 +1159,11 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
             editing={link.editing}
             title={link.title}
             url={link.url}
-            linkStyle="link"
+            linkStyle={link.linkStyle}
             onChange={link.setOpen}
             onTitleChange={link.setTitle}
             onUrlChange={link.setUrl}
-            onLinkStyleChange={() => {}}
+            onLinkStyleChange={link.setLinkStyle}
             onSave={link.save}
             onRemove={link.remove}
           />
@@ -747,12 +1174,14 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
             modelValue={link.bubbleOpen}
             reference={link.bubbleReference}
             readonly={isReadonly}
+            linkStyle={link.bubbleLinkStyle}
             onChange={link.setBubbleOpen}
             onOpen={link.openBubbleLink}
             onEdit={link.editBubbleLink}
             onCopy={link.copyBubbleLink}
             onRemove={link.removeBubbleLink}
             onHover={link.setLinkBubbleHovered}
+            onSetStyle={link.setBubbleLinkStyle}
           />
           ) : null}
         </div>

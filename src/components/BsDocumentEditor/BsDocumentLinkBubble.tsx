@@ -16,6 +16,7 @@ import {
   CW_GLASS_FROSTED_MENU_ITEM_HOVER_CLASS,
 } from '@zengchaowu/ui-shared/components/CwContextMenu/styles'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
+import type { BsDocumentLinkStyle } from '@zengchaowu/ui-shared/components/BsDocumentEditor/linkStyle'
 import { DocToolbarIcon } from './DocToolbarIcon'
 
 const plugins: PopupPluginFunction[] = [
@@ -38,12 +39,16 @@ export interface BsDocumentLinkBubbleProps {
   modelValue: boolean
   reference?: VirtualElement
   readonly?: boolean
+  /** 悬停链接当前的展示形态：链接 / 卡片 */
+  linkStyle?: BsDocumentLinkStyle
   onChange: (value: boolean) => void
   onOpen: () => void
   onEdit: () => void
   onCopy: () => void
   onRemove: () => void
   onHover: (value: boolean) => void
+  /** 切换链接展示形态 */
+  onSetStyle: (style: BsDocumentLinkStyle) => void
 }
 
 /** 正文里鼠标悬停链接时的气泡：打开 / 编辑 / 复制 / 取消链接 */
@@ -51,18 +56,27 @@ export function BsDocumentLinkBubble({
   modelValue,
   reference,
   readonly,
+  linkStyle,
   onChange,
   onOpen,
   onEdit,
   onCopy,
   onRemove,
   onHover,
+  onSetStyle,
 }: BsDocumentLinkBubbleProps) {
   const t = useCommonDocEditorText()
   const [styleMenuOpen, setStyleMenuOpen] = useState(false)
   useEffect(() => {
     if (!modelValue) setStyleMenuOpen(false)
   }, [modelValue])
+
+  /** 切换链接展示形态：与当前一致时不重复写模型 */
+  function chooseStyle(style: BsDocumentLinkStyle) {
+    setStyleMenuOpen(false)
+    if (style === (linkStyle ?? 'link')) return
+    onSetStyle(style)
+  }
 
   return (
     <CwPopup
@@ -153,23 +167,28 @@ export function BsDocumentLinkBubble({
               </button>
               {styleMenuOpen ? (
                 <div className={`${CW_GLASS_FROSTED_MENU_CHROME_CLASS} absolute right-0 top-full z-[var(--z-index-float)] mt-1 w-32 p-1 ![box-shadow:var(--shadow-2)]`}>
-                  <div
-                    className={`${CW_GLASS_FROSTED_MENU_ITEM_CLASS} ${CW_GLASS_FROSTED_MENU_ITEM_HOVER_CLASS}`}
+                  <button
+                    type="button"
+                    className={`${CW_GLASS_FROSTED_MENU_ITEM_CLASS} ${CW_GLASS_FROSTED_MENU_ITEM_HOVER_CLASS} cursor-pointer`}
                     onMouseDown={(event) => {
                       event.preventDefault()
-                      setStyleMenuOpen(false)
+                      chooseStyle('link')
                     }}
                   >
-                    <span className="flex-1">{t('commonDocEditor.linkStyleLink')}</span>
-                    <DocToolbarIcon name="check" />
-                  </div>
-                  <div
-                    className={`${CW_GLASS_FROSTED_MENU_ITEM_CLASS} cursor-default opacity-40`}
-                    title={t('commonDocEditor.insertComingSoon')}
+                    <span className="flex-1 text-left">{t('commonDocEditor.linkStyleLink')}</span>
+                    {(linkStyle ?? 'link') === 'link' ? <DocToolbarIcon name="check" /> : null}
+                  </button>
+                  <button
+                    type="button"
+                    className={`${CW_GLASS_FROSTED_MENU_ITEM_CLASS} ${CW_GLASS_FROSTED_MENU_ITEM_HOVER_CLASS} cursor-pointer`}
+                    onMouseDown={(event) => {
+                      event.preventDefault()
+                      chooseStyle('card')
+                    }}
                   >
-                    <span className="flex-1">{t('commonDocEditor.linkStyleCard')}</span>
-                    <span className="text-xs">{t('commonDocEditor.insertComingSoon')}</span>
-                  </div>
+                    <span className="flex-1 text-left">{t('commonDocEditor.linkStyleCard')}</span>
+                    {linkStyle === 'card' ? <DocToolbarIcon name="check" /> : null}
+                  </button>
                 </div>
               ) : null}
             </div>

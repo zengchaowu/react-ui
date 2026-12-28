@@ -4036,18 +4036,6 @@
       "import": "./dist/components/CwWindowTitleBar/index.js",
       "default": "./dist/components/CwWindowTitleBar/index.js"
     },
-    "./CwWorkAiResultCard": {
-      "types": "./dist/components/CwWorkAiResultCard/index.d.ts",
-      "node": "./dist/components/CwWorkAiResultCard/index.js",
-      "import": "./dist/components/CwWorkAiResultCard/index.js",
-      "default": "./dist/components/CwWorkAiResultCard/index.js"
-    },
-    "./components/CwWorkAiResultCard": {
-      "types": "./dist/components/CwWorkAiResultCard/index.d.ts",
-      "node": "./dist/components/CwWorkAiResultCard/index.js",
-      "import": "./dist/components/CwWorkAiResultCard/index.js",
-      "default": "./dist/components/CwWorkAiResultCard/index.js"
-    },
     "./CwWorkDocVersionPanel": {
       "types": "./dist/components/CwWorkDocVersionPanel/index.d.ts",
       "node": "./dist/components/CwWorkDocVersionPanel/index.js",

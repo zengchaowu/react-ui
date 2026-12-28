@@ -19,13 +19,12 @@ import {
 } from '@zengchaowu/ui-shared/components/CwContextMenu/styles'
 import type { DocDocument } from '@zengchaowu/shared/functions/editor/doc/docTypes'
 import type { DocEditorCommand } from '@zengchaowu/shared/functions/editor/doc/docEditorCommands'
+import { serializeDocBlockContent } from '@zengchaowu/shared/functions/editor/doc/docClipboard'
+import { copyHtmlAndPlainToClipboard } from '@zengchaowu/shared/functions/dom/copyHtmlAndPlainToClipboard'
+import { copyTextToClipboard } from '@zengchaowu/shared/functions/dom/copyTextToClipboard'
 import {
-  DOC_BLOCK_MENU_ALIGN_ITEMS,
-  DOC_BLOCK_MENU_INDENT_ITEMS,
   DOC_BLOCK_MENU_TYPES,
   canDocBlockChangeType,
-  createDocBlockAlignCommands,
-  createDocBlockColorCommands,
   createDocBlockDeleteCommands,
   createDocBlockInsertBelowCommands,
   createDocBlockTypeCommands,
@@ -33,12 +32,15 @@ import {
   resolveDocBlockMenuSnapshot,
   type DocBlockMenuActionEntry,
   type DocBlockMenuAlign,
+  type DocBlockMenuSubmenuContext,
   type DocBlockMenuTypeEntry,
 } from '@zengchaowu/ui-shared/components/BsDocumentEditor/menu/docBlockMenu'
-import { DOC_TEXT_COLORS } from '@zengchaowu/ui-shared/components/BsDocumentEditor/docColorPalettes'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
+import { showMessage } from '../../utils/appMessage'
 import { BsDocColorPalette } from './BsDocColorPalette'
+import { BsDocumentMenuPanel } from './BsDocumentMenuPanel'
 import { DocGlyphIcon } from './DocGlyphIcon'
+import { useSubmenuHover } from '../../hooks/useSubmenuHover'
 
 export interface BsDocumentBlockMenuProps {
   modelValue: boolean
@@ -46,6 +48,8 @@ export interface BsDocumentBlockMenuProps {
   path: number[] | null
   readonly: boolean
   virtualReference?: VirtualElement
+  /** 段落深链生成器：缺省时「复制段落链接」置灰 */
+  blockLink?: (path: readonly number[]) => string | null
   onUpdateModelValue: (value: boolean) => void
   onExecute: (commands: DocEditorCommand[]) => void
 }
@@ -69,8 +73,8 @@ const subPlugins: PopupPluginFunction[] = [
 
 /** 毛玻璃壳自带阴影极淡；用任意属性写 box-shadow（写法见斜杠面板注释） */
 const panelClass = `${CW_GLASS_FROSTED_MENU_CHROME_CLASS} ![box-shadow:var(--shadow-2)] w-[15rem] p-1`
-const colorPanelClass = `${CW_GLASS_FROSTED_MENU_CHROME_CLASS} ![box-shadow:var(--shadow-2)] w-[17rem] p-3`
-const indentPanelClass = `${CW_GLASS_FROSTED_MENU_CHROME_CLASS} ![box-shadow:var(--shadow-2)] w-[12rem] p-1`
+/** 二级面板壳：色板与列表都按「贴边内边距」呈现，具体宽度由内容决定 */
+const subPanelClass = `${CW_GLASS_FROSTED_MENU_CHROME_CLASS} ![box-shadow:var(--shadow-2)] p-1`
 /** 子 CwPopup 的壳由内容自带卡片，这里不再叠加默认壳 */
 const barePopupClass = 'p-0'
 
@@ -87,21 +91,24 @@ export function BsDocumentBlockMenu({
   path,
   readonly,
   virtualReference,
+  blockLink,
   onUpdateModelValue,
   onExecute,
 }: BsDocumentBlockMenuProps) {
   const t = useCommonDocEditorText()
-  /** 右侧二级面板：字体颜色 / 缩进与对齐 */
-  const [subPanel, setSubPanel] = useState<'color' | 'indent' | null>(null)
+  /**
+   * 右侧二级面板：内容完全由被悬停那一行的 `submenu` 数据决定，
+   * 组件不认具体菜单名 —— 新增子菜单只改 ui-shared 的动作数据。
+   *
+   * 悬停切换、延时收起、面板自行关闭时的状态回收都在 shared 的 `submenuHover` 里。
+   */
+  const { path: submenuPath, controller: subMenu } = useSubmenuHover()
   /** 二级面板锚点：展开时那一行菜单的元素（滚动时按活引用重新量） */
   const subAnchorRef = useRef<HTMLElement | null>(null)
   const [subReference, setSubReference] = useState<VirtualElement | undefined>(undefined)
-  const colorPanelRef = useRef<HTMLDivElement | null>(null)
-  const indentPanelRef = useRef<HTMLDivElement | null>(null)
   /** 弹层实例：滚动时手动重算位置（内容区滚动不会冒泡到 window，必须捕获阶段监听） */
   const menuPopupRef = useRef<CwPopupInstance | null>(null)
-  const colorPopupRef = useRef<CwPopupInstance | null>(null)
-  const indentPopupRef = useRef<CwPopupInstance | null>(null)
+  const subPopupRef = useRef<CwPopupInstance | null>(null)
 
   useEffect(() => {
     if (!modelValue) return
@@ -112,8 +119,7 @@ export function BsDocumentBlockMenu({
       raf = requestAnimationFrame(() => {
         raf = 0
         menuPopupRef.current?.updatePosition()
-        colorPopupRef.current?.updatePosition()
-        indentPopupRef.current?.updatePosition()
+        subPopupRef.current?.updatePosition()
       })
     }
     window.addEventListener('scroll', reposition, true)
@@ -128,37 +134,68 @@ export function BsDocumentBlockMenu({
   /** 主菜单关闭时一并收起二级面板 */
   useEffect(() => {
     if (modelValue) return
-    setSubPanel(null)
-  }, [modelValue])
+    subMenu.close()
+  }, [modelValue, subMenu])
 
   const snapshot = path
     ? resolveDocBlockMenuSnapshot(doc, path)
-    : { typeId: 'paragraph', listKind: null, align: 'left' as DocBlockMenuAlign, color: null }
-  /** 表格块只保留块级动作；块类型宫格对表格隐藏（换类型会把整张表换成段落） */
-  const menuActions = resolveDocBlockMenuActions(snapshot.typeId)
+    : { typeId: 'paragraph', listKind: null, align: 'left' as DocBlockMenuAlign, indent: 0, color: null }
+  /** 表格块只保留块级动作；宿主没注入 blockLink 时「复制段落链接」置灰 */
+  const menuActions = resolveDocBlockMenuActions(snapshot.typeId).map((entry) =>
+    entry.id === 'copy-url' && !blockLink ? { ...entry, disabled: true } : entry,
+  )
+  /** 块类型宫格对表格隐藏（换类型会把整张表换成段落） */
   const canChangeType = canDocBlockChangeType(snapshot.typeId)
+
+  /** 当前展开子菜单的那一行（数据自带 submenu，不需要单独的菜单名） */
+  const activeAction = menuActions.find((action) => action.id === submenuPath[0]) ?? null
+
+  /** 子菜单渲染上下文：条目里的命令需要文档 / 块路径 / 快照 */
+  const subContext: DocBlockMenuSubmenuContext | null = path
+    ? { doc, path, snapshot }
+    : null
+
+  /** 第一层子菜单内容：由被悬停那一行的 `submenu(context)` 现算 */
+  const subEntries = activeAction?.submenu && subContext
+    ? activeAction.submenu(subContext)
+    : []
 
   function close() {
     onUpdateModelValue(false)
   }
 
-  /** 展开 / 收起二级面板，锚点取当前菜单行（活引用，滚动时子面板跟着走） */
-  function toggleSubPanel(next: 'color' | 'indent', event: ReactMouseEvent<HTMLButtonElement>) {
-    if (subPanel === next) {
-      setSubPanel(null)
-      return
-    }
-    const anchor = event.currentTarget
-    const snapshot = anchor.getBoundingClientRect()
+  /** 展开某行的子菜单：锚点取那一行（活引用，滚动时子面板跟着走） */
+  function openSubPanel(action: DocBlockMenuActionEntry, anchor: HTMLElement | null) {
+    const rect = anchor?.getBoundingClientRect()
     subAnchorRef.current = anchor
     setSubReference({
       getBoundingClientRect: () => {
         const live = subAnchorRef.current
         if (live && live.isConnected) return live.getBoundingClientRect()
-        return snapshot
+        return rect ?? new DOMRect()
       },
     })
-    setSubPanel(next)
+    subMenu.hover(0, action.id)
+  }
+
+  /** 点击只负责展开：悬停已展开时再点一下不该把面板收掉，收起交给移开 / Esc */
+  function toggleSubPanel(action: DocBlockMenuActionEntry, event: ReactMouseEvent<HTMLButtonElement>) {
+    if (subMenu.isActive(0, action.id)) return
+    openSubPanel(action, event.currentTarget)
+  }
+
+  /** 悬停到某一行：带子菜单就切过去，其余（含置灰 / 只读）收起当前面板 */
+  function hoverAction(action: DocBlockMenuActionEntry, event: ReactMouseEvent<HTMLButtonElement>) {
+    const expandable = !action.disabled && !readonly && Boolean(action.submenu)
+    if (!expandable) {
+      subMenu.hover(0, null)
+      return
+    }
+    if (subMenu.isActive(0, action.id)) {
+      subMenu.enter()
+      return
+    }
+    openSubPanel(action, event.currentTarget)
   }
 
   function runType(entry: DocBlockMenuTypeEntry) {
@@ -169,25 +206,60 @@ export function BsDocumentBlockMenu({
     onExecute(commands)
   }
 
-  function runAlign(align: DocBlockMenuAlign) {
-    if (readonly || !path) return
+  /** 点击子菜单条目：执行它带来的命令（普通项 / 色板选择共用一条出口） */
+  function runSubEntry(commands: DocEditorCommand[]) {
+    if (readonly || !commands.length) return
     close()
-    onExecute(createDocBlockAlignCommands(path, align))
+    onExecute(commands)
   }
 
-  function runColor(color: string | null) {
-    if (readonly || !path) return
-    const commands = createDocBlockColorCommands(doc, path, color)
-    close()
-    if (commands.length) onExecute(commands)
+  /** 把整块内容写进剪贴板：HTML 保留结构，纯文本兜底 */
+  async function copyBlock(target: number[]): Promise<boolean> {
+    const content = serializeDocBlockContent(doc, target)
+    const ok = await copyHtmlAndPlainToClipboard(content.html, content.text)
+    showMessage(
+      ok ? t('commonDocEditor.blockCopied') : t('commonDocEditor.blockCopyFailed'),
+      ok ? 'success' : 'error',
+    )
+    return ok
+  }
+
+  /** 复制段落深链：宿主没注入 blockLink 时菜单已置灰，这里再兜一层 */
+  async function copyBlockLink(target: number[]): Promise<void> {
+    const url = blockLink?.(target) ?? null
+    if (!url) {
+      showMessage(t('commonDocEditor.blockLinkUnavailable'), 'error')
+      return
+    }
+    const ok = await copyTextToClipboard(url)
+    showMessage(
+      ok ? t('commonDocEditor.blockLinkCopied') : t('commonDocEditor.blockCopyFailed'),
+      ok ? 'success' : 'error',
+    )
   }
 
   function runAction(action: DocBlockMenuActionEntry, event: ReactMouseEvent<HTMLButtonElement>) {
     if (action.disabled || readonly || !path) return
-    if (action.id === 'color') return toggleSubPanel('color', event)
-    // 内核还没有缩进属性，但二级面板里的对齐可用
-    if (action.id === 'indent') return toggleSubPanel('indent', event)
-    setSubPanel(null)
+    if (action.submenu) return toggleSubPanel(action, event)
+    subMenu.close()
+    if (action.id === 'copy-url') {
+      void copyBlockLink(path)
+      close()
+      return
+    }
+    if (action.id === 'copy') {
+      void copyBlock(path)
+      close()
+      return
+    }
+    if (action.id === 'cut') {
+      // 剪切 = 复制成功后再删除；复制失败保留内容，避免用户误删
+      void copyBlock(path).then((ok) => {
+        if (ok) onExecute(createDocBlockDeleteCommands(doc, path))
+      })
+      close()
+      return
+    }
     if (action.id === 'delete') onExecute(createDocBlockDeleteCommands(doc, path))
     else if (action.id === 'insert-below') onExecute(createDocBlockInsertBelowCommands(doc, path))
     else return
@@ -206,7 +278,9 @@ export function BsDocumentBlockMenu({
         popupClass={panelClass}
         triggerClass=""
         closeOnClickOutside
-        extraTraps={() => [colorPanelRef.current, indentPanelRef.current]}
+        extraTraps={() =>
+          Array.from(document.querySelectorAll<HTMLElement>('[data-role="doc-block-submenu"]'))
+        }
         onUpdateModelValue={onUpdateModelValue}
       >
         <div className="flex flex-col">
@@ -250,7 +324,7 @@ export function BsDocumentBlockMenu({
 
           <div className="flex flex-col gap-0.5">
             {menuActions.map((action) => {
-              const expandable = action.id === 'color' || action.id === 'indent'
+              const expandable = Boolean(action.submenu)
               return (
                 <Fragment key={action.id}>
                   {action.divider ? (
@@ -259,7 +333,7 @@ export function BsDocumentBlockMenu({
                   <button
                     type="button"
                     disabled={action.disabled || readonly}
-                    aria-expanded={expandable ? subPanel === action.id : undefined}
+                    aria-expanded={expandable ? subMenu.isActive(0, action.id) : undefined}
                     data-role={`drag-menu-${action.id}`}
                     className={[
                       CW_GLASS_FROSTED_MENU_ITEM_CLASS,
@@ -268,6 +342,8 @@ export function BsDocumentBlockMenu({
                         : `${CW_GLASS_FROSTED_MENU_ITEM_HOVER_CLASS} cursor-pointer`,
                     ].join(' ')}
                     onMouseDown={(event) => event.preventDefault()}
+                    onMouseEnter={(event) => hoverAction(action, event)}
+                    onMouseLeave={subMenu.leave}
                     onClick={(event) => runAction(action, event)}
                   >
                     <DocGlyphIcon name={action.icon} className="text-[var(--text-color-secondary)]" />
@@ -283,10 +359,10 @@ export function BsDocumentBlockMenu({
         </div>
       </CwPopup>
 
-      {/* 字体颜色：从菜单行右侧浮出的色板 */}
+      {/* 子菜单：内容由被悬停那一行的 `submenu` 数据决定，条目自带 submenu 就继续往下一层递归 */}
       <CwPopup
-        ref={colorPopupRef}
-        modelValue={subPanel === 'color'}
+        ref={subPopupRef}
+        modelValue={Boolean(activeAction)}
         virtualReference={subReference}
         placement="right-start"
         trigger="manual"
@@ -295,66 +371,23 @@ export function BsDocumentBlockMenu({
         triggerClass=""
         closeOnClickOutside={false}
         onUpdateModelValue={(open) => {
-          if (!open) setSubPanel(null)
+          if (!open) subMenu.close()
         }}
       >
-        <div ref={colorPanelRef} className={colorPanelClass}>
-          <BsDocColorPalette
-            embedded
-            colors={DOC_TEXT_COLORS}
-            value={snapshot.color}
-            defaultLabel={t('commonDocEditor.defaultColor')}
-            defaultSwatch="var(--text-color-primary)"
-            onSelect={runColor}
+        {subContext ? (
+          <BsDocumentMenuPanel
+            entries={subEntries}
+            level={0}
+            path={submenuPath}
+            context={subContext}
+            controller={subMenu}
+            subPlugins={subPlugins}
+            popupClass={barePopupClass}
+            panelClass={subPanelClass}
+            readonly={readonly}
+            onRun={runSubEntry}
           />
-        </div>
-      </CwPopup>
-
-      {/* 缩进与对齐：缩进内核暂不支持，先置灰；对齐项可用 */}
-      <CwPopup
-        ref={indentPopupRef}
-        modelValue={subPanel === 'indent'}
-        virtualReference={subReference}
-        placement="right-start"
-        trigger="manual"
-        plugins={subPlugins}
-        popupClass={barePopupClass}
-        triggerClass=""
-        closeOnClickOutside={false}
-        onUpdateModelValue={(open) => {
-          if (!open) setSubPanel(null)
-        }}
-      >
-        <div ref={indentPanelRef} className={`${indentPanelClass} flex flex-col gap-0.5`}>
-          {DOC_BLOCK_MENU_INDENT_ITEMS.map((item) => (
-            <div
-              key={item.labelKey}
-              className={`${CW_GLASS_FROSTED_MENU_ITEM_CLASS} cursor-default opacity-40`}
-            >
-              <DocGlyphIcon name={item.icon} className="text-[var(--text-color-secondary)]" />
-              <span className="min-w-0 flex-1 truncate">{t(item.labelKey)}</span>
-            </div>
-          ))}
-          <span className="mx-1 my-1 h-px shrink-0 bg-[var(--border-color)]" />
-          {DOC_BLOCK_MENU_ALIGN_ITEMS.map((item) => (
-            <button
-              key={item.align}
-              type="button"
-              aria-pressed={item.align === snapshot.align}
-              className={[
-                CW_GLASS_FROSTED_MENU_ITEM_CLASS,
-                item.align === snapshot.align
-                  ? 'bg-[var(--bg-color-component-hover)] text-[var(--brand-color-6)] cursor-pointer'
-                  : `${CW_GLASS_FROSTED_MENU_ITEM_HOVER_CLASS} cursor-pointer`,
-              ].join(' ')}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => runAlign(item.align)}
-            >
-              <DocGlyphIcon name={item.icon} className="text-[var(--text-color-secondary)]" />
-              <span className="min-w-0 flex-1 truncate text-left">{t(item.labelKey)}</span>
-            </button>
-          ))}
-        </div>
+        ) : null}
       </CwPopup>
     </Fragment>
   )

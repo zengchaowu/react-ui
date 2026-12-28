@@ -2,6 +2,17 @@
 
 ## 0.8.5 (未发布)
 
+### 页签条支持横向滚动，切表自动把当前页签滚进可视区
+
+- 页签条把纵向滚轮转成横向位移，切换工作表后把当前页签滚进可视区（下拉 / 右键切换同样生效）；
+  判断逻辑复用 `@zengchaowu/shared` 的 `resolveHorizontalWheelDelta` / `computeHorizontalScrollDelta`。
+
+### 切换工作表不再自动选中 A1，并复位滚动位置
+
+- `CwExcelEditor` 的 `selectSheet` 与外部 `activeSheet` 变化改成：清空选区（不自动选中单元格）、
+  递增 `revision` 后调用 `CwEditableTable.refresh()` 复位横纵滚动并重测表头列宽；
+  同一张表的重复切换直接返回。
+
 ### 表格吸顶表头不再压住浮层
 
 - `CwDataTable` 根节点加 `isolate`（与 Vue 端同一份 class 常量）：表头 / 固定列的 z 值只在表格

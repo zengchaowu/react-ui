@@ -3,7 +3,7 @@ import type { ChangeEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactP
 import { downloadInBrowserResolved } from '@zengchaowu/shared/functions/download/downloadInBrowserResolved'
 import { createBrowserDownloadDepsFromGlobalThis } from '@zengchaowu/shared/functions/download/createBrowserDownloadDepsFromGlobalThis'
 import { CW_GLASS_FROSTED_MENU_CHROME_CLASS, CW_GLASS_FROSTED_MENU_ITEM_CLASS, CW_GLASS_FROSTED_MENU_ITEM_HOVER_CLASS, CW_GLASS_FROSTED_MENU_ITEM_SELECTED_CLASS } from '@zengchaowu/ui-shared/components/CwContextMenu/styles'
-import type { PopupPluginFunction } from '@zengchaowu/ui-shared/components/CwPopup/types/state'
+import type { PopupPluginFunction, VirtualElement } from '@zengchaowu/ui-shared/components/CwPopup/types/state'
 import { createDimensions } from '@zengchaowu/ui-shared/components/CwPopup/plugins/dimensions'
 import { createFlip } from '@zengchaowu/ui-shared/components/CwPopup/plugins/flip'
 import { createPosition } from '@zengchaowu/ui-shared/components/CwPopup/plugins/position'
@@ -13,33 +13,41 @@ import {
   DOC_IMAGE_ALIGN_ITEMS,
   DOC_IMAGE_CROP_HANDLES,
   DOC_IMAGE_FULL_CROP,
+  DOC_IMAGE_SIZE_PRESETS,
   DOC_IMAGE_STYLE_ITEMS,
   createDocImageAlignCommands,
-  createDocImageCropAttrs,
+  createDocImageCaptionAttrs,
+  createDocImageLinkAttrs,
   createDocImageReplaceAttrs,
   createDocImageResizeAttrs,
+  createDocImageRotateAttrs,
+  createDocImageSizeAttrs,
   createDocImageStyleCommands,
+  isFullDocImageCrop,
   readDocImageFileNaturalSize,
   readDocImageNaturalSize,
   readDocImageNodeNaturalSize,
   readDocImageNodeView,
   writeDocImageNaturalSize,
   resolveDocImageContainerWidth,
-  resolveDocImageCropContentStyle,
   resolveDocImageCropRectStyle,
   resolveDocImageCropStage,
   resolveDocImageCropStep,
   resolveDocImageDisplayBox,
   resolveDocImageNaturalSize,
   resolveDocImageResizeStep,
+  resolveDocImageRotateStyle,
   resolveDocImageSelection,
   resolveDocImageStyleClass,
   resolveDocImageWrapperStyle,
   isDocImageSelectionOnly,
 } from '@zengchaowu/ui-shared/components/BsDocumentEditor/image/docImageBlock'
 import type { DocNode } from '@zengchaowu/shared/functions/editor/doc/docTypes'
+import { createDocImageCropFile } from '@zengchaowu/ui-shared/components/BsDocumentEditor/image/docImageCropFile'
 import { CwPopup } from '../CwPopup/CwPopup'
 import { CwIcon } from '../CwIcon/CwIcon'
+import { CwInput } from '../CwInput/CwInput'
+import { CwButton } from '../CwButton/CwButton'
 import { DocGlyphIcon } from './DocGlyphIcon'
 import type { DocGlyphIconName } from '@zengchaowu/ui-shared/components/BsDocumentEditor/docGlyphIcons'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
@@ -109,10 +117,19 @@ export function BsDocumentImageBlock({
   const [containerWidth, setContainerWidth] = useState(0)
   const [alignMenuOpen, setAlignMenuOpen] = useState(false)
   const [styleMenuOpen, setStyleMenuOpen] = useState(false)
-  /** 裁剪态：进入后显示整张原图 + 裁剪框，确认时才写回节点属性 */
+  /** 尺寸 / 图注 / 链接共用一个浮层，锚定到被点击的工具条按钮 */
+  const [activePopup, setActivePopup] = useState<'size' | 'caption' | 'link' | null>(null)
+  const [popupReference, setPopupReference] = useState<VirtualElement | undefined>(undefined)
+  const [captionDraft, setCaptionDraft] = useState('')
+  const [linkDraft, setLinkDraft] = useState('')
+  /** 裁剪态：进入后显示整张原图 + 裁剪框，确认时栅格化成新图 */
   const [cropEditing, setCropEditing] = useState(false)
   /** 裁剪草稿：相对原图的比例 */
   const [cropDraft, setCropDraft] = useState<DocImageCropRect>({ ...DOC_IMAGE_FULL_CROP })
+  /** 裁剪态的原图元素：确认时直接拿它绘制，避免重新请求 */
+  const cropImgRef = useRef<HTMLImageElement | null>(null)
+  /** 正在生成并上传裁剪结果：避免回车连按重复上传 */
+  const [cropBusy, setCropBusy] = useState(false)
   /** 只有点选图片本身（选区恰好覆盖这张图片）才显示手柄与上方工具条；拖选包含图片时只留高亮边框 */
   const showControls = selected && !readonly && !selecting && isDocImageSelectionOnly({
     doc: state.doc,
@@ -137,13 +154,12 @@ export function BsDocumentImageBlock({
     )
   }, [persistedNatural?.width, persistedNatural?.height, view.src])
 
-  /** 展示宽高：按原图比例换算，并受正文栏宽度约束（裁剪过按裁剪后的比例） */
+  /** 展示宽高：按原图比例换算，并受正文栏宽度约束 */
   const box = resolveDocImageDisplayBox({
     width: dragWidth ?? view.width,
     naturalWidth: natural.width,
     naturalHeight: natural.height,
     containerWidth,
-    crop: view.crop,
   })
 
   /** 裁剪态的舞台：显示整张原图，裁剪框叠在上面 */
@@ -153,7 +169,6 @@ export function BsDocumentImageBlock({
     naturalWidth: natural.width,
     naturalHeight: natural.height,
     containerWidth,
-    crop: view.crop,
   })
 
   const wrapperStyle = cropEditing
@@ -173,16 +188,18 @@ export function BsDocumentImageBlock({
           inline,
           align: view.align,
         }),
-        // 已知原图尺寸时用 aspect-ratio 预留高度：重挂时图片还没 load 也不会先塌成占位高度
-        ...(natural.width > 0 && natural.height > 0
+        // 已知原图尺寸时用 aspect-ratio 预留高度：重挂时图片还没 load 也不会先塌成占位高度；
+        // 有图注时不锁宽高比，否则图注会被挤到固定高度之外
+        ...(natural.width > 0 && natural.height > 0 && !view.caption
           ? { aspectRatio: `${box.width} / ${box.height}` }
           : {}),
       }
 
-  /** 正常展示：裁剪过的图片按比例放大并位移，只露出裁剪区域 */
-  const imageStyle: Record<string, string> = view.crop && !cropEditing
-    ? resolveDocImageCropContentStyle(view.crop)
-    : { width: '100%' }
+  /** 正常展示：图片铺满图片框，旋转叠加在最外层 */
+  const imageStyle: Record<string, string> = {
+    width: '100%',
+    ...resolveDocImageRotateStyle(view.rotate),
+  }
   const cropRectStyle = resolveDocImageCropRectStyle(cropDraft)
 
   function measure() {
@@ -309,11 +326,43 @@ export function BsDocumentImageBlock({
     startY: 0,
   })
 
-  /** 确认裁剪：写回裁剪区域与新的展示宽度（裁剪结果的实际宽度） */
-  function confirmCrop() {
-    const crop = cropDraft
-    setCropEditing(false)
-    updateAttrs(createDocImageCropAttrs(crop, cropStage.width * crop.width))
+  /**
+   * 确认裁剪：把裁剪结果栅格化成新图上传，用新地址覆盖原图。
+   *
+   * 裁剪框没有拖动过时不产生新图；栅格化或上传失败时保持原图不变，只退出裁剪态。
+   */
+  async function confirmCrop() {
+    if (cropBusy) return
+    const crop = { ...cropDraft }
+    const image = cropImgRef.current
+    if (!image || !uploadImage || isFullDocImageCrop(crop)) {
+      setCropEditing(false)
+      return
+    }
+    const displayWidth = Math.max(1, Math.round(cropStage.width * crop.width))
+    setCropBusy(true)
+    try {
+      const file = await createDocImageCropFile({ image, crop, fileName: view.alt || undefined })
+      if (file) {
+        const [result, naturalSize] = await Promise.all([uploadImage(file), readDocImageFileNaturalSize(file)])
+        const attrs: Record<string, unknown> = {
+          src: result.publicUrl,
+          alt: view.alt || file.name,
+          width: displayWidth,
+          offsetX: null,
+        }
+        if (naturalSize) {
+          attrs.naturalWidth = naturalSize.width
+          attrs.naturalHeight = naturalSize.height
+        }
+        updateAttrs(attrs)
+      }
+    } catch (error) {
+      console.warn('[bs-document-image] crop failed', error)
+    } finally {
+      setCropBusy(false)
+      setCropEditing(false)
+    }
   }
 
   /** 取消裁剪：丢弃草稿，节点保持原样 */
@@ -321,10 +370,10 @@ export function BsDocumentImageBlock({
     setCropEditing(false)
   }
 
-  /** 进入裁剪：从当前裁剪区域（未裁剪则为整图）开始拖 */
+  /** 进入裁剪：从整图开始拖，确认后栅格化成新图覆盖原图 */
   function enterCrop() {
-    if (!showControls) return
-    setCropDraft(view.crop ? { ...view.crop } : { ...DOC_IMAGE_FULL_CROP })
+    if (!showControls || !uploadImage) return
+    setCropDraft({ ...DOC_IMAGE_FULL_CROP })
     setCropEditing(true)
     setAlignMenuOpen(false)
   }
@@ -438,11 +487,48 @@ export function BsDocumentImageBlock({
     setStyleMenuOpen(false)
   }
 
+  /** 打开尺寸 / 图注 / 链接浮层，锚定到被点击的工具条按钮 */
+  function openToolbarPopup(kind: 'size' | 'caption' | 'link', event: ReactMouseEvent<HTMLButtonElement>) {
+    const anchor = event.currentTarget
+    const rect = anchor.getBoundingClientRect()
+    setPopupReference({ getBoundingClientRect: () => rect })
+    setCaptionDraft(view.caption)
+    setLinkDraft(view.href)
+    setActivePopup(kind)
+    setAlignMenuOpen(false)
+    setStyleMenuOpen(false)
+  }
+
+  function applySize(ratio: number) {
+    updateAttrs(createDocImageSizeAttrs(ratio, containerWidth || box.width))
+    setActivePopup(null)
+  }
+
+  function applyCaption() {
+    updateAttrs(createDocImageCaptionAttrs(captionDraft))
+    setActivePopup(null)
+  }
+
+  function applyLink() {
+    updateAttrs(createDocImageLinkAttrs(linkDraft))
+    setActivePopup(null)
+  }
+
+  /** 顺时针旋转 90° */
+  function rotateImage() {
+    updateAttrs(createDocImageRotateAttrs(view.rotate))
+  }
+
+  /** 双击图片打开图片链接 */
+  function openImageLink() {
+    if (view.href) window.open(view.href, '_blank', 'noopener,noreferrer')
+  }
+
   /**
    * 图片选中工具条：分组顺序与参考稿一致。
    *
    * 依次是「提取文字 / 下载」「样式（子弹层）/ 尺寸 / 裁剪」「图注 / 链接」
-   * 「旋转 / 对齐」「替换 / 评论」；除下载、样式、裁剪、对齐、替换外均置灰。
+   * 「旋转 / 对齐」「替换 / 评论」；裁剪需要宿主提供上传能力，缺省时置灰。
    */
   const toolbarGroups: DocImageToolbarItem[][] = [
     [
@@ -450,15 +536,20 @@ export function BsDocumentImageBlock({
       { id: 'download', icon: 'image-download', label: t('commonDocEditor.imageDownload') },
     ],
     [
-      { id: 'size', icon: 'image-size', label: t('commonDocEditor.imageSize'), disabled: true },
-      { id: 'crop', icon: 'image-crop', label: t('commonDocEditor.imageCrop') },
+      { id: 'size', icon: 'image-size', label: t('commonDocEditor.imageSize') },
+      {
+        id: 'crop',
+        icon: 'image-crop',
+        label: t('commonDocEditor.imageCrop'),
+        disabled: !uploadImage,
+      },
     ],
     [
-      { id: 'caption', icon: 'paragraph', label: t('commonDocEditor.imageCaption'), disabled: true },
-      { id: 'link', icon: 'image-link', label: t('commonDocEditor.imageLink'), disabled: true },
+      { id: 'caption', icon: 'paragraph', label: t('commonDocEditor.imageCaption') },
+      { id: 'link', icon: 'image-link', label: t('commonDocEditor.imageLink') },
     ],
     [
-      { id: 'rotate', icon: 'image-rotate', label: t('commonDocEditor.imageRotateLeft'), disabled: true },
+      { id: 'rotate', icon: 'image-rotate', label: t('commonDocEditor.imageRotateLeft') },
     ],
     [
       { id: 'replace', icon: 'image-replace', label: t('commonDocEditor.imageReplace') },
@@ -470,10 +561,12 @@ export function BsDocumentImageBlock({
   const alignGlyph: DocGlyphIconName =
     view.align === 'center' ? 'align-center' : view.align === 'right' ? 'align-right' : 'align-left'
 
-  function onToolbarItem(id: string) {
+  function onToolbarItem(id: string, event: ReactMouseEvent<HTMLButtonElement>) {
     if (id === 'download') void downloadImage()
     else if (id === 'replace') fileRef.current?.click()
     else if (id === 'crop') enterCrop()
+    else if (id === 'size' || id === 'caption' || id === 'link') openToolbarPopup(id, event)
+    else if (id === 'rotate') rotateImage()
   }
 
   return (
@@ -494,6 +587,7 @@ export function BsDocumentImageBlock({
           className="bs-doc-crop-stage relative block h-full w-full select-none overflow-hidden"
         >
           <img
+            ref={cropImgRef}
             src={view.src}
             alt={view.alt}
             className="block h-full w-full select-none"
@@ -536,9 +630,21 @@ export function BsDocumentImageBlock({
             style={imageStyle}
             onLoad={measure}
             onClick={selectSelf}
+            onDoubleClick={(event) => {
+              event.stopPropagation()
+              openImageLink()
+            }}
           />
         </span>
       )}
+
+      {/* 图注：图片下方的一行说明文字 */}
+      {!cropEditing && view.caption ? (
+        <span
+          className="bs-doc-image-caption mt-1 block px-1 text-center text-xs leading-snug text-[var(--text-color-secondary)]"
+          data-role="imageCaption"
+        >{view.caption}</span>
+      ) : null}
 
       <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onReplaceFile} />
 
@@ -675,7 +781,7 @@ export function BsDocumentImageBlock({
                   data-role={`imageInlineToolbar-${item.id}`}
                   onClick={(event) => {
                     event.stopPropagation()
-                    onToolbarItem(item.id)
+                    onToolbarItem(item.id, event)
                   }}
                 >
                   <DocGlyphIcon name={item.icon} />
@@ -749,6 +855,81 @@ export function BsDocumentImageBlock({
           ))}
         </span>
       ) : null}
+
+      {/* 尺寸 / 图注 / 链接：从被点击的工具条按钮下方浮出 */}
+      <CwPopup
+        modelValue={activePopup !== null}
+        virtualReference={popupReference}
+        placement="bottom-start"
+        trigger="manual"
+        plugins={alignPlugins}
+        popupClass={`${CW_GLASS_FROSTED_MENU_CHROME_CLASS} ![box-shadow:var(--shadow-2)] w-[16rem] p-2`}
+        triggerClass=""
+        closeOnClickOutside
+        onUpdateModelValue={(open) => {
+          if (!open) setActivePopup(null)
+        }}
+      >
+        {activePopup === 'size' ? (
+          <div className="flex flex-col gap-1">
+            {DOC_IMAGE_SIZE_PRESETS.map((preset) => (
+              <button
+                key={preset.ratio}
+                type="button"
+                className={`${CW_GLASS_FROSTED_MENU_ITEM_CLASS} ${CW_GLASS_FROSTED_MENU_ITEM_HOVER_CLASS}`}
+                data-role={`imageSize-${preset.ratio}`}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  applySize(preset.ratio)
+                }}
+              >
+                <span className="min-w-0 flex-1 text-left">{t(preset.labelKey)}</span>
+              </button>
+            ))}
+          </div>
+        ) : activePopup === 'caption' ? (
+          <div className="flex items-center gap-2">
+            <CwInput
+              value={captionDraft}
+              className="min-w-0 flex-1"
+              size="medium"
+              clearable={false}
+              placeholder={t('commonDocEditor.imageCaptionPlaceholder')}
+              onChange={setCaptionDraft}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  applyCaption()
+                }
+              }}
+            />
+            <CwButton type="primary" size="medium" onClick={applyCaption}>
+              {t('commonDocEditor.linkSave')}
+            </CwButton>
+          </div>
+        ) : activePopup === 'link' ? (
+          <div className="flex items-center gap-2">
+            <CwInput
+              value={linkDraft}
+              className="min-w-0 flex-1"
+              size="medium"
+              clearable={false}
+              placeholder={t('commonDocEditor.imageLinkPlaceholder')}
+              onChange={setLinkDraft}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  applyLink()
+                }
+              }}
+            />
+            <CwButton type="primary" size="medium" onClick={applyLink}>
+              {t('commonDocEditor.linkSave')}
+            </CwButton>
+          </div>
+        ) : null}
+      </CwPopup>
 
       {showControls && !cropEditing ? (
         <>

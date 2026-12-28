@@ -95,6 +95,39 @@ export function BsDocumentTableToolbar({ state, actions }: BsDocumentTableToolba
       <button
         type="button"
         tabIndex={-1}
+        className={`${buttonClass} disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent`}
+        disabled={!state.canMerge}
+        title={t('commonDocEditor.tableMergeCells')}
+        onClick={() => actions.mergeCells()}
+      >
+        <svg width="16" height="16" fill="none" viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" stroke="currentColor" />
+          <path d="M8 2.5v11" stroke="currentColor" strokeDasharray="1.5 1.5" />
+          <path d="M3.5 8h2M12.5 8h-2M6.4 6.6 8 8l-1.6 1.4M9.6 6.6 8 8l1.6 1.4" stroke="currentColor" strokeLinecap="round" />
+        </svg>
+        <span>{t('commonDocEditor.tableMergeCells')}</span>
+      </button>
+
+      <button
+        type="button"
+        tabIndex={-1}
+        className={`${buttonClass} disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent`}
+        disabled={!state.canUnmerge}
+        title={t('commonDocEditor.tableUnmergeCells')}
+        onClick={() => actions.unmergeCells()}
+      >
+        <svg width="16" height="16" fill="none" viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" stroke="currentColor" />
+          <path d="M8 2.5v11" stroke="currentColor" />
+          <path d="M5.4 8h-1.9M10.6 8h1.9M6.8 6.6 5.4 8l1.4 1.4M9.2 6.6 10.6 8l-1.4 1.4" stroke="currentColor" strokeLinecap="round" />
+        </svg>
+        <span>{t('commonDocEditor.tableUnmergeCells')}</span>
+      </button>
+      <span className={dividerClass} aria-hidden="true" />
+
+      <button
+        type="button"
+        tabIndex={-1}
         className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-[var(--text-color-secondary)] transition-colors hover:bg-[var(--bg-color-component-hover)] hover:text-[var(--text-color-primary)]"
         aria-label={t('commonDocEditor.tableDelete')}
         title={t('commonDocEditor.tableDelete')}

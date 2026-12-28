@@ -16,6 +16,7 @@ import {
   docMarkClassNames,
   docMarkHref,
   docMarkStyles,
+  docNodeIndentStyle,
   docNodeKind,
   docNodeTag,
   docNodeTextAlign,
@@ -51,6 +52,7 @@ const CONTAINER_CLASS: Record<string, string> = {
   listItem: 'my-[0.12em]',
   blockquote:
     'my-[0.65em] border-l-[3px] border-[var(--border-color)] py-[0.15rem] pl-[0.85rem] text-[var(--text-color-secondary)]',
+  callout: 'bs-doc-callout',
 }
 
 /**
@@ -87,7 +89,10 @@ export function BsDocumentNode({ node, path }: BsDocumentNodeProps) {
 
   const blockStyle: CSSProperties = (() => {
     const align = docNodeTextAlign(node)
-    return align ? { textAlign: align } : {}
+    return {
+      ...docNodeIndentStyle(node),
+      ...(align ? { textAlign: align } : {}),
+    }
   })()
 
   /** 空段落占位符只挂在整篇文档的第一个叶子块上 */

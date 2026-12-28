@@ -44,6 +44,12 @@ const zhCN = {
   split: {
     dividerLabel: '拖拽分隔条调整面板大小',
   },
+  workbenchAiPanel: {
+    welcomeSubtitle: '描述你想完成的任务，剩下的交给我',
+    welcomeFeature1: '梳理当前项目与文档的进展',
+    welcomeFeature2: '基于已有资料起草与改写',
+    welcomeFeature3: '检索知识库并给出引用来源',
+  },
   pushAside: {
     close: '关闭侧栏',
   },
@@ -94,6 +100,12 @@ const en = {
   },
   split: {
     dividerLabel: 'Drag the divider to resize panels',
+  },
+  workbenchAiPanel: {
+    welcomeSubtitle: 'Describe what you want to finish, and leave the rest to me',
+    welcomeFeature1: 'Summarize progress across the current project and documents',
+    welcomeFeature2: 'Draft and rewrite from existing materials',
+    welcomeFeature3: 'Search the knowledge base with cited sources',
   },
   pushAside: {
     close: 'Close sidebar',

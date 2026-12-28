@@ -319,7 +319,20 @@ export default function CwChatMessageCellOwn({
                 />
               ) : isWorkspaceLayout ? (
                 <div className={workspaceOwnChromeClass}>
-                  <div className={workspaceOwnChromeBodyClass}>
+                  {/* 空白处 / 内边距也等同点正文：链接与按钮保持原行为 */}
+                  <div
+                    className={workspaceOwnChromeBodyClass}
+                    onClick={(event) => {
+                      const target = event.target
+                      if (
+                        target instanceof Element &&
+                        target.closest('a, button, [role="button"]')
+                      ) {
+                        return
+                      }
+                      onBubblesClick()
+                    }}
+                  >
                     {message.contextAttachments?.length ? (
                       <div className="mb-1.5 flex flex-wrap items-center gap-1">
                         {message.contextAttachments.map((ctxIcon, ctxIndex) => (
@@ -342,10 +355,7 @@ export default function CwChatMessageCellOwn({
                     />
                   </div>
                   <div
-                    className={[
-                      workspaceOwnActionRailClass,
-                      canStopOwnMessage ? 'items-center' : 'items-end pb-2.5',
-                    ].join(' ')}
+                    className={[workspaceOwnActionRailClass, 'items-center'].join(' ')}
                   >
                     {canStopOwnMessage ? (
                       <button

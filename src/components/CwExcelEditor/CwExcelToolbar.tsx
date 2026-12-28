@@ -15,6 +15,7 @@ import { createDimensions } from '@zengchaowu/ui-shared/components/CwPopup/plugi
 import { createPosition } from '@zengchaowu/ui-shared/components/CwPopup/plugins/position'
 import { createOffset } from '@zengchaowu/ui-shared/components/CwPopup/plugins/offset'
 import { createFlip } from '@zengchaowu/ui-shared/components/CwPopup/plugins/flip'
+import { createAdaptiveHeight } from '@zengchaowu/ui-shared/components/CwPopup/plugins/adaptive-height'
 import { createPreventOverflow } from '@zengchaowu/ui-shared/components/CwPopup/plugins/prevent-overflow'
 import type {
   CwExcelEditorTexts,
@@ -30,11 +31,11 @@ export interface CwExcelToolbarProps {
 }
 
 /** 工具栏图标：直接渲染参考 SVG（ui-shared 的 EXCEL_TOOLBAR_ICONS），三端同一份图形 */
-function ToolbarIcon({ name, large = false }: { name: CwExcelToolbarIconName; large?: boolean }) {
+function ToolbarIcon({ name }: { name: CwExcelToolbarIconName }) {
   const icon = EXCEL_TOOLBAR_ICONS[name]
   return (
     <svg
-      className={large ? 'h-5 w-5 shrink-0' : 'h-4 w-4 shrink-0'}
+      className="h-4 w-4 shrink-0"
       viewBox={icon.viewBox}
       fill="none"
       aria-hidden="true"
@@ -71,18 +72,21 @@ function InsertMenuIcon({ name }: { name: CwExcelInsertMenuIconName }) {
   )
 }
 
+// 插入菜单条目多，视口不够高时按可用高度收缩并滚动，避免被窗口底部裁掉
 const insertPopupPlugins = [
   createDimensions(),
   createPosition(),
   createOffset({ offset: 4 }),
   createFlip({ padding: 8 }),
+  createAdaptiveHeight({ padding: 8 }),
   createPreventOverflow({ padding: 8 }),
 ]
 
 /**
- * 表格顶部工具栏（React 端）：严格按 WPS 双行工具栏布局排列，
- * 行高 24px × 2、纯图标按钮 24×24（16px 图标）、大按钮 32px+ / 48px（20px 图标 + 11px 文案）。
- * 图标使用参考工具栏 SVG；模型暂未支持的按钮保留并置灰（disabled TODO）。
+ * 表格顶部工具栏（React 端）：与 Vue 端、文档工具栏同一套视觉契约。
+ *
+ * 单行 `flex-wrap` 自动换行、28px 见方按钮、按钮之间 `gap-0.5`、组间 16px 竖分隔线、
+ * 激活态用品牌色淡底；模型暂未支持的按钮保留并置灰（disabled TODO）。
  */
 export function CwExcelToolbar({ state, actions, texts }: CwExcelToolbarProps) {
   const [fontColorOpen, setFontColorOpen] = useState(false)
@@ -124,6 +128,22 @@ export function CwExcelToolbar({ state, actions, texts }: CwExcelToolbarProps) {
     { value: 'left', icon: 'alignLeft', label: texts.toolbarAlignLeft },
     { value: 'center', icon: 'alignCenter', label: texts.toolbarAlignCenter },
     { value: 'right', icon: 'alignRight', label: texts.toolbarAlignRight },
+  ]
+
+  /** 数字格式组：均未接入内核，统一渲染成置灰图标按钮 */
+  const numberFormatButtons: { icon: CwExcelToolbarIconName; label: string }[] = [
+    { icon: 'currency', label: texts.toolbarCurrency },
+    { icon: 'percent', label: texts.toolbarPercent },
+    { icon: 'decimalIncrease', label: texts.toolbarDecimalIncrease },
+    { icon: 'decimalDecrease', label: texts.toolbarDecimalDecrease },
+  ]
+
+  /** 条件格式组：均未接入内核，统一渲染成置灰图标按钮 */
+  const formatButtons: { icon: CwExcelToolbarIconName; label: string }[] = [
+    { icon: 'conditional', label: texts.toolbarConditionalFormatting },
+    { icon: 'duplicate', label: texts.toolbarDuplicate },
+    { icon: 'filter', label: texts.toolbarFilter },
+    { icon: 'more', label: texts.toolbarMore },
   ]
 
   /** 已实现的插入项按状态放开，其余保持置灰 */
@@ -175,549 +195,451 @@ export function CwExcelToolbar({ state, actions, texts }: CwExcelToolbarProps) {
       aria-label={texts.toolbar}
       onMouseDown={onToolbarMouseDown}
     >
-      <div className={excelToolbarBase.bar}>
-        {/* 菜单 / 插入（大按钮 32×48） */}
-        <div className={excelToolbarBase.group}>
-          <button
-            type="button"
-            className={excelToolbarBase.bigButton}
-            disabled
-            title={texts.toolbarMenu}
-            aria-label={texts.toolbarMenu}
-          >
-            <ToolbarIcon name="menu" large />
-            <span className={excelToolbarBase.bigButtonLabel}>{texts.toolbarMenu}</span>
-          </button>
-          <CwPopup
-            modelValue={insertOpen}
-            placement="bottom-start"
-            trigger="manual"
-            plugins={insertPopupPlugins}
-            popupClass={excelToolbarBase.insertMenuPopup}
-            triggerClass="inline-flex"
-            closeOnClickOutside
-            onUpdateModelValue={setInsertOpen}
-            triggerSlot={
-              <button
-                type="button"
-                className={excelToolbarBase.bigButton}
-                disabled={state.readonly}
-                aria-label={texts.toolbarInsert}
-                title={texts.toolbarInsert}
-                aria-haspopup="menu"
-                aria-expanded={insertOpen ? 'true' : 'false'}
-                onClick={() => setInsertOpen((open) => !open)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Escape') setInsertOpen(false)
-                }}
-              >
-                <ToolbarIcon name="insert" large />
-                <span className={excelToolbarBase.bigButtonLabel}>{texts.toolbarInsert}</span>
-              </button>
-            }
-          >
-            <div
-              role="menu"
-              className={excelToolbarBase.insertMenu}
-              tabIndex={-1}
+      {/* 菜单 / 插入 */}
+      <div className={excelToolbarBase.group}>
+        <button
+          type="button"
+          className={excelToolbarBase.button}
+          disabled
+          title={texts.toolbarMenu}
+          aria-label={texts.toolbarMenu}
+        >
+          <ToolbarIcon name="menu" />
+        </button>
+        <CwPopup
+          modelValue={insertOpen}
+          placement="bottom-start"
+          trigger="manual"
+          plugins={insertPopupPlugins}
+          popupClass={excelToolbarBase.insertMenuPopup}
+          triggerClass="inline-flex"
+          closeOnClickOutside
+          onUpdateModelValue={setInsertOpen}
+          triggerSlot={
+            <button
+              type="button"
+              className={[excelToolbarBase.button, insertOpen ? excelToolbarBase.buttonActive : '']
+                .filter(Boolean)
+                .join(' ')}
+              disabled={state.readonly}
+              aria-label={texts.toolbarInsert}
+              title={texts.toolbarInsert}
+              aria-haspopup="menu"
+              aria-expanded={insertOpen ? 'true' : 'false'}
+              onClick={() => setInsertOpen((open) => !open)}
               onKeyDown={(event) => {
                 if (event.key === 'Escape') setInsertOpen(false)
               }}
             >
-              {CW_EXCEL_INSERT_MENU_GROUPS.map((group, groupIndex) => (
-                <Fragment key={groupIndex}>
-                  {groupIndex > 0 ? (
-                    <div
-                      role="separator"
-                      aria-hidden="true"
-                      className={excelToolbarBase.insertMenuSeparator}
-                    />
-                  ) : null}
-                  {group.map((item) => (
-                    <button
-                      key={item.key}
-                      type="button"
-                      role="menuitem"
-                      data-excel-insert-item={item.key}
-                      disabled={isInsertItemDisabled(item.key, item.disabled)}
-                      className={excelToolbarBase.insertMenuItem}
-                      onClick={() => onInsertItem(item.key)}
-                    >
-                      <span className={excelToolbarBase.insertMenuIcon} aria-hidden="true">
-                        <InsertMenuIcon name={item.icon} />
-                      </span>
-                      <span className={excelToolbarBase.insertMenuLabel}>{texts[item.textKey]}</span>
-                      {item.shortcut ? (
-                        <span className={excelToolbarBase.insertMenuShortcut} aria-hidden="true">
-                          {item.shortcut.map((key) => (
-                            <kbd key={key} className={excelToolbarBase.insertMenuKbd}>
-                              {key}
-                            </kbd>
-                          ))}
-                        </span>
-                      ) : item.submenu ? (
-                        <span className={excelToolbarBase.insertMenuSubmenuArrow} aria-hidden="true">
-                          <InsertMenuIcon name="submenuArrow" />
-                        </span>
-                      ) : null}
-                    </button>
-                  ))}
-                </Fragment>
-              ))}
-            </div>
-          </CwPopup>
-        </div>
-
-        <span className={excelToolbarBase.divider} aria-hidden="true" />
-
-        {/* 行1：撤销 / 重做；行2：格式刷 / 清除格式 */}
-        <div className={excelToolbarBase.group}>
-          <div className={excelToolbarBase.rows}>
-            <div className={excelToolbarBase.row}>
-              <button
-                type="button"
-                className={excelToolbarBase.button}
-                disabled={state.readonly || !state.canUndo}
-                title={texts.undo}
-                aria-label={texts.undo}
-                onClick={() => actions.undo()}
-              >
-                <ToolbarIcon name="undo" />
-              </button>
-              <button
-                type="button"
-                className={excelToolbarBase.button}
-                disabled={state.readonly || !state.canRedo}
-                title={texts.redo}
-                aria-label={texts.redo}
-                onClick={() => actions.redo()}
-              >
-                <ToolbarIcon name="redo" />
-              </button>
-            </div>
-            <div className={excelToolbarBase.row}>
-              <button
-                type="button"
-                className={excelToolbarBase.button}
-                disabled
-                title={texts.toolbarBrush}
-                aria-label={texts.toolbarBrush}
-              >
-                <ToolbarIcon name="brush" />
-              </button>
-              <button
-                type="button"
-                className={excelToolbarBase.button}
-                disabled={state.readonly}
-                title={texts.toolbarClearFormat}
-                aria-label={texts.toolbarClearFormat}
-                onClick={() => actions.clearFormat()}
-              >
-                <ToolbarIcon name="eraser" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <span className={excelToolbarBase.divider} aria-hidden="true" />
-
-        {/* 行1：字体(106) / 字号(48) / 字体色(34)；行2：B I U S / 边框(34) / 填充(34) */}
-        <div className={excelToolbarBase.group}>
-          <div className={excelToolbarBase.rows}>
-            <div className={excelToolbarBase.row}>
-              <div className="w-[6.625rem]">
-                <button
-                  type="button"
-                  className={`${excelToolbarBase.selectTrigger} w-[6.625rem]`}
-                  disabled
-                  title={texts.toolbarFontFamilyTitle}
-                  aria-label={texts.toolbarFontFamilyTitle}
-                >
-                  <span className={`${excelToolbarBase.selectLabel} ${excelToolbarBase.buttonLabel}`}>{texts.toolbarFontFamily}</span>
-                  <ToolbarArrow />
-                </button>
-              </div>
-              <div className="w-12">
-                <CwDropdown
-                  items={fontSizeItems}
-                  size="small"
-                  onSelect={(value) => actions.setFontSize(Number(value))}
-                  triggerSlot={(scope) => (
-                    <button
-                      type="button"
-                      className={`${excelToolbarBase.selectTrigger} w-12`}
-                      disabled={state.readonly}
-                      aria-label={texts.toolbarFontSize}
-                      title={texts.toolbarFontSize}
-                      onClick={scope.toggle}
-                    >
-                      <span className={`${excelToolbarBase.selectLabel} tabular-nums`}>{state.fontSize}</span>
-                      <ToolbarArrow />
-                    </button>
-                  )}
-                />
-              </div>
-
-              <div className="relative flex h-6 items-center">
-                <button
-                  type="button"
-                  className={[excelToolbarBase.colorButton, fontColorOpen ? excelToolbarBase.buttonActive : '']
-                    .filter(Boolean)
-                    .join(' ')}
-                  disabled={state.readonly}
-                  title={texts.toolbarFontColor}
-                  aria-label={texts.toolbarFontColor}
-                  aria-expanded={fontColorOpen}
-                  onClick={() => setFontColorOpen((open) => !open)}
-                >
-                  <span className={excelToolbarBase.colorSwatch}>
-                    <ToolbarIcon name="fontColor" />
-                    <span
-                      className={excelToolbarBase.colorBar}
-                      style={{ backgroundColor: state.color || 'var(--cw-excel-text)' }}
-                      aria-hidden="true"
-                    />
-                  </span>
-                  <ToolbarArrow />
-                </button>
-                {fontColorOpen ? (
-                  <>
-                    <div className="fixed inset-0 z-[var(--z-index-sticky)]" onClick={() => setFontColorOpen(false)} />
-                    <div className="absolute left-0 top-full z-[var(--z-index-float)] mt-1">
-                      <CwExcelColorPalette
-                        colors={EXCEL_TEXT_COLORS}
-                        value={state.color}
-                        defaultLabel={texts.toolbarDefaultColor}
-                        defaultSwatch="var(--cw-excel-text)"
-                        onSelect={applyFontColor}
-                      />
-                    </div>
-                  </>
+              <ToolbarIcon name="insert" />
+            </button>
+          }
+        >
+          <div
+            role="menu"
+            className={excelToolbarBase.insertMenu}
+            tabIndex={-1}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') setInsertOpen(false)
+            }}
+          >
+            {CW_EXCEL_INSERT_MENU_GROUPS.map((group, groupIndex) => (
+              <Fragment key={groupIndex}>
+                {groupIndex > 0 ? (
+                  <div
+                    role="separator"
+                    aria-hidden="true"
+                    className={excelToolbarBase.insertMenuSeparator}
+                  />
                 ) : null}
-              </div>
-            </div>
-
-            <div className={excelToolbarBase.row}>
-              {markButtons.map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  className={[excelToolbarBase.button, item.active ? excelToolbarBase.buttonActive : '']
-                    .filter(Boolean)
-                    .join(' ')}
-                  disabled={state.readonly}
-                  title={item.label}
-                  aria-label={item.label}
-                  aria-pressed={item.active}
-                  onClick={() => onMarkClick(item.key)}
-                >
-                  <ToolbarIcon name={item.icon} />
-                </button>
-              ))}
-
-              <CwDropdown
-                items={borderItems}
-                size="small"
-                onSelect={onBorderSelect}
-                triggerSlot={(scope) => (
+                {group.map((item) => (
                   <button
+                    key={item.key}
                     type="button"
-                    className={[excelToolbarBase.colorButton, state.hasBorder ? excelToolbarBase.buttonActive : '']
-                      .filter(Boolean)
-                      .join(' ')}
-                    disabled={state.readonly}
-                    title={texts.toolbarBorders}
-                    aria-label={texts.toolbarBorders}
-                    onClick={scope.toggle}
+                    role="menuitem"
+                    data-excel-insert-item={item.key}
+                    disabled={isInsertItemDisabled(item.key, item.disabled)}
+                    className={excelToolbarBase.insertMenuItem}
+                    onClick={() => onInsertItem(item.key)}
                   >
-                    <ToolbarIcon name="border" />
-                    <ToolbarArrow />
-                  </button>
-                )}
-              />
-
-              <div className="relative flex h-6 items-center">
-                <button
-                  type="button"
-                  className={[excelToolbarBase.colorButton, fillColorOpen ? excelToolbarBase.buttonActive : '']
-                    .filter(Boolean)
-                    .join(' ')}
-                  disabled={state.readonly}
-                  title={texts.toolbarFillColor}
-                  aria-label={texts.toolbarFillColor}
-                  aria-expanded={fillColorOpen}
-                  onClick={() => setFillColorOpen((open) => !open)}
-                >
-                  <span className={excelToolbarBase.colorSwatch}>
-                    <ToolbarIcon name="fill" />
-                    <span
-                      className={excelToolbarBase.colorBar}
-                      style={{ backgroundColor: state.fill || 'transparent' }}
-                      aria-hidden="true"
-                    />
-                  </span>
-                  <ToolbarArrow />
-                </button>
-                {fillColorOpen ? (
-                  <>
-                    <div className="fixed inset-0 z-[var(--z-index-sticky)]" onClick={() => setFillColorOpen(false)} />
-                    <div className="absolute left-0 top-full z-[var(--z-index-float)] mt-1">
-                      <CwExcelColorPalette
-                        colors={EXCEL_FILL_COLORS}
-                        value={state.fill}
-                        defaultLabel={texts.toolbarNoFill}
-                        onSelect={applyFillColor}
-                      />
-                    </div>
-                  </>
-                ) : null}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <span className={excelToolbarBase.divider} aria-hidden="true" />
-
-        {/* 行1：垂直对齐 ×3 + 增加缩进；行2：水平对齐 ×3 + 减少缩进 */}
-        <div className={excelToolbarBase.group}>
-          <div className={excelToolbarBase.rows}>
-            <div className={excelToolbarBase.row}>
-              {verticalButtons.map((item) => (
-                <button
-                  key={item.label}
-                  type="button"
-                  className={excelToolbarBase.button}
-                  disabled
-                  title={item.label}
-                  aria-label={item.label}
-                >
-                  <ToolbarIcon name={item.icon} />
-                </button>
-              ))}
-              <button
-                type="button"
-                className={excelToolbarBase.button}
-                disabled
-                title={texts.toolbarIndentIncrease}
-                aria-label={texts.toolbarIndentIncrease}
-              >
-                <ToolbarIcon name="indentIncrease" />
-              </button>
-            </div>
-
-            <div className={excelToolbarBase.row}>
-              {alignButtons.map((item) => (
-                <button
-                  key={item.value}
-                  type="button"
-                  className={[excelToolbarBase.button, state.align === item.value ? excelToolbarBase.buttonActive : '']
-                    .filter(Boolean)
-                    .join(' ')}
-                  disabled={state.readonly}
-                  title={item.label}
-                  aria-label={item.label}
-                  aria-pressed={state.align === item.value}
-                  onClick={() => actions.setAlign(item.value)}
-                >
-                  <ToolbarIcon name={item.icon} />
-                </button>
-              ))}
-              <button
-                type="button"
-                className={excelToolbarBase.button}
-                disabled
-                title={texts.toolbarIndentDecrease}
-                aria-label={texts.toolbarIndentDecrease}
-              >
-                <ToolbarIcon name="indentDecrease" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <span className={excelToolbarBase.divider} aria-hidden="true" />
-
-        {/* 行1：溢出(102)；行2：合并单元格(102) */}
-        <div className={excelToolbarBase.group}>
-          <div className={excelToolbarBase.rows}>
-            <div className={excelToolbarBase.row}>
-              <div className="w-[6.375rem]">
-                <button
-                  type="button"
-                  className={`${excelToolbarBase.selectTrigger} w-[6.375rem]`}
-                  disabled
-                  title={texts.toolbarOverflow}
-                  aria-label={texts.toolbarOverflow}
-                >
-                  <span className={excelToolbarBase.selectValue}>
-                    <ToolbarIcon name="wrap" />
-                    <span className={`${excelToolbarBase.selectLabel} ${excelToolbarBase.buttonLabel}`}>
-                      {texts.toolbarOverflow}
+                    <span className={excelToolbarBase.insertMenuIcon} aria-hidden="true">
+                      <InsertMenuIcon name={item.icon} />
                     </span>
-                  </span>
-                  <ToolbarArrow />
-                </button>
-              </div>
-            </div>
-            <div className={excelToolbarBase.row}>
-              <button
-                type="button"
-                className={`${excelToolbarBase.buttonWide} w-[6.375rem]`}
-                disabled={state.readonly || !state.canMerge}
-                title={state.merged ? texts.toolbarUnmergeCells : texts.toolbarMergeCells}
-                aria-label={state.merged ? texts.toolbarUnmergeCells : texts.toolbarMergeCells}
-                aria-pressed={state.merged ? true : undefined}
-                onClick={() => actions.toggleMerge?.()}
-              >
-                <span className={excelToolbarBase.buttonLabelGroup}>
-                  <ToolbarIcon name="merge" />
-                  <span className={`${excelToolbarBase.selectLabel} ${excelToolbarBase.buttonLabel}`}>
-                    {state.merged ? texts.toolbarUnmergeCells : texts.toolbarMergeCells}
-                  </span>
-                </span>
-                <ToolbarArrow />
-              </button>
-            </div>
+                    <span className={excelToolbarBase.insertMenuLabel}>{texts[item.textKey]}</span>
+                    {item.shortcut ? (
+                      <span className={excelToolbarBase.insertMenuShortcut} aria-hidden="true">
+                        {item.shortcut.map((key) => (
+                          <kbd key={key} className={excelToolbarBase.insertMenuKbd}>
+                            {key}
+                          </kbd>
+                        ))}
+                      </span>
+                    ) : item.submenu ? (
+                      <span className={excelToolbarBase.insertMenuSubmenuArrow} aria-hidden="true">
+                        <InsertMenuIcon name="submenuArrow" />
+                      </span>
+                    ) : null}
+                  </button>
+                ))}
+              </Fragment>
+            ))}
           </div>
-        </div>
+        </CwPopup>
+      </div>
 
-        <span className={excelToolbarBase.divider} aria-hidden="true" />
+      <span className={excelToolbarBase.divider} aria-hidden="true" />
 
-        {/* 行1：常规(120)；行2：货币 / 百分比 / 增减小数位 */}
-        <div className={excelToolbarBase.group}>
-          <div className={excelToolbarBase.rows}>
-            <div className={excelToolbarBase.row}>
-              <div className="w-[7.5rem]">
-                <button
-                  type="button"
-                  className={`${excelToolbarBase.selectTrigger} w-[7.5rem]`}
-                  disabled
-                  title={texts.toolbarNumberFormat}
-                  aria-label={texts.toolbarNumberFormat}
-                >
-                  <span className={`${excelToolbarBase.selectLabel} ${excelToolbarBase.buttonLabel}`}>
-                    {texts.toolbarNumberFormat}
-                  </span>
-                  <ToolbarArrow />
-                </button>
-              </div>
-            </div>
-            <div className={excelToolbarBase.row}>
-              <button
-                type="button"
-                className={excelToolbarBase.button}
-                disabled
-                title={texts.toolbarCurrency}
-                aria-label={texts.toolbarCurrency}
-              >
-                <ToolbarIcon name="currency" />
-              </button>
-              <button
-                type="button"
-                className={excelToolbarBase.button}
-                disabled
-                title={texts.toolbarPercent}
-                aria-label={texts.toolbarPercent}
-              >
-                <ToolbarIcon name="percent" />
-              </button>
-              <button
-                type="button"
-                className={excelToolbarBase.button}
-                disabled
-                title={texts.toolbarDecimalIncrease}
-                aria-label={texts.toolbarDecimalIncrease}
-              >
-                <ToolbarIcon name="decimalIncrease" />
-              </button>
-              <button
-                type="button"
-                className={excelToolbarBase.button}
-                disabled
-                title={texts.toolbarDecimalDecrease}
-                aria-label={texts.toolbarDecimalDecrease}
-              >
-                <ToolbarIcon name="decimalDecrease" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <span className={excelToolbarBase.divider} aria-hidden="true" />
-
-        {/* 条件格式 / 重复项 / 筛选 / 更多 */}
-        <div className={excelToolbarBase.group}>
-          <button
-            type="button"
-            className={excelToolbarBase.bigButton}
-            disabled
-            title={texts.toolbarConditionalFormatting}
-            aria-label={texts.toolbarConditionalFormatting}
-          >
-            <ToolbarIcon name="conditional" large />
-            <span className={excelToolbarBase.bigButtonLabel}>{texts.toolbarConditionalFormatting}</span>
-          </button>
-          <button
-            type="button"
-            className={excelToolbarBase.bigButton}
-            disabled
-            title={texts.toolbarDuplicate}
-            aria-label={texts.toolbarDuplicate}
-          >
-            <ToolbarIcon name="duplicate" large />
-            <span className={excelToolbarBase.bigButtonLabel}>{texts.toolbarDuplicate}</span>
-          </button>
-          <button
-            type="button"
-            className={excelToolbarBase.bigButton}
-            disabled
-            title={texts.toolbarFilter}
-            aria-label={texts.toolbarFilter}
-          >
-            <ToolbarIcon name="filter" large />
-            <span className={excelToolbarBase.bigButtonLabel}>{texts.toolbarFilter}</span>
-          </button>
-          <button
-            type="button"
-            className={excelToolbarBase.bigButton}
-            disabled
-            title={texts.toolbarMore}
-            aria-label={texts.toolbarMore}
-          >
-            <ToolbarIcon name="more" large />
-            <span className={excelToolbarBase.bigButtonLabel}>{texts.toolbarMore}</span>
-          </button>
-        </div>
-
-        <span className={excelToolbarBase.divider} aria-hidden="true" />
-
-        {/* 评论 */}
-        <div className={excelToolbarBase.group}>
-          <button
-            type="button"
-            className={excelToolbarBase.bigButton}
-            disabled
-            title={texts.toolbarComment}
-            aria-label={texts.toolbarComment}
-          >
-            <ToolbarIcon name="comment" large />
-            <span className={excelToolbarBase.bigButtonLabel}>{texts.toolbarComment}</span>
-          </button>
-        </div>
-
-        <div className={excelToolbarBase.grow} />
-
-        {/* 模式切换（右端 28px 图标按钮） */}
+      {/* 撤销 / 重做 / 格式刷 / 清除格式 */}
+      <div className={excelToolbarBase.group}>
         <button
           type="button"
-          className={`${excelToolbarBase.button} h-7 w-7 self-center`}
-          disabled
-          title={texts.toolbarModeSwitch}
-          aria-label={texts.toolbarModeSwitch}
+          className={excelToolbarBase.button}
+          disabled={state.readonly || !state.canUndo}
+          title={texts.undo}
+          aria-label={texts.undo}
+          onClick={() => actions.undo()}
         >
-          <ToolbarIcon name="modeSwitch" />
+          <ToolbarIcon name="undo" />
+        </button>
+        <button
+          type="button"
+          className={excelToolbarBase.button}
+          disabled={state.readonly || !state.canRedo}
+          title={texts.redo}
+          aria-label={texts.redo}
+          onClick={() => actions.redo()}
+        >
+          <ToolbarIcon name="redo" />
+        </button>
+        <button
+          type="button"
+          className={excelToolbarBase.button}
+          disabled
+          title={texts.toolbarBrush}
+          aria-label={texts.toolbarBrush}
+        >
+          <ToolbarIcon name="brush" />
+        </button>
+        <button
+          type="button"
+          className={excelToolbarBase.button}
+          disabled={state.readonly}
+          title={texts.toolbarClearFormat}
+          aria-label={texts.toolbarClearFormat}
+          onClick={() => actions.clearFormat()}
+        >
+          <ToolbarIcon name="eraser" />
         </button>
       </div>
+
+      <span className={excelToolbarBase.divider} aria-hidden="true" />
+
+      {/* 字体 / 字号 */}
+      <div className={excelToolbarBase.group}>
+        <button
+          type="button"
+          className={`${excelToolbarBase.selectTrigger} w-[6.5rem]`}
+          disabled
+          title={texts.toolbarFontFamilyTitle}
+          aria-label={texts.toolbarFontFamilyTitle}
+        >
+          <span className={excelToolbarBase.selectLabel}>{texts.toolbarFontFamily}</span>
+          <ToolbarArrow />
+        </button>
+        <CwDropdown
+          items={fontSizeItems}
+          size="small"
+          onSelect={(value) => actions.setFontSize(Number(value))}
+          triggerSlot={(scope) => (
+            <button
+              type="button"
+              className={`${excelToolbarBase.selectTrigger} w-14`}
+              disabled={state.readonly}
+              aria-label={texts.toolbarFontSize}
+              title={texts.toolbarFontSize}
+              onClick={scope.toggle}
+            >
+              <span className={`${excelToolbarBase.selectLabel} tabular-nums`}>{state.fontSize}</span>
+              <ToolbarArrow />
+            </button>
+          )}
+        />
+      </div>
+
+      {/* 加粗 / 斜体 / 下划线 / 删除线 */}
+      <div className={excelToolbarBase.group}>
+        {markButtons.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            className={[excelToolbarBase.button, item.active ? excelToolbarBase.buttonActive : '']
+              .filter(Boolean)
+              .join(' ')}
+            disabled={state.readonly}
+            title={item.label}
+            aria-label={item.label}
+            aria-pressed={item.active}
+            onClick={() => onMarkClick(item.key)}
+          >
+            <ToolbarIcon name={item.icon} />
+          </button>
+        ))}
+      </div>
+
+      {/* 字体色 / 边框 / 填充色 */}
+      <div className={excelToolbarBase.group}>
+        <div className="relative flex items-center">
+          <button
+            type="button"
+            className={[excelToolbarBase.colorButton, fontColorOpen ? excelToolbarBase.buttonActive : '']
+              .filter(Boolean)
+              .join(' ')}
+            disabled={state.readonly}
+            title={texts.toolbarFontColor}
+            aria-label={texts.toolbarFontColor}
+            aria-expanded={fontColorOpen}
+            onClick={() => setFontColorOpen((open) => !open)}
+          >
+            <span className={excelToolbarBase.colorSwatch}>
+              <ToolbarIcon name="fontColor" />
+              <span
+                className={excelToolbarBase.colorBar}
+                style={{ backgroundColor: state.color || 'var(--text-color-primary)' }}
+                aria-hidden="true"
+              />
+            </span>
+            <ToolbarArrow />
+          </button>
+          {fontColorOpen ? (
+            <>
+              <div className="fixed inset-0 z-[var(--z-index-sticky)]" onClick={() => setFontColorOpen(false)} />
+              <div className="absolute left-0 top-full z-[var(--z-index-float)] mt-1">
+                <CwExcelColorPalette
+                  colors={EXCEL_TEXT_COLORS}
+                  value={state.color}
+                  defaultLabel={texts.toolbarDefaultColor}
+                  defaultSwatch="var(--text-color-primary)"
+                  onSelect={applyFontColor}
+                />
+              </div>
+            </>
+          ) : null}
+        </div>
+
+        <CwDropdown
+          items={borderItems}
+          size="small"
+          onSelect={onBorderSelect}
+          triggerSlot={(scope) => (
+            <button
+              type="button"
+              className={[excelToolbarBase.colorButton, state.hasBorder ? excelToolbarBase.buttonActive : '']
+                .filter(Boolean)
+                .join(' ')}
+              disabled={state.readonly}
+              title={texts.toolbarBorders}
+              aria-label={texts.toolbarBorders}
+              onClick={scope.toggle}
+            >
+              <ToolbarIcon name="border" />
+              <ToolbarArrow />
+            </button>
+          )}
+        />
+
+        <div className="relative flex items-center">
+          <button
+            type="button"
+            className={[excelToolbarBase.colorButton, fillColorOpen ? excelToolbarBase.buttonActive : '']
+              .filter(Boolean)
+              .join(' ')}
+            disabled={state.readonly}
+            title={texts.toolbarFillColor}
+            aria-label={texts.toolbarFillColor}
+            aria-expanded={fillColorOpen}
+            onClick={() => setFillColorOpen((open) => !open)}
+          >
+            <span className={excelToolbarBase.colorSwatch}>
+              <ToolbarIcon name="fill" />
+              <span
+                className={excelToolbarBase.colorBar}
+                style={{ backgroundColor: state.fill || 'transparent' }}
+                aria-hidden="true"
+              />
+            </span>
+            <ToolbarArrow />
+          </button>
+          {fillColorOpen ? (
+            <>
+              <div className="fixed inset-0 z-[var(--z-index-sticky)]" onClick={() => setFillColorOpen(false)} />
+              <div className="absolute left-0 top-full z-[var(--z-index-float)] mt-1">
+                <CwExcelColorPalette
+                  colors={EXCEL_FILL_COLORS}
+                  value={state.fill}
+                  defaultLabel={texts.toolbarNoFill}
+                  onSelect={applyFillColor}
+                />
+              </div>
+            </>
+          ) : null}
+        </div>
+      </div>
+
+      <span className={excelToolbarBase.divider} aria-hidden="true" />
+
+      {/* 垂直对齐 ×3 + 增加缩进 */}
+      <div className={excelToolbarBase.group}>
+        {verticalButtons.map((item) => (
+          <button
+            key={item.icon}
+            type="button"
+            className={excelToolbarBase.button}
+            disabled
+            title={item.label}
+            aria-label={item.label}
+          >
+            <ToolbarIcon name={item.icon} />
+          </button>
+        ))}
+        <button
+          type="button"
+          className={excelToolbarBase.button}
+          disabled
+          title={texts.toolbarIndentIncrease}
+          aria-label={texts.toolbarIndentIncrease}
+        >
+          <ToolbarIcon name="indentIncrease" />
+        </button>
+      </div>
+
+      {/* 水平对齐 ×3 + 减少缩进 */}
+      <div className={excelToolbarBase.group}>
+        {alignButtons.map((item) => (
+          <button
+            key={item.value}
+            type="button"
+            className={[excelToolbarBase.button, state.align === item.value ? excelToolbarBase.buttonActive : '']
+              .filter(Boolean)
+              .join(' ')}
+            disabled={state.readonly}
+            title={item.label}
+            aria-label={item.label}
+            aria-pressed={state.align === item.value}
+            onClick={() => actions.setAlign(item.value)}
+          >
+            <ToolbarIcon name={item.icon} />
+          </button>
+        ))}
+        <button
+          type="button"
+          className={excelToolbarBase.button}
+          disabled
+          title={texts.toolbarIndentDecrease}
+          aria-label={texts.toolbarIndentDecrease}
+        >
+          <ToolbarIcon name="indentDecrease" />
+        </button>
+      </div>
+
+      <span className={excelToolbarBase.divider} aria-hidden="true" />
+
+      {/* 溢出 / 合并单元格 */}
+      <div className={excelToolbarBase.group}>
+        <button
+          type="button"
+          className={excelToolbarBase.button}
+          disabled
+          title={texts.toolbarOverflow}
+          aria-label={texts.toolbarOverflow}
+        >
+          <ToolbarIcon name="wrap" />
+        </button>
+        <button
+          type="button"
+          className={[excelToolbarBase.button, state.merged ? excelToolbarBase.buttonActive : '']
+            .filter(Boolean)
+            .join(' ')}
+          disabled={state.readonly || !state.canMerge}
+          title={state.merged ? texts.toolbarUnmergeCells : texts.toolbarMergeCells}
+          aria-label={state.merged ? texts.toolbarUnmergeCells : texts.toolbarMergeCells}
+          aria-pressed={state.merged ? true : undefined}
+          onClick={() => actions.toggleMerge?.()}
+        >
+          <ToolbarIcon name="merge" />
+        </button>
+      </div>
+
+      <span className={excelToolbarBase.divider} aria-hidden="true" />
+
+      {/* 数字格式 / 货币 / 百分比 / 小数位 */}
+      <div className={excelToolbarBase.group}>
+        <button
+          type="button"
+          className={`${excelToolbarBase.selectTrigger} w-[4.5rem]`}
+          disabled
+          title={texts.toolbarNumberFormat}
+          aria-label={texts.toolbarNumberFormat}
+        >
+          <span className={excelToolbarBase.selectLabel}>{texts.toolbarNumberFormat}</span>
+          <ToolbarArrow />
+        </button>
+        {numberFormatButtons.map((item) => (
+          <button
+            key={item.icon}
+            type="button"
+            className={excelToolbarBase.button}
+            disabled
+            title={item.label}
+            aria-label={item.label}
+          >
+            <ToolbarIcon name={item.icon} />
+          </button>
+        ))}
+      </div>
+
+      <span className={excelToolbarBase.divider} aria-hidden="true" />
+
+      {/* 条件格式 / 重复项 / 筛选 / 更多 */}
+      <div className={excelToolbarBase.group}>
+        {formatButtons.map((item) => (
+          <button
+            key={item.icon}
+            type="button"
+            className={excelToolbarBase.button}
+            disabled
+            title={item.label}
+            aria-label={item.label}
+          >
+            <ToolbarIcon name={item.icon} />
+          </button>
+        ))}
+      </div>
+
+      <span className={excelToolbarBase.divider} aria-hidden="true" />
+
+      {/* 评论 */}
+      <button
+        type="button"
+        className={excelToolbarBase.button}
+        disabled
+        title={texts.toolbarComment}
+        aria-label={texts.toolbarComment}
+      >
+        <ToolbarIcon name="comment" />
+      </button>
+
+      <div className={excelToolbarBase.grow} />
+
+      {/* 模式切换（右端） */}
+      <button
+        type="button"
+        className={excelToolbarBase.button}
+        disabled
+        title={texts.toolbarModeSwitch}
+        aria-label={texts.toolbarModeSwitch}
+      >
+        <ToolbarIcon name="modeSwitch" />
+      </button>
     </div>
   )
 }

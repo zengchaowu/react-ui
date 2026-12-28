@@ -3,6 +3,7 @@ import type {
   HTMLAttributes,
   MouseEvent as ReactMouseEvent,
   PointerEvent as ReactPointerEvent,
+  WheelEvent as ReactWheelEvent,
 } from 'react'
 import { CwEditableTable } from '../CwEditableTable'
 import type { CwEditableTableHandle } from '../CwEditableTable'
@@ -31,6 +32,8 @@ import type {
 import { useExcelSheetTabs } from './hooks/useExcelSheetTabs'
 import { useMirroredState } from '../CwEditableTable/hooks/useMirroredState'
 import { insertSheetAt } from '@zengchaowu/shared/functions/editable-table/editableTableSheetEdits'
+import { computeHorizontalScrollDelta } from '@zengchaowu/shared/functions/dom/computeHorizontalScrollDelta'
+import { resolveHorizontalWheelDelta } from '@zengchaowu/shared/functions/dom/resolveHorizontalWheelDelta'
 import {
   applyEditableCellStyle,
   EDITABLE_SHEET_FONT_SIZE,
@@ -351,6 +354,31 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
     const THIN_BORDER = { style: 'thin' as const, color: tokenSolidColors.black }
 
     const kernelRef = useRef<CwEditableTableHandle | null>(null)
+    const sheetTabsRef = useRef<HTMLDivElement | null>(null)
+
+    /**
+     * 页签条的横向滚动：滚轮换算与「滚进可视区」的偏移计算都在 shared 里，这里只负责落到 DOM。
+     */
+    function onSheetTabsWheel(event: ReactWheelEvent<HTMLDivElement>) {
+      const el = sheetTabsRef.current
+      if (!el) return
+      const delta = resolveHorizontalWheelDelta(event, el)
+      if (delta == null) return
+      event.preventDefault()
+      el.scrollLeft += delta
+    }
+
+    /** 切换工作表后把当前页签滚进可视区：用下拉 / 右键切换时也要能看见它 */
+    function ensureSheetTabVisible(index: number) {
+      const el = sheetTabsRef.current
+      const tab = el?.querySelector<HTMLElement>(`[data-excel-sheet="${index}"]`)
+      if (!el || !tab) return
+      const delta = computeHorizontalScrollDelta(
+        tab.getBoundingClientRect(),
+        el.getBoundingClientRect(),
+      )
+      if (delta != null) el.scrollLeft += delta
+    }
 
     const toolbarActions: CwExcelToolbarActions = {
       undo: () => {
@@ -434,10 +462,15 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
     function selectSheet(index: number) {
       if (index === sheetIndexRef.current) return
       setSheetIndex(index)
-      const sheet = workbookRef.current.sheets[index]
-      setSelection(anchorFor(sheet, headerRow))
+      // 切表不自动选中单元格：清空选区交给用户点选，工具栏 / 插入图片按 A1 兜底
+      setSelection(null)
       bumpRevision()
       onActiveSheetChange?.(index)
+      // 换表只换数据、不重挂表格：滚动位置（横纵）与表头列宽必须显式复位
+      requestAnimationFrame(() => {
+        ensureSheetTabVisible(index)
+        kernelRef.current?.refresh()
+      })
     }
 
     function resetHistory() {
@@ -523,9 +556,16 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
         return
       }
       if (activeSheetProp == null) return
+      if (activeSheetProp === sheetIndexRef.current) return
       setSheetIndex(activeSheetProp)
       clampSheet()
+      // 外部切表与点页签同一套语义：不自动选中单元格，滚动位置回到左上
+      setSelection(null)
       bumpRevision()
+      requestAnimationFrame(() => {
+        ensureSheetTabVisible(activeSheetProp)
+        kernelRef.current?.refresh()
+      })
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [activeSheetProp])
 
@@ -627,7 +667,12 @@ export const CwExcelEditor = forwardRef<CwExcelEditorHandle, CwExcelEditorCompon
                 </button>
               ) : null}
             </div>
-            <div className={excelEditorBase.sheetBarTabs} role="tablist">
+            <div
+              ref={sheetTabsRef}
+              className={excelEditorBase.sheetBarTabs}
+              role="tablist"
+              onWheel={onSheetTabsWheel}
+            >
               {workbook.sheets.map((sheet, index) =>
                 renamingSheet === index ? (
                   <input

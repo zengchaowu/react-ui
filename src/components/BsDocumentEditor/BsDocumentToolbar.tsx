@@ -7,6 +7,9 @@ import {
   createDocAlignCommand,
   createDocBlockTypeCommand,
   createDocColorCommand,
+  createDocTextStyleCommand,
+  DOC_FONT_SIZE_OPTIONS,
+  DOC_LINE_HEIGHT_OPTIONS,
   resolveDocToolbarSnapshot,
 } from '@zengchaowu/shared/functions/editor/doc/docToolbarState'
 import { DOC_HIGHLIGHT_COLORS, DOC_TEXT_COLORS } from '@zengchaowu/ui-shared/components/BsDocumentEditor/docColorPalettes'
@@ -20,6 +23,7 @@ import type { DocToolbarIconName } from '@zengchaowu/ui-shared/components/BsDocu
 import { CwIcon } from '../CwIcon/CwIcon'
 import { DocToolbarIcon } from './DocToolbarIcon'
 import { BsDocColorPalette } from './BsDocColorPalette'
+import { BsDocValueMenu } from './BsDocValueMenu'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
 
 const toolbarBtn =
@@ -44,9 +48,13 @@ export interface BsDocumentToolbarProps {
   active?: boolean
   /** 正文首块是文档标题：光标落在标题里时整条工具栏置灰 */
   titleBlock?: boolean
+  /** 待确认的 AI 改写建议条数：大于 0 时在工具栏露出入口与角标 */
+  aiSuggestionCount?: number
   onCommand: (command: DocEditorCommand) => void
   onOpenInsert: (anchor: HTMLElement | null) => void
   onOpenLink: (anchor: HTMLElement | null) => void
+  onOpenFind: (anchor: HTMLElement | null) => void
+  onOpenAiSuggestions: () => void
   onRemoveLink: () => void
   onLayoutChange: (layout: 'single' | 'double' | 'hidden') => void
 }
@@ -65,15 +73,19 @@ export function BsDocumentToolbar({
   canCreateLink,
   active,
   titleBlock,
+  aiSuggestionCount,
   onCommand,
   onOpenInsert,
   onOpenLink,
+  onOpenFind,
+  onOpenAiSuggestions,
   onRemoveLink,
   onLayoutChange,
 }: BsDocumentToolbarProps) {
   const t = useCommonDocEditorText()
   const insertButtonRef = useRef<HTMLButtonElement | null>(null)
   const linkButtonRef = useRef<HTMLButtonElement | null>(null)
+  const findButtonRef = useRef<HTMLButtonElement | null>(null)
 
   const [blockTypeOpen, setBlockTypeOpen] = useState(false)
   const [fontColorOpen, setFontColorOpen] = useState(false)
@@ -135,7 +147,20 @@ export function BsDocumentToolbar({
     if (formatDisabled) return
     setFontColorOpen(false)
     setFontColor(color)
-    execute(createDocColorCommand('textStyle', color))
+    // 字色 / 字号 / 行距共用 textStyle 一条标记，必须合并后再下发，否则会把另外两项抹掉
+    execute(createDocTextStyleCommand(snapshot.textStyle, { color }))
+  }
+
+  /** 字号 / 行距：null 表示回到默认（只清除这一项，另外两项保留） */
+  const fontSize = snapshot.textStyle.fontSize ?? null
+  const lineHeight = snapshot.textStyle.lineHeight ?? null
+
+  function applyFontSize(value: string | null) {
+    execute(createDocTextStyleCommand(snapshot.textStyle, { fontSize: value }))
+  }
+
+  function applyLineHeight(value: string | null) {
+    execute(createDocTextStyleCommand(snapshot.textStyle, { lineHeight: value }))
   }
 
   function applyHighlight(color: string | null) {
@@ -263,6 +288,25 @@ export function BsDocumentToolbar({
 
       <span className={dividerClass} />
 
+      <BsDocValueMenu
+        title={t('commonDocEditor.fontSize')}
+        value={fontSize}
+        options={DOC_FONT_SIZE_OPTIONS}
+        defaultLabel={t('commonDocEditor.defaultStyle')}
+        disabled={formatDisabled}
+        onSelect={applyFontSize}
+      />
+      <BsDocValueMenu
+        title={t('commonDocEditor.lineHeight')}
+        value={lineHeight}
+        options={DOC_LINE_HEIGHT_OPTIONS}
+        defaultLabel={t('commonDocEditor.defaultStyle')}
+        disabled={formatDisabled}
+        onSelect={applyLineHeight}
+      />
+
+      <span className={dividerClass} />
+
       {markButtons.map((item) => (
         <button
           key={item.type}
@@ -281,7 +325,7 @@ export function BsDocumentToolbar({
       <div className="group relative flex items-center">
         <button
           type="button"
-          className={`${toolbarBtn} !rounded-r-none !pr-1 group-hover:bg-[var(--bg-color-component-hover)] ${fontColorOpen ? toolbarBtnOn : ''}`}
+          className={`${toolbarBtn} !rounded-r-none !pr-1 ${formatDisabled ? '' : 'group-hover:bg-[var(--bg-color-component-hover)]'} ${fontColorOpen ? toolbarBtnOn : ''}`}
           disabled={formatDisabled}
           title={t('commonDocEditor.fontColor')}
           aria-label={t('commonDocEditor.fontColor')}
@@ -298,7 +342,7 @@ export function BsDocumentToolbar({
         </button>
         <button
           type="button"
-          className={`${toolbarBtn} !min-w-4 !rounded-l-none !pl-0.5 !pr-1 group-hover:bg-[var(--bg-color-component-hover)] ${fontColorOpen ? toolbarBtnOn : ''}`}
+          className={`${toolbarBtn} !min-w-4 !rounded-l-none !pl-0.5 !pr-1 ${formatDisabled ? '' : 'group-hover:bg-[var(--bg-color-component-hover)]'} ${fontColorOpen ? toolbarBtnOn : ''}`}
           disabled={formatDisabled}
           title={t('commonDocEditor.fontColor')}
           aria-label={t('commonDocEditor.fontColor')}
@@ -326,7 +370,7 @@ export function BsDocumentToolbar({
       <div className="group relative flex items-center">
         <button
           type="button"
-          className={`${toolbarBtn} !rounded-r-none !pr-1 group-hover:bg-[var(--bg-color-component-hover)] ${highlightOpen ? toolbarBtnOn : ''}`}
+          className={`${toolbarBtn} !rounded-r-none !pr-1 ${formatDisabled ? '' : 'group-hover:bg-[var(--bg-color-component-hover)]'} ${highlightOpen ? toolbarBtnOn : ''}`}
           disabled={formatDisabled}
           title={t('commonDocEditor.highlight')}
           aria-label={t('commonDocEditor.highlight')}
@@ -343,7 +387,7 @@ export function BsDocumentToolbar({
         </button>
         <button
           type="button"
-          className={`${toolbarBtn} !min-w-4 !rounded-l-none !pl-0.5 !pr-1 group-hover:bg-[var(--bg-color-component-hover)] ${highlightOpen ? toolbarBtnOn : ''}`}
+          className={`${toolbarBtn} !min-w-4 !rounded-l-none !pl-0.5 !pr-1 ${formatDisabled ? '' : 'group-hover:bg-[var(--bg-color-component-hover)]'} ${highlightOpen ? toolbarBtnOn : ''}`}
           disabled={formatDisabled}
           title={t('commonDocEditor.highlight')}
           aria-label={t('commonDocEditor.highlight')}
@@ -436,6 +480,36 @@ export function BsDocumentToolbar({
       ))}
 
       <span className={dividerClass} />
+
+      {/* AI 改写建议：只有待确认建议时才出现，角标即待处理条数 */}
+      {aiSuggestionCount ? (
+        <button
+          type="button"
+          className={toolbarBtn}
+          title={t('commonDocEditor.aiSuggestionTitle')}
+          aria-label={t('commonDocEditor.aiSuggestionTitle')}
+          data-role="toolbar-ai-suggestions"
+          onClick={onOpenAiSuggestions}
+        >
+          <span className="text-xs font-semibold">AI</span>
+          <span className="ml-0.5 rounded-full bg-[var(--brand-color-6)] px-1 text-[0.625rem] leading-4 text-[var(--text-color-anti)]">
+            {aiSuggestionCount}
+          </span>
+        </button>
+      ) : null}
+
+      {/* 查找替换：占工具栏最右侧，弹层锚在这个按钮下方 */}
+      <button
+        ref={findButtonRef}
+        type="button"
+        className={toolbarBtn}
+        title={t('commonDocEditor.findReplaceTitle')}
+        aria-label={t('commonDocEditor.findReplaceTitle')}
+        data-role="toolbar-find"
+        onClick={() => onOpenFind(findButtonRef.current)}
+      >
+        <CwIcon name="common--action--search-line" prefix="icon" size={1} />
+      </button>
 
       <button
         type="button"

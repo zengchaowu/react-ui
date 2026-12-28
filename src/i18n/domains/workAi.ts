@@ -1,4 +1,4 @@
-/** 朝夕工作 AI 文案：CwWorkAiResultCard（产物 / 改动 / 拒绝原因）。 */
+/** 朝夕工作 AI 文案：工具失败原因、文档版本与工作台助手。 */
 import type { I18nTranslation } from "@zengchaowu/shared/reactive/createReactiveI18n";
 import { createCwDomainI18n } from "../index";
 
@@ -45,10 +45,6 @@ export const zhCN: I18nTranslation = {
     too_many: "单次最多处理 20 项，请分批重试",
     batch_failed: "批量处理失败",
   },
-  artifact: {
-    title: "产物",
-    open: "打开",
-  },
   agentAssist: {
     notConfigured: "尚未配置工作台助手：请管理员在后台绑定并启用对应 Agent",
     knowledgeSourceFallback: "文档",
@@ -74,14 +70,6 @@ export const zhCN: I18nTranslation = {
     hintBinary:
       "每次上传或回退都会生成一个新版本，历史文件不覆盖；回退会让所有人重新加载到该版本。",
     unsupported: "该文件没有正文，不提供版本历史。",
-  },
-  change: {
-    title: "改动",
-    append: "追加",
-    replace: "整篇替换",
-    blocks: "{count} 块",
-    rows: "{count} 行",
-    rollbackHint: "改错了可在文档的版本历史里回退",
   },
 };
 
@@ -128,10 +116,6 @@ export const en: I18nTranslation = {
     too_many: "Up to 20 items per run, please retry in batches",
     batch_failed: "Batch action failed",
   },
-  artifact: {
-    title: "Artifacts",
-    open: "Open",
-  },
   agentAssist: {
     notConfigured:
       "The workbench assistant is not configured yet. Ask an administrator to bind and enable an Agent.",
@@ -158,14 +142,6 @@ export const en: I18nTranslation = {
     hintBinary:
       "Every upload or restore creates a new version and history files are never overwritten; restoring makes everyone reload that version.",
     unsupported: "This file has no content, so there is no version history.",
-  },
-  change: {
-    title: "Changes",
-    append: "Appended",
-    replace: "Replaced",
-    blocks: "{count} blocks",
-    rows: "{count} rows",
-    rollbackHint: "You can roll back from the document version history",
   },
 };
 

@@ -9,7 +9,11 @@
  * - `atomViews`：图片与表格两用（行内 / 独占一行），额外接收 `inline` / `atomStart` / `selected`。
  */
 import type { ComponentType } from 'react'
-import { DOC_IMAGE_NODE, DOC_TABLE_NODE } from '@zengchaowu/shared/functions/editor/doc/docTypes'
+import {
+  DOC_IMAGE_NODE,
+  DOC_TABLE_NODE,
+  DOC_TOC_NODE,
+} from '@zengchaowu/shared/functions/editor/doc/docTypes'
 import type {
   DocNodeViewProps,
   DocNodeViewRegistry,
@@ -18,6 +22,7 @@ import { BsDocumentCodeBlock } from './BsDocumentCodeBlock'
 import { BsDocumentRule } from './BsDocumentRule'
 import { BsDocumentImageBlock } from './BsDocumentImageBlock'
 import { BsDocumentTableBlock } from './BsDocumentTableBlock'
+import { BsDocumentTocBlock } from './BsDocumentTocBlock'
 
 /** 注册项：`selectable` 表示视图需要块级选中态 */
 export interface DocNodeViewEntry {
@@ -31,6 +36,7 @@ const nodeViewRegistry: DocNodeViewRegistry<DocNodeViewEntry> = {
   horizontalRule: { component: BsDocumentRule, selectable: true },
   [DOC_IMAGE_NODE]: { component: BsDocumentImageBlock, selectable: true },
   [DOC_TABLE_NODE]: { component: BsDocumentTableBlock, selectable: true },
+  [DOC_TOC_NODE]: { component: BsDocumentTocBlock },
 }
 
 /** 行内 atom 视图（图片 / 表格在块级与行内两种位置复用同一组件） */
