@@ -3,6 +3,8 @@
  *
  * 全部状态与动作都在 ui-shared 的 `DocAiSuggestionController` 里：拉取、差异、接受 / 拒绝；
  * 这里只做渲染，与 Vue 端同构。
+ *
+ * 卡片与评论卡片同一套对齐方式：纵向跟随目标段落。
  */
 import type {
   DocAiSuggestionController,
@@ -10,12 +12,14 @@ import type {
   DocAiSuggestionView,
 } from '@zengchaowu/ui-shared/components/BsDocumentEditor/types'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
+import { useDocAnchoredCards } from './useDocAnchoredCards'
 
 export interface BsDocumentAiSuggestionPanelProps {
   controller: DocAiSuggestionController
   snapshot: DocAiSuggestionSnapshot
   readonly?: boolean
-  onClose: () => void
+  /** 建议 id → 目标段落的视口纵坐标：卡片按它对齐正文位置 */
+  anchors?: Record<string, number>
   /** 点击建议条目：滚到正文里的目标段落 */
   onLocate: (suggestionId: string) => void
 }
@@ -30,10 +34,17 @@ export function BsDocumentAiSuggestionPanel({
   controller,
   snapshot,
   readonly,
-  onClose,
+  anchors,
   onLocate,
 }: BsDocumentAiSuggestionPanelProps) {
   const t = useCommonDocEditorText()
+
+  const { listRef, orderedItems: orderedSuggestions, cardSpacers, setCardRef } =
+    useDocAnchoredCards<DocAiSuggestionView>({
+      items: snapshot.items,
+      getId: (item) => item.id,
+      anchors,
+    })
 
   /** 提出建议的 Agent：没有昵称时用内置文案兜底 */
   const agentName = (item: DocAiSuggestionView) =>
@@ -45,31 +56,8 @@ export function BsDocumentAiSuggestionPanel({
     'rounded bg-[var(--brand-color-6)] px-2 py-1 text-xs text-[var(--text-color-anti)] disabled:opacity-50'
 
   return (
-    <aside
-      className="bs-doc-ai-suggestion-panel absolute bottom-0 right-0 top-0 z-[var(--z-index-sticky)] flex w-[20rem] max-w-[85%] flex-col border-l border-[var(--border-color)] bg-[var(--bg-color-container)]"
-      aria-label={t('commonDocEditor.aiSuggestionTitle')}
-    >
-      <header className="flex h-10 shrink-0 items-center justify-between border-b border-[var(--border-color)] px-3">
-        <span className="text-sm font-semibold text-[var(--text-color-primary)]">
-          {t('commonDocEditor.aiSuggestionTitle')}
-          {snapshot.items.length ? (
-            <span className="ml-1 text-xs font-normal text-[var(--text-color-secondary)]">
-              {snapshot.items.length}
-            </span>
-          ) : null}
-        </span>
-        <button
-          type="button"
-          className="inline-flex h-6 w-6 items-center justify-center rounded text-[var(--text-color-secondary)] hover:bg-[var(--bg-color-component-hover)]"
-          aria-label={t('commonDocEditor.aiSuggestionClose')}
-          title={t('commonDocEditor.aiSuggestionClose')}
-          onClick={onClose}
-        >
-          ×
-        </button>
-      </header>
-
-      <div className="min-h-0 flex-1 overflow-auto px-3 py-2">
+    <div className="bs-doc-ai-suggestion-panel flex h-full min-h-0 flex-col">
+      <div ref={listRef} className="min-h-0 flex-1 overflow-auto px-3 py-2">
         {snapshot.loading ? (
           <p className="py-6 text-center text-xs text-[var(--text-color-secondary)]">
             {t('commonDocEditor.aiSuggestionLoading')}
@@ -80,10 +68,12 @@ export function BsDocumentAiSuggestionPanel({
           </p>
         ) : null}
 
-        {snapshot.items.map((item) => (
-          <div
+        {orderedSuggestions.map((item) => (
+          <article
             key={item.id}
-            className="mb-3 rounded-md border border-[var(--border-color)] p-2"
+            ref={setCardRef(item.id)}
+            style={{ marginTop: `${cardSpacers[item.id] ?? 0}px` }}
+            className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-color-container)] p-2.5"
           >
             <div
               className="mb-1 flex cursor-pointer items-center justify-between text-[0.6875rem] text-[var(--text-color-secondary)] hover:text-[var(--text-color-primary)]"
@@ -140,7 +130,7 @@ export function BsDocumentAiSuggestionPanel({
                 </button>
               </div>
             )}
-          </div>
+          </article>
         ))}
       </div>
 
@@ -151,6 +141,6 @@ export function BsDocumentAiSuggestionPanel({
             : t('commonDocEditor.aiSuggestionFailed')}
         </p>
       ) : null}
-    </aside>
+    </div>
   )
 }

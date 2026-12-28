@@ -4,6 +4,7 @@
   useCallback,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
 } from 'react'
@@ -34,8 +35,10 @@ import { BsDocumentFindReplace } from './BsDocumentFindReplace'
 import { BsDocumentCommentBubble } from './BsDocumentCommentBubble'
 import { BsDocumentCommentPanel } from './BsDocumentCommentPanel'
 import { BsDocumentAiSuggestionPanel } from './BsDocumentAiSuggestionPanel'
+import { BsDocumentSidePanel } from './BsDocumentSidePanel'
 import type { VirtualElement } from '@zengchaowu/ui-shared/components/CwPopup/types/state'
 import { DocGlyphIcon } from './DocGlyphIcon'
+import { DocToolbarIcon } from './DocToolbarIcon'
 import { useDocEditorInput } from './useDocEditorInput'
 import { useDocEditorBlockHandle } from './useDocEditorBlockHandle'
 import { useDocEditorSlash } from './useDocEditorSlash'
@@ -93,9 +96,12 @@ export interface BsDocumentEditorProps {
  * 与 Vue 端的映射关系：控制器订阅 → `useState` + `useEffect`（等价 `watch`），
  * `provide/inject` → React context，`defineExpose` → `useImperativeHandle`。
  */
+/** 侧栏 tab key：评论与 AI 建议共用右侧容器 */
+const SIDE_PANEL_COMMENTS = 'comments'
+const SIDE_PANEL_AI = 'ai-suggestions'
+
 export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEditorProps>(
-  function BsDocumentEditor({ state, headerMeta, embedded = false }, ref) {
-    const t = useCommonDocEditorText()
+  function BsDocumentEditor({ state, headerMeta, embedded = false }, ref) {    const t = useCommonDocEditorText()
     const controller = state.controller
     const [editorState, setEditorState] = useState<DocEditorState>(() => controller.getState())
     /** 表格单元格内嵌编辑器的当前作用域：外层工具栏 / 链接弹窗据此路由到正在编辑的格子 */
@@ -147,6 +153,14 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
     const [commentBubble, setCommentBubble] = useState<{ left: number; top: number } | null>(null)
     /** 只在非嵌入、非截图模式且宿主注入了评论能力时展示 */
     const commentEnabled = !embedded && state.comments != null && state.captureMode !== true
+    /** 工具栏评论入口：宿主注入评论能力后才下发，角标即未解决条数 */
+    const commentToolbar = commentEnabled
+      ? {
+          enabled: true,
+          count: commentSnapshot?.unresolved ?? 0,
+          open: commentSnapshot?.open === true,
+        }
+      : undefined
 
     /* ------------------------------------------------------- AI 改写建议 */
 
@@ -255,6 +269,9 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
     /** 工具栏要展示的状态：单元格编辑中取单元格的实时状态 */
     const toolbarState = activeCellScope ? activeCellScope.state : editorState
 
+    /** 拖选收尾要刷新评论气泡：回调定义在下方，用可变引用延迟绑定 */
+    const selectEndRef = useRef<() => void>(() => {})
+
     const selectionSync = useDocEditorSelectionSync({
       bodyRef,
       scrollRef,
@@ -262,6 +279,7 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
       readonly: isReadonly,
       input,
       execute,
+      onSelectEnd: () => selectEndRef.current(),
     })
 
     /** 正文焦点变化透传给宿主：协同层只在本地有可见光标时广播远端光标 */
@@ -513,7 +531,17 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
       )
     }, [aiSuggestionEnabled, aiSuggestionSnapshot, controller])
 
-    /** 选区变化时把「评论」气泡贴到最后一行选区的右上方 */    const refreshCommentBubble = useCallback(() => {
+    /** 建议 id → 目标段落锚点视口纵坐标：建议卡片据此与正文位置对齐 */
+    const aiSuggestionAnchors = useMemo(() => {
+      const anchors: Record<string, number> = {}
+      for (const item of aiSuggestionHighlight) {
+        if (item.anchorTop != null) anchors[item.suggestionId] = item.anchorTop
+      }
+      return anchors
+    }, [aiSuggestionHighlight])
+
+    /** 选区变化时把「评论」气泡贴到最后一行选区的右上方 */
+    const refreshCommentBubble = useCallback(() => {
       if (!commentEnabled || isReadonly || !commentController) {
         setCommentBubble(null)
         return
@@ -536,6 +564,26 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
         top: Math.max(rect.top - wrapRect.top - 34, 0),
       })
     }, [commentController, commentEnabled, controller, isReadonly])
+
+    /** 拖选松手后模型选区可能与最后一帧相同，不会再有状态变化，这里主动刷新气泡 */
+    selectEndRef.current = refreshCommentBubble
+
+    /**
+     * 正文尺寸变化（窗口缩放、侧栏开合、分屏拖动）后重算评论高亮与气泡。
+     *
+     * 锚点矩形是按上一次布局量出来的，栏宽一变就会错位；
+     * 观察正文元素自身的尺寸而不是 window：宿主侧栏不改变窗口宽度但会挤窄正文栏。
+     */
+    useEffect(() => {
+      const body = bodyRef.current
+      if (!body || typeof ResizeObserver === 'undefined') return
+      const observer = new ResizeObserver(() => {
+        measureComments()
+        refreshCommentBubble()
+      })
+      observer.observe(body)
+      return () => observer.disconnect()
+    }, [measureComments, refreshCommentBubble])
 
     /** 订阅评论控制器：状态变化后同时重铺高亮 */
     useEffect(() => {
@@ -560,6 +608,72 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
       commentController?.startDraft()
       setCommentBubble(null)
     }, [commentController])
+
+    /** 工具栏评论按钮：展开 / 收起评论侧栏 */
+    const onToggleComments = useCallback(() => {
+      commentController?.setOpen(commentSnapshotRef.current?.open !== true)
+    }, [commentController])
+
+    /* ------------------------------------------------------- 右侧栏（评论 / 建议） */
+
+    /** 侧栏 tabs：评论在前，AI 建议在后；只有一个能力时仍然只显示一条 */
+    const sidePanelTabs = useMemo(() => {
+      const tabs: { key: string; label: string; count?: number }[] = []
+      if (commentEnabled) {
+        tabs.push({
+          key: SIDE_PANEL_COMMENTS,
+          label: t('commonDocEditor.commentTitle'),
+          count: commentSnapshot?.unresolved ?? 0,
+        })
+      }
+      if (aiSuggestionEnabled) {
+        tabs.push({
+          key: SIDE_PANEL_AI,
+          label: t('commonDocEditor.aiSuggestionTitle'),
+          count: aiSuggestionSnapshot?.items.length ?? 0,
+        })
+      }
+      return tabs
+    }, [aiSuggestionEnabled, aiSuggestionSnapshot, commentEnabled, commentSnapshot, t])
+
+    const sidePanelOpen =
+      commentSnapshot?.open === true || aiSuggestionSnapshot?.open === true
+
+    /** 当前 tab：谁处于展开态就显示谁，两个都关时回到评论 */
+    const sidePanelActive =
+      aiSuggestionEnabled && aiSuggestionSnapshot?.open === true
+        ? SIDE_PANEL_AI
+        : commentEnabled
+          ? SIDE_PANEL_COMMENTS
+          : SIDE_PANEL_AI
+
+    /** 切换 tab：同一容器里只保留一个展开态，避免两块面板抢同一列宽 */
+    const openSidePanelTab = useCallback(
+      (key: string) => {
+        if (key === SIDE_PANEL_COMMENTS) {
+          aiSuggestionController?.setOpen(false)
+          commentController?.setOpen(true)
+          return
+        }
+        commentController?.setOpen(false)
+        aiSuggestionController?.setOpen(true)
+      },
+      [aiSuggestionController, commentController],
+    )
+
+    const closeSidePanel = useCallback(() => {
+      commentController?.setOpen(false)
+      aiSuggestionController?.setOpen(false)
+    }, [aiSuggestionController, commentController])
+
+    /** 线程 id → 锚点视口纵坐标：评论卡片据此与正文位置对齐 */
+    const commentAnchors = useMemo(() => {
+      const anchors: Record<string, number> = {}
+      for (const item of commentHighlight) {
+        if (item.anchorTop != null) anchors[item.threadId] = item.anchorTop
+      }
+      return anchors
+    }, [commentHighlight])
 
     /** 点击线程：把正文选区落到锚点上并滚过去（锚点失效时保持原位置） */
     /**
@@ -794,11 +908,13 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
               linkActive={(activeCellScope != null || selectionSync.bodyFocused) && link.linkActive}
               canCreateLink={(activeCellScope != null || selectionSync.bodyFocused) && link.canCreateLink}
               aiSuggestionCount={aiSuggestionEnabled ? (aiSuggestionSnapshot?.items.length ?? 0) : 0}
+              comments={commentToolbar}
               onCommand={executeToolbar}
               onOpenInsert={insert.openPanel}
               onOpenLink={link.openEditor}
               onOpenFind={openFind}
-              onOpenAiSuggestions={() => aiSuggestionController?.setOpen(true)}
+              onOpenAiSuggestions={() => openSidePanelTab(SIDE_PANEL_AI)}
+              onToggleComments={onToggleComments}
               onRemoveLink={link.remove}
               onLayoutChange={toolbar.set}
             />
@@ -813,6 +929,22 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
               onClick={toolbar.show}
             >
               <CwIcon name="common--dir--arrow-down-line" prefix="icon" size={1} className="rotate-180" />
+            </button>
+          ) : null}
+
+          {/* 只读模式没有工具栏：评论入口单独浮在右上角，阅读者也能打开评论侧栏 */}
+          {!embedded && isReadonly && !state.captureMode && commentEnabled ? (
+            <button
+              type="button"
+              className="absolute right-3 top-2 z-[var(--z-index-sticky)] inline-flex h-7 items-center gap-1 rounded border border-[var(--border-color)] bg-[var(--bg-color-container)] px-2 text-xs text-[var(--text-color-primary)] shadow-sm hover:bg-[var(--bg-color-component-hover)]"
+              title={t('commonDocEditor.commentTitle')}
+              aria-label={t('commonDocEditor.commentTitle')}
+              aria-pressed={commentSnapshot?.open === true}
+              data-role="comments-toggle"
+              onClick={onToggleComments}
+            >
+              <DocToolbarIcon name="comment" />
+              {commentSnapshot?.unresolved ? <span>{commentSnapshot.unresolved}</span> : null}
             </button>
           ) : null}
 
@@ -1120,25 +1252,33 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
             />
           ) : null}
 
-          {commentEnabled && commentSnapshot?.open && commentController ? (
-            <BsDocumentCommentPanel
-              controller={commentController}
-              snapshot={commentSnapshot}
-              members={state.comments?.members}
-              readonly={isReadonly}
-              onClose={() => commentController.setOpen(false)}
-              onLocate={locateComment}
-            />
-          ) : null}
-
-          {aiSuggestionEnabled && aiSuggestionSnapshot?.open && aiSuggestionController ? (
-            <BsDocumentAiSuggestionPanel
-              controller={aiSuggestionController}
-              snapshot={aiSuggestionSnapshot}
-              readonly={isReadonly}
-              onClose={() => aiSuggestionController.setOpen(false)}
-              onLocate={locateAiSuggestion}
-            />
+          {/* 右侧栏：评论与 AI 建议共用一个容器，顶部 tabs 切换 */}
+          {!embedded && sidePanelTabs.length > 0 && sidePanelOpen ? (
+            <BsDocumentSidePanel
+              tabs={sidePanelTabs}
+              active={sidePanelActive}
+              onActiveChange={openSidePanelTab}
+              onClose={closeSidePanel}
+            >
+              {sidePanelActive === SIDE_PANEL_COMMENTS && commentController && commentSnapshot ? (
+                <BsDocumentCommentPanel
+                  controller={commentController}
+                  snapshot={commentSnapshot}
+                  members={state.comments?.members}
+                  readonly={isReadonly}
+                  anchors={commentAnchors}
+                  onLocate={locateComment}
+                />
+              ) : aiSuggestionController && aiSuggestionSnapshot ? (
+                <BsDocumentAiSuggestionPanel
+                  controller={aiSuggestionController}
+                  snapshot={aiSuggestionSnapshot}
+                  readonly={isReadonly}
+                  anchors={aiSuggestionAnchors}
+                  onLocate={locateAiSuggestion}
+                />
+              ) : null}
+            </BsDocumentSidePanel>
           ) : null}
 
           {!embedded ? (

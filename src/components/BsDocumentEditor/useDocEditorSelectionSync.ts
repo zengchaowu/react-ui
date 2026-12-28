@@ -23,6 +23,8 @@ export interface DocEditorSelectionSyncOptions {
   readonly: boolean
   input: ReturnType<typeof useDocEditorInput>
   execute: (command: DocEditorCommand) => void
+  /** 拖选收尾完成：选区浮层（评论气泡）据此重新定位 */
+  onSelectEnd?: () => void
 }
 
 /** 选区投影：焦点状态、指针手势、光标滚动 */
@@ -58,6 +60,7 @@ export function useDocEditorSelectionSync(options: DocEditorSelectionSyncOptions
       },
       onFocusChange: setBodyFocused,
       onSelectingChange: setSelecting,
+      onSelectEnd: () => latest.current.onSelectEnd?.(),
     }),
   )
 

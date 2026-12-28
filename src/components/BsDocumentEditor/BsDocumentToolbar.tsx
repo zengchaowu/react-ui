@@ -50,11 +50,18 @@ export interface BsDocumentToolbarProps {
   titleBlock?: boolean
   /** 待确认的 AI 改写建议条数：大于 0 时在工具栏露出入口与角标 */
   aiSuggestionCount?: number
+  /**
+   * 评论入口：宿主注入评论能力后才出现。
+   *
+   * `count` 是未解决条数（渲染成角标），`open` 是侧栏是否展开（按钮激活态）。
+   */
+  comments?: { enabled: boolean; count: number; open: boolean }
   onCommand: (command: DocEditorCommand) => void
   onOpenInsert: (anchor: HTMLElement | null) => void
   onOpenLink: (anchor: HTMLElement | null) => void
   onOpenFind: (anchor: HTMLElement | null) => void
   onOpenAiSuggestions: () => void
+  onToggleComments: () => void
   onRemoveLink: () => void
   onLayoutChange: (layout: 'single' | 'double' | 'hidden') => void
 }
@@ -74,11 +81,13 @@ export function BsDocumentToolbar({
   active,
   titleBlock,
   aiSuggestionCount,
+  comments,
   onCommand,
   onOpenInsert,
   onOpenLink,
   onOpenFind,
   onOpenAiSuggestions,
+  onToggleComments,
   onRemoveLink,
   onLayoutChange,
 }: BsDocumentToolbarProps) {
@@ -495,6 +504,26 @@ export function BsDocumentToolbar({
           <span className="ml-0.5 rounded-full bg-[var(--brand-color-6)] px-1 text-[0.625rem] leading-4 text-[var(--text-color-anti)]">
             {aiSuggestionCount}
           </span>
+        </button>
+      ) : null}
+
+      {/* 评论：常驻入口，不选中文字也能打开侧栏；角标是未解决条数 */}
+      {comments?.enabled ? (
+        <button
+          type="button"
+          className={`${toolbarBtn}${comments.open ? ` ${toolbarBtnOn}` : ''}`}
+          title={t('commonDocEditor.commentTitle')}
+          aria-label={t('commonDocEditor.commentTitle')}
+          aria-pressed={comments.open}
+          data-role="toolbar-comments"
+          onClick={onToggleComments}
+        >
+          <DocToolbarIcon name="comment" />
+          {comments.count ? (
+            <span className="ml-0.5 rounded-full bg-[var(--brand-color-6)] px-1 text-[0.625rem] leading-4 text-[var(--text-color-anti)]">
+              {comments.count}
+            </span>
+          ) : null}
         </button>
       ) : null}
 

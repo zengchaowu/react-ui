@@ -11,8 +11,6 @@ import type {
 } from './types'
 import { useChatImText } from '../../i18n/domains/chatIm'
 
-const NAME_SUFFIX = '.dist'
-
 const platformOptions: { label: string; value: DistributeAppPlatform }[] = [
   { label: 'Android', value: 'android' },
   { label: 'iOS', value: 'ios' },
@@ -30,25 +28,13 @@ export default function BsDistributeAppFormDialog({
 }: BsDistributeAppFormDialogProps) {
   const t = useChatImText()
 
-  /** 仅编辑后缀之前的部分；后缀 `.dist` 锁定，不允许修改 */
-  const [name, setName] = useState(() => {
-    const initialRawName = initialValue.name ?? ''
-    return mode === 'create' && initialRawName.endsWith(NAME_SUFFIX)
-      ? initialRawName.slice(0, -NAME_SUFFIX.length)
-      : initialRawName
-  })
+  const [name, setName] = useState(() => initialValue.name ?? '')
   const [platform, setPlatform] = useState<DistributeAppPlatform>(
     initialValue.platform ?? 'android',
   )
   const [bundleId, setBundleId] = useState(initialValue.bundleId ?? '')
   const [description, setDescription] = useState(initialValue.description ?? '')
   const [submitting, setSubmitting] = useState(false)
-
-  /** 提交时拼回后缀 */
-  const fullName = () => {
-    if (mode === 'create') return `${name.trim()}${NAME_SUFFIX}`
-    return name
-  }
 
   const handleSubmit = async () => {
     if (submitting) return
@@ -66,7 +52,7 @@ export default function BsDistributeAppFormDialog({
     }
 
     const value: BsDistributeAppFormValue = {
-      name: mode === 'create' ? fullName() : name,
+      name: name.trim(),
       platform,
       bundleId: trimmedBundleId,
       description,
@@ -104,9 +90,6 @@ export default function BsDistributeAppFormDialog({
             placeholder={t('chatIm.distributeApp.appNamePlaceholder')}
             clearable
             onKeyDown={handleEnterKeyDown}
-            suffixSlot={
-              <span className="text-[var(--text-color-secondary)]">{NAME_SUFFIX}</span>
-            }
           />
         </div>
       ) : null}
