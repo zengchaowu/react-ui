@@ -241,7 +241,7 @@ export function useChatViewMobileMessageColumnModel(
 
   const focusComposer = useCallback(async () => {
     await Promise.resolve()
-    messageComposerRef.current?.getMessageInputRef()?.getEditor()?.commands.focus()
+    messageComposerRef.current?.getMessageInputRef()?.getEditor()?.focus()
   }, [])
 
   const focusComposerNonce = props.focusComposerNonce

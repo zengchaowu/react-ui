@@ -31,6 +31,8 @@ export interface DocEditorSlashOptions {
   readonly: boolean
   /** 宿主是否有图片上传能力：有则在斜杠菜单里显示图片条目 */
   hasImage?: boolean
+  /** 宿主是否有附件上传能力：有则在斜杠菜单里显示附件条目 */
+  hasFile?: boolean
   /** 条目需要宿主能力（如图片上传）时回调 */
   onAction?: (action: DocMenuItemAction) => void
 }
@@ -47,8 +49,8 @@ export function useDocEditorSlash(options: DocEditorSlashOptions) {
   const queryRangeRef = useRef<DocSlashQueryRange | null>(null)
 
   const allItems = useMemo(
-    () => createDocSlashItems(t, { hasImage: options.hasImage }),
-    [options.hasImage, t],
+    () => createDocSlashItems(t, { hasImage: options.hasImage, hasFile: options.hasFile }),
+    [options.hasImage, options.hasFile, t],
   )
   const items = useMemo(() => filterDocMenuItems(allItems, query), [allItems, query])
 

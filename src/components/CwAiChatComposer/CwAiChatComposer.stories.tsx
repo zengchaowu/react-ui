@@ -12,7 +12,7 @@ const meta: Meta<typeof CwAiChatComposer> = {
     docs: {
       description: {
         component:
-          'AI 会话输入框：TipTap 多行编辑、语音按住说话、附件与发送/停止。`wide` 为桌面卡片（左工具/右发送常显）；`narrow` 为 IM 条。内部子区域为 absolute 布局，宿主或 Story 须提供明确宽度。',
+          'AI 会话输入框：contentEditable 多行编辑、语音按住说话、附件与发送/停止。`wide` 为桌面卡片（左工具/右发送常显）；`narrow` 为 IM 条。内部子区域为 absolute 布局，宿主或 Story 须提供明确宽度。',
       },
     },
   },

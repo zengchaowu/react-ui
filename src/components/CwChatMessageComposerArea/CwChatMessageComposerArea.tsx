@@ -124,7 +124,7 @@ const CwChatMessageComposerArea = forwardRef<
   }
 
   async function focusComposer() {
-    composerRef.current?.getMessageInputRef()?.getEditor()?.commands.focus()
+    composerRef.current?.getMessageInputRef()?.getEditor()?.focus()
   }
 
   useImperativeHandle(

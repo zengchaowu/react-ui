@@ -309,8 +309,10 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
       controller,
       readonly: isReadonly,
       hasImage: Boolean(state.insert?.image || state.uploadImage),
+      hasFile: Boolean(state.insert?.file || state.uploadAttachment),
       onAction: (action) => {
         if (action === 'image') insert.insertImage()
+        if (action === 'file') insert.insertFile()
       },
     })
 
@@ -866,6 +868,7 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
           selecting: selectionSync.selecting,
           placeholder,
           highlightCode: state.highlightCode,
+          renderFormula: state.renderFormula,
           codeExport: state.codeExport,
           uploadImage: state.uploadImage,
           composingKey: composingKeyRef,
@@ -1289,6 +1292,7 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
             onChange={insert.setOpen}
             onSelect={insert.onSelect}
             onTableSelect={insert.onTableSelect}
+            onTemplateSelect={insert.onTemplateSelect}
           />
           ) : null}
 

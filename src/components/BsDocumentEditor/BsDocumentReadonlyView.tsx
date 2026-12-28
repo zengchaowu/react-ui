@@ -10,6 +10,7 @@ import type { DocDocument } from '@zengchaowu/shared/functions/editor/doc/docTyp
 import { createDocEditorState } from '@zengchaowu/shared/functions/editor/doc/docEditorState'
 import type { DocEditorController } from '@zengchaowu/shared/functions/editor/doc/createDocEditorController'
 import type { BsDocumentCodeHighlighter } from '@zengchaowu/ui-shared/components/BsDocumentEditor/types'
+import type { BsDocumentFormulaRenderer } from '@zengchaowu/ui-shared/components/BsDocumentEditor/types'
 import { docPathKey } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomMapping'
 import { BsDocumentNode } from './BsDocumentNode'
 import { BsDocumentEditorContext, type BsDocumentEditorContextValue } from './context'
@@ -17,9 +18,11 @@ import { BsDocumentEditorContext, type BsDocumentEditorContextValue } from './co
 export interface BsDocumentReadonlyViewProps {
   doc: DocDocument
   highlightCode?: BsDocumentCodeHighlighter
+  /** 公式渲染：宿主注入后展示态与编辑态一致 */
+  renderFormula?: BsDocumentFormulaRenderer
 }
 
-export function BsDocumentReadonlyView({ doc, highlightCode }: BsDocumentReadonlyViewProps) {
+export function BsDocumentReadonlyView({ doc, highlightCode, renderFormula }: BsDocumentReadonlyViewProps) {
   const state = useMemo(() => createDocEditorState(doc), [doc])
   const composingKey = useRef<string | null>(null)
 
@@ -45,8 +48,9 @@ export function BsDocumentReadonlyView({ doc, highlightCode }: BsDocumentReadonl
           ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       },
       highlightCode,
+      renderFormula,
     }
-  }, [highlightCode, state])
+  }, [highlightCode, renderFormula, state])
 
   return (
     <BsDocumentEditorContext.Provider value={contextValue}>

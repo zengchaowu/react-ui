@@ -66,7 +66,7 @@ export default function CwSelectDropdown({
   } = state
 
   return (
-    <div className={styles.dropdown} style={{ width }}>
+    <div className={styles.dropdown} style={{ width }} onWheel={(event) => event.stopPropagation()}>
       <CwDiv
         id={`${componentId}-listbox`}
         role="listbox"

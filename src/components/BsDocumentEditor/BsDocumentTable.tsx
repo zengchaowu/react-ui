@@ -447,6 +447,7 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
           placeholder: '',
           uploadImage: context?.uploadImage,
           highlightCode: context?.highlightCode,
+          renderFormula: context?.renderFormula,
           onFocusChange: (focused) => {
             cellEditorFocusedRef.current = focused
             reportPresence()
@@ -1111,6 +1112,7 @@ export const BsDocumentTable = forwardRef<BsDocumentTableHandle, BsDocumentTable
                         <BsDocumentReadonlyView
                           doc={cellDoc(rowIndex, colIndex)}
                           highlightCode={editorContextRef.current?.highlightCode}
+                          renderFormula={editorContextRef.current?.renderFormula}
                         />
                       </div>
                     )}

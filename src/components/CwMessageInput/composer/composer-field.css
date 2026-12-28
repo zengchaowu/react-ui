@@ -1,0 +1,60 @@
+/*
+ * 输入框正文的排版与光标样式。
+ *
+ * 自研文档内核用 `data-doc-path` / `data-doc-atom` 标记渲染结构，
+ * 这里只补输入框需要的几条规则：占位符、段落零间距、2px 叠加光标。
+ */
+
+/* 叠加光标挂在正文根的外层包裹上，随内容一起滚动 */
+.cw-im-composer-wrap {
+  position: relative;
+}
+
+.cw-im-composer {
+  caret-color: var(--brand-color-6);
+}
+
+.cw-im-composer.bs-doc-edge-caret-active {
+  caret-color: transparent;
+}
+
+/* 输入框里只有段落，块间距交给外层 field 控制 */
+.cw-im-composer p {
+  margin: 0;
+}
+
+/* 占位符伪元素需要相对块定位 */
+.cw-im-composer [data-doc-path] {
+  position: relative;
+}
+
+/* 空块会渲染一个占位 <br>，所以不能只匹配 `:empty` */
+.cw-im-composer p[data-placeholder]:empty::before,
+.cw-im-composer p[data-placeholder]:has(> br:only-child)::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--text-color-placeholder);
+  pointer-events: none;
+}
+
+.cw-im-composer .bs-doc-edge-caret {
+  position: absolute;
+  width: 2px;
+  background-color: var(--brand-color-6);
+  pointer-events: none;
+  animation: cw-im-caret-blink 1.06s steps(1) infinite;
+}
+
+@keyframes cw-im-caret-blink {
+  0%,
+  55% {
+    opacity: 1;
+  }
+
+  56%,
+  100% {
+    opacity: 0;
+  }
+}

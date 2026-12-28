@@ -11,8 +11,10 @@ import {
   type DocMenuTranslate,
 } from '@zengchaowu/shared/functions/editor/doc/docMenuItems'
 import type { VirtualElement } from '@zengchaowu/ui-shared/components/CwPopup/types/state'
+import { createDocTemplateBlocks } from '@zengchaowu/shared/functions/editor/doc/docTemplates'
 import type { BsDocumentEditorState } from '@zengchaowu/ui-shared/components/BsDocumentEditor/types'
 import { pickDocImages } from '@zengchaowu/ui-shared/components/BsDocumentEditor/insert/docImagePicker'
+import { pickDocAttachments } from '@zengchaowu/ui-shared/components/BsDocumentEditor/insert/docAttachmentPicker'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
 
 /** 插入面板依赖 */
@@ -40,8 +42,9 @@ export function useDocEditorInsertPanel(options: DocEditorInsertPanelOptions) {
         hasImage: Boolean(state.insert?.image || state.uploadImage),
         hasTable: Boolean(state.insert?.table),
         hasLink: true,
+        hasFile: Boolean(state.insert?.file || state.uploadAttachment),
       }),
-    [t, state.insert, state.uploadImage],
+    [t, state.insert, state.uploadImage, state.uploadAttachment],
   )
 
   function openPanel(anchor: HTMLElement | null) {
@@ -66,11 +69,26 @@ export function useDocEditorInsertPanel(options: DocEditorInsertPanelOptions) {
     else pickLocalImage()
   }
 
+  /** 插入附件：优先用宿主的选文件能力，其次用宿主的上传能力兜底 */
+  function insertFile() {
+    const handler = state.insert?.file
+    if (handler) {
+      handler()
+      return
+    }
+    const upload = state.uploadAttachment
+    if (upload) pickDocAttachments({ controller: state.controller, upload })
+  }
+
   /** 插入面板选中：先关面板，再按条目类型分流到宿主能力或数据化命令 */
   function onSelect(item: { action?: string; command?: unknown }) {
     setOpen(false)
     if (item.action === 'image') {
       insertImage()
+      return
+    }
+    if (item.action === 'file') {
+      insertFile()
       return
     }
     if (item.action === 'table') {
@@ -89,5 +107,23 @@ export function useDocEditorInsertPanel(options: DocEditorInsertPanelOptions) {
     state.insert?.table?.(rows, cols)
   }
 
-  return { open, setOpen, reference, insertItems, openPanel, onSelect, onTableSelect, insertImage }
+  /** 插入模板：模板骨架是 shared 的纯函数，文案用本库 i18n */
+  function onTemplateSelect(id: string) {
+    setOpen(false)
+    const nodes = createDocTemplateBlocks(id, t as DocMenuTranslate)
+    if (nodes.length) options.execute({ type: 'insertBlocks', nodes })
+  }
+
+  return {
+    open,
+    setOpen,
+    reference,
+    insertItems,
+    openPanel,
+    onSelect,
+    onTableSelect,
+    onTemplateSelect,
+    insertImage,
+    insertFile,
+  }
 }

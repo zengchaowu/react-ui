@@ -2,6 +2,35 @@
 
 ## 0.8.5 (未发布)
 
+### 彻底移除 TipTap：`TpTipTapEditor` 删除、输入框编辑区改 contentEditable（破坏性）
+
+- 与 Vue 端同构：删除 `TpTipTapEditor`（组件、stories、`tp-entries.ts` 导出、
+  `CwPageDesigner/reactMap.ts` 注册项、子路径入口 `@zengchaowu/react-ui/TpTipTapEditor`），
+  富文本编辑统一改走 `@zengchaowu/react-ui/BsDocumentEditor`；`sharedTool` 域的 `tipTap` 文案删除。
+- `CwMessageInput` 的 TipTap Node 扩展删除，根入口不再导出 `FileRefNode` / `ImageClipNode` /
+  `ImMentionNode`；`getEditor()` 返回自研文档内核的编辑句柄。
+- `CwAiChatComposer` 编辑区由 `EditorContent` 改为 contentEditable DOM，样式选择器
+  `.ProseMirror` 换成 `.cw-im-composer`，props / emits / expose 契约不变。
+- `@tiptap/*`、`@zengchaowu/ui-shared-rich-text{,-vue,-react}` 从 optional peer 与
+  devDependencies 移除。
+- 使用方升级步骤：
+  1. 删掉自己 `package.json` 里的 `@tiptap/*` 与 `@zengchaowu/ui-shared-rich-text*`；
+  2. `TpTipTapEditor` 换成 `import { BsDocumentEditor } from '@zengchaowu/react-ui/BsDocumentEditor'`，
+     `state` 里传 `createDocEditorController(...)` 创建的控制器；
+  3. 从 `CwMessageInput` 引入 Node 扩展的代码直接删除即可。
+- `CwMessageInput.getEditor()` 返回的句柄改成自研内核形状（破坏性），不再保留 TipTap 形状的
+  兼容入口：`commands.focus/blur/setContent/clearContent` → `focus` / `blur` / `setHtml` /
+  `setDocument`；`editor.dom` → `root`；`getHTML` / `getText` → `getHtml` / `getPlainText`；
+  `on('update' | 'selectionUpdate')` + `off` → `subscribe(listener)`（返回取消订阅函数）；
+  `insertContent` → `insertText` / `insertNodes`。草稿自动保存也从监听 `root` 的 DOM `input`
+  事件改为订阅内核 `doc` 变化。
+
+### `CwDataTable` 删除 `config.fixedHeader`（破坏性）
+
+- 该字段自「表头与表体同一个滚动容器」改造后已不参与渲染，本次删除，不再保留 `@deprecated`
+  兼容字段（与 Vue 端同一份契约）；`uniapp-ui` 的 `CwDataTable` 是另一套实现，仍保留该配置。
+- 使用方升级步骤：删掉 `config.fixedHeader` 即可，行为不变。
+
 ### 页签条支持横向滚动，切表自动把当前页签滚进可视区
 
 - 页签条把纵向滚轮转成横向位移，切换工作表后把当前页签滚进可视区（下拉 / 右键切换同样生效）；

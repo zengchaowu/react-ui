@@ -205,7 +205,7 @@ export const CwChatMessageComposerMobileShell = forwardRef<
   function enterVoiceMode() {
     if (disabled) return
     setIsVoiceMode(true)
-    resolveMessageInput()?.getEditor()?.commands.blur()
+    resolveMessageInput()?.getEditor()?.blur()
     onVoiceModeChange?.(true)
     onVoiceToggle?.()
   }

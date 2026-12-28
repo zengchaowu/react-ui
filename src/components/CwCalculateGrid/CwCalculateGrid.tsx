@@ -381,7 +381,6 @@ export function CwCalculateGrid({
       resizable: false,
       showOverflowTooltip: false,
       rowKey: 'id',
-      fixedHeader: true,
       bodyLayout: 'fill',
       virtualScroll: true,
       rowHeight: CALCULATE_GRID_ROW_HEIGHT,

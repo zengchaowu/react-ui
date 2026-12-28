@@ -11,6 +11,7 @@ import type { DocEditorController } from '@zengchaowu/shared/functions/editor/do
 import type {
   BsDocumentCodeExport,
   BsDocumentCodeHighlighter,
+  BsDocumentFormulaRenderer,
   BsDocumentImageUpload,
 } from '@zengchaowu/ui-shared/components/BsDocumentEditor/types'
 
@@ -34,6 +35,8 @@ export interface BsDocumentEditorContextValue {
   placeholder: string
   /** 代码高亮（宿主注入，组件库不依赖 highlight.js） */
   highlightCode?: BsDocumentCodeHighlighter
+  /** 公式渲染（宿主注入，组件库不依赖 KaTeX） */
+  renderFormula?: BsDocumentFormulaRenderer
   /** 代码块导出（宿主注入，右键菜单里的「导出」入口） */
   codeExport?: BsDocumentCodeExport
   /** 图片替换上传（宿主注入） */

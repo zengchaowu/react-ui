@@ -121,7 +121,7 @@ export function useComposerMobileShell(options: UseComposerMobileShellOptions) {
   }
 
   function blurMobileEditor() {
-    messageInputRef.current?.getEditor()?.commands.blur()
+    messageInputRef.current?.getEditor()?.blur()
   }
 
   function onMobileEditorFocus() {
@@ -145,7 +145,7 @@ export function useComposerMobileShell(options: UseComposerMobileShellOptions) {
     if (mobileAccessoryPanelRef.current !== 'emoji') return
     closeMobileAccessoryPanel()
     requestAnimationFrame(() => {
-      messageInputRef.current?.getEditor()?.commands.focus()
+      messageInputRef.current?.getEditor()?.focus()
     })
   }
 

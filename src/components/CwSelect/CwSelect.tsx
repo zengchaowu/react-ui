@@ -13,6 +13,7 @@ import { createPosition } from '@zengchaowu/ui-shared/components/CwPopup/plugins
 import { createOffset } from '@zengchaowu/ui-shared/components/CwPopup/plugins/offset'
 import { createFlip } from '@zengchaowu/ui-shared/components/CwPopup/plugins/flip'
 import { createAdaptiveHeight } from '@zengchaowu/ui-shared/components/CwPopup/plugins/adaptive-height'
+import { CW_SELECT_LIST_FALLBACK_MAX_HEIGHT } from '@zengchaowu/ui-shared/components/CwSelect/listLayout'
 import { cwClearIconSize } from '@zengchaowu/ui-shared/functions/ui/cwClearIconSize'
 import { scrollElementIntoCwDivViewport } from '@zengchaowu/ui-shared/components/CwDiv/scrollElementIntoCwDivViewport'
 import { toggleMultiSelectValue } from '@zengchaowu/shared/functions/ui/selectMultipleTags'
@@ -212,11 +213,13 @@ export function CwSelect({
   selectedIndexRef.current = selectedIndex
 
   const listInlineStyle = useMemo(() => {
-    const style: Record<string, string> = {}
-    if (popupMaxHeight != null && popupMaxHeight > 0) {
-      style.maxHeight = `${popupMaxHeight}px`
-    }
-    return style
+    // 自适应高度给不出约束时（贴边、可用高度不足）用兜底上限，
+    // 否则长列表会铺出窗口且没有可滚动区域，滚轮完全不起作用
+    const maxHeight =
+      popupMaxHeight != null && popupMaxHeight > 0
+        ? popupMaxHeight
+        : CW_SELECT_LIST_FALLBACK_MAX_HEIGHT
+    return { maxHeight: `${maxHeight}px` } as Record<string, string>
   }, [popupMaxHeight])
 
   // 触发器宽度（plain 随文案收缩时可能很窄，下拉至少保持可读宽度）
@@ -386,11 +389,20 @@ export function CwSelect({
     onClear?.()
   }, [disabled, readonly, emitClear, onClear])
 
+  /**
+   * 本次打开周期是否已对准过选中项。
+   *
+   * 滚动容器（文档编辑器正文就是这种）里弹层尺寸会随滚动反复上报，
+   * 每次都重新滚动到选中项会把用户的滚动拉回原位，表现成「滚一点就卡住 / 回弹」。
+   */
+  const alignedForOpenRef = useRef(false)
+
   const handleMaxHeightChange = useCallback(
     (height: number | null) => {
       setPopupMaxHeight(height)
-      // 自适应高度落地后视口才稳定，再对准选中项
-      if (popupVisibleRef.current && selectedIndexRef.current >= 0) {
+      // 自适应高度首次落地后视口才稳定，这时对准选中项一次即可
+      if (popupVisibleRef.current && !alignedForOpenRef.current && selectedIndexRef.current >= 0) {
+        alignedForOpenRef.current = true
         requestAnimationFrame(() =>
           scrollOpenSelectedIntoView(selectedIndexRef.current),
         )
@@ -523,6 +535,8 @@ export function CwSelect({
     if (!popupVisible) {
       setSelectedIndex(-1)
       setPopupMaxHeight(null)
+      // 关闭时复位，避免上一次的对准把下一次挡掉
+      alignedForOpenRef.current = false
       return
     }
     const indexToShow = resolveOpenSelectedIndex()

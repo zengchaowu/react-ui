@@ -262,7 +262,6 @@ import { TpLeaflet } from '../TpLeaflet'
 import { TpMonacoEditor } from '../TpMonacoEditor'
 import { TpSkiaCanvas } from '../TpSkiaCanvas'
 import { TpThreeJs } from '../TpThreeJs'
-import { TpTipTapEditor } from '../TpTipTapEditor'
 
 /** page-dsl 组件类型 → React 组件 */
 export const generatedReactMap: Record<string, ComponentType<any>> = {
@@ -545,5 +544,4 @@ export const generatedReactMap: Record<string, ComponentType<any>> = {
   TpMonacoEditor,
   TpSkiaCanvas,
   TpThreeJs,
-  TpTipTapEditor,
 }

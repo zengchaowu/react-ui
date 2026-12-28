@@ -22,6 +22,13 @@ import {
   docNodeTextAlign,
 } from '@zengchaowu/shared/functions/editor/doc/docSchema'
 import type { DocNodeViewProps } from '@zengchaowu/ui-shared/components/BsDocumentEditor/plugins'
+import {
+  DOC_MAX_COLUMNS,
+  DOC_MIN_COLUMNS,
+  docColumnsCount,
+  docColumnsStyle,
+  isDocColumnsNode,
+} from '@zengchaowu/shared/functions/editor/doc/docColumns'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
 import { useBsDocumentEditorContext } from './context'
 import { buildDocInlineItems, type DocInlineItem } from '@zengchaowu/ui-shared/components/BsDocumentEditor/inlineItems'
@@ -39,6 +46,7 @@ type TextBlockTag = 'p' | 'pre' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'
 /** 容器标签的通用属性：具体标签由 schema 决定 */
 interface ContainerTagProps {
   className?: string
+  style?: CSSProperties
   'data-type'?: string
   start?: number
   children?: ReactNode
@@ -53,7 +61,15 @@ const CONTAINER_CLASS: Record<string, string> = {
   blockquote:
     'my-[0.65em] border-l-[3px] border-[var(--border-color)] py-[0.15rem] pl-[0.85rem] text-[var(--text-color-secondary)]',
   callout: 'bs-doc-callout',
+  columns: 'bs-doc-columns group relative my-[0.35em]',
+  column: 'bs-doc-column min-w-0',
 }
+
+/** 栏数切换档位：2..4（一栏没有意义，再多正文栏宽放不下） */
+const COLUMN_OPTIONS = Array.from(
+  { length: DOC_MAX_COLUMNS - DOC_MIN_COLUMNS + 1 },
+  (_, index) => DOC_MIN_COLUMNS + index,
+)
 
 /**
  * 行内渲染项：在 `buildDocInlineItems` 之上补齐「渲染什么」。
@@ -263,18 +279,54 @@ export function BsDocumentNode({ node, path }: BsDocumentNodeProps) {
   // 未登记的原子节点不渲染，避免把不可编辑内容画成容器
   if (docNodeKind(node.type) !== 'container') return null
 
-  // 其它容器：列表 / 引用 / 列表项
+  // 其它容器：列表 / 引用 / 分栏
   const ContainerTag = docNodeTag(node) as unknown as ComponentType<ContainerTagProps>
   const orderedStart = (() => {
     const value = Number(node.attrs?.start ?? 1)
     return Number.isFinite(value) && value > 0 ? value : 1
   })()
+  const columns = isDocColumnsNode(node)
+  const columnsCount = columns ? docColumnsCount(node) : 0
+
+  /** 分栏的栏数切换：绝对定位脱离网格流，hover 时出现 */
+  function setColumnsCount(count: number) {
+    if (readonly || count === columnsCount) return
+    controller.execute({ type: 'setColumnsCount', path, count })
+  }
+
   return (
     <ContainerTag
       className={CONTAINER_CLASS[node.type] ?? ''}
+      style={docColumnsStyle(node) as CSSProperties}
       data-type={node.type === 'taskList' ? 'taskList' : undefined}
       start={node.type === 'orderedList' ? orderedStart : undefined}
     >
+      {columns && !readonly ? (
+        <div
+          className="absolute -top-[1.7em] right-0 flex items-center gap-1 rounded-md bg-[var(--bg-color-component)] px-1 py-0.5 opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100"
+          contentEditable={false}
+          onPointerDown={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+          }}
+        >
+          {COLUMN_OPTIONS.map((count) => (
+            <button
+              key={count}
+              type="button"
+              className={`h-5 w-5 rounded text-[length:var(--font-size-caption)] leading-none transition-colors duration-150 ${
+                count === columnsCount
+                  ? 'bg-[var(--button-brand-tint-active-bg)] text-[var(--brand-color-6)]'
+                  : 'text-[var(--text-color-secondary)] hover:bg-[var(--bg-color-component-hover)]'
+              }`}
+              title={`${t('commonDocEditor.insertColumns')} ${count}`}
+              onClick={() => setColumnsCount(count)}
+            >
+              {count}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {renderChildren()}
     </ContainerTag>
   )

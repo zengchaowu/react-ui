@@ -4347,18 +4347,6 @@
       "node": "./dist/components/TpThreeJs/index.js",
       "import": "./dist/components/TpThreeJs/index.js",
       "default": "./dist/components/TpThreeJs/index.js"
-    },
-    "./TpTipTapEditor": {
-      "types": "./dist/components/TpTipTapEditor/index.d.ts",
-      "node": "./dist/components/TpTipTapEditor/index.js",
-      "import": "./dist/components/TpTipTapEditor/index.js",
-      "default": "./dist/components/TpTipTapEditor/index.js"
-    },
-    "./components/TpTipTapEditor": {
-      "types": "./dist/components/TpTipTapEditor/index.d.ts",
-      "node": "./dist/components/TpTipTapEditor/index.js",
-      "import": "./dist/components/TpTipTapEditor/index.js",
-      "default": "./dist/components/TpTipTapEditor/index.js"
     }
   },
   "files": [
@@ -4395,8 +4383,6 @@
     "@zengchaowu/ui-shared-editor": "workspace:^0.1.1",
     "@zengchaowu/ui-shared-office": "workspace:^0.1.1",
     "@zengchaowu/ui-shared-pdf": "workspace:^0.1.0",
-    "@zengchaowu/ui-shared-rich-text": "workspace:^0.1.3",
-    "@zengchaowu/ui-shared-rich-text-react": "workspace:^0.1.0",
     "@zengchaowu/ui-shared-editor-monaco": "workspace:^0.1.0",
     "@zengchaowu/ui-shared-editor-cherry": "workspace:^0.1.0",
     "@zengchaowu/ui-shared-chart": "workspace:^0.1.0",
@@ -4416,12 +4402,6 @@
       "optional": true
     },
     "@zengchaowu/ui-shared-pdf": {
-      "optional": true
-    },
-    "@zengchaowu/ui-shared-rich-text": {
-      "optional": true
-    },
-    "@zengchaowu/ui-shared-rich-text-react": {
       "optional": true
     },
     "@zengchaowu/ui-shared-editor-monaco": {
@@ -4458,8 +4438,6 @@
     "@zengchaowu/ui-shared-editor": "workspace:^0.1.1",
     "@zengchaowu/ui-shared-office": "workspace:^0.1.1",
     "@zengchaowu/ui-shared-pdf": "workspace:^0.1.0",
-    "@zengchaowu/ui-shared-rich-text": "workspace:^0.1.3",
-    "@zengchaowu/ui-shared-rich-text-react": "workspace:^0.1.0",
     "@zengchaowu/ui-shared-editor-monaco": "workspace:^0.1.0",
     "@zengchaowu/ui-shared-editor-cherry": "workspace:^0.1.0",
     "@zengchaowu/ui-shared-chart": "workspace:^0.1.0",

@@ -268,7 +268,6 @@ export function buildSheetTable(ctx: EditableTableContext): CwDataTableConfig {
   return {
     columns,
     rowKey: '__id',
-    fixedHeader: true,
     borderless: true,
     resizable: true,
     showOverflowTooltip: false,

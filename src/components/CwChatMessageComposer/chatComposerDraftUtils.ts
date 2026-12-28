@@ -17,8 +17,8 @@ export function writeComposerDraftHtml(
   const input = composer.getMessageInputRef()
   const editor = input?.getEditor?.()
   const normalized = html.trim()
-  if (editor?.commands?.setContent) {
-    editor.commands.setContent(normalized || '', false)
+  if (editor) {
+    editor.setHtml(normalized)
     return
   }
   if (!normalized) return

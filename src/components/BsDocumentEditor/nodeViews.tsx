@@ -10,8 +10,15 @@
  */
 import type { ComponentType } from 'react'
 import {
+  DOC_ATTACHMENT_NODE,
+  DOC_BLOCK_MATH_NODE,
+  DOC_DOC_LINK_NODE,
+  DOC_EMOJI_NODE,
   DOC_IMAGE_NODE,
+  DOC_INLINE_MATH_NODE,
+  DOC_SHEET_NODE,
   DOC_TABLE_NODE,
+  DOC_TAG_NODE,
   DOC_TOC_NODE,
 } from '@zengchaowu/shared/functions/editor/doc/docTypes'
 import type {
@@ -23,6 +30,12 @@ import { BsDocumentRule } from './BsDocumentRule'
 import { BsDocumentImageBlock } from './BsDocumentImageBlock'
 import { BsDocumentTableBlock } from './BsDocumentTableBlock'
 import { BsDocumentTocBlock } from './BsDocumentTocBlock'
+import { BsDocumentMathBlock } from './BsDocumentMathBlock'
+import { BsDocumentAttachmentBlock } from './BsDocumentAttachmentBlock'
+import { BsDocumentEmojiBlock } from './BsDocumentEmojiBlock'
+import { BsDocumentTagBlock } from './BsDocumentTagBlock'
+import { BsDocumentDocLinkBlock } from './BsDocumentDocLinkBlock'
+import { BsDocumentSheetBlock } from './BsDocumentSheetBlock'
 
 /** 注册项：`selectable` 表示视图需要块级选中态 */
 export interface DocNodeViewEntry {
@@ -37,12 +50,19 @@ const nodeViewRegistry: DocNodeViewRegistry<DocNodeViewEntry> = {
   [DOC_IMAGE_NODE]: { component: BsDocumentImageBlock, selectable: true },
   [DOC_TABLE_NODE]: { component: BsDocumentTableBlock, selectable: true },
   [DOC_TOC_NODE]: { component: BsDocumentTocBlock },
+  [DOC_BLOCK_MATH_NODE]: { component: BsDocumentMathBlock },
+  [DOC_ATTACHMENT_NODE]: { component: BsDocumentAttachmentBlock, selectable: true },
+  [DOC_DOC_LINK_NODE]: { component: BsDocumentDocLinkBlock, selectable: true },
+  [DOC_SHEET_NODE]: { component: BsDocumentSheetBlock, selectable: true },
 }
 
 /** 行内 atom 视图（图片 / 表格在块级与行内两种位置复用同一组件） */
 const atomViewRegistry: DocNodeViewRegistry<DocNodeViewEntry> = {
   [DOC_IMAGE_NODE]: { component: BsDocumentImageBlock, selectable: true },
   [DOC_TABLE_NODE]: { component: BsDocumentTableBlock, selectable: true },
+  [DOC_INLINE_MATH_NODE]: { component: BsDocumentMathBlock },
+  [DOC_EMOJI_NODE]: { component: BsDocumentEmojiBlock, selectable: true },
+  [DOC_TAG_NODE]: { component: BsDocumentTagBlock, selectable: true },
 }
 
 /** 取块级节点视图；未登记返回 null，渲染层回落到通用分支 */

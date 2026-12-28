@@ -7,7 +7,7 @@
  * 卡片纵向位置跟随正文锚点：测量与排序由 `useDocAnchoredCards` 负责，
  * 间距换算在 ui-shared 的 `layoutDocAnchoredCards`。
  */
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type {
   BsDocumentCommentMember,
   DocCommentController,
@@ -15,6 +15,10 @@ import type {
   DocCommentThread,
 } from '@zengchaowu/ui-shared/components/BsDocumentEditor/types'
 import { DOC_COMMENT_IMAGE_MAX_BYTES } from '@zengchaowu/ui-shared/components/BsDocumentEditor/comment/docCommentEmojis'
+import {
+  parseDocCommentBody,
+  removeDocCommentImage,
+} from '@zengchaowu/shared/functions/editor/doc/docComments'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
 import { useDocAnchoredCards } from './useDocAnchoredCards'
 import { BsDocumentCommentNotifyPicker } from './BsDocumentCommentNotifyPicker'
@@ -98,6 +102,21 @@ export function BsDocumentCommentPanel({
   const initialOf = (name: string) => name.trim().slice(0, 1) || '?'
 
   const pickImage = () => imageInputRef.current?.click()
+
+  /** 草稿里已插入的图片：输入框上方展示缩略图，不必对着长 URL 编辑 */
+  const draftImages = useMemo(
+    () =>
+      parseDocCommentBody(snapshot.draft?.body ?? '').flatMap((segment) =>
+        segment.type === 'image'
+          ? [{ url: segment.url, alt: segment.alt, raw: segment.raw }]
+          : [],
+      ),
+    [snapshot.draft?.body],
+  )
+
+  const removeImage = (raw: string) => {
+    controller.setDraftBody(removeDocCommentImage(snapshot.draft?.body ?? '', raw))
+  }
 
   const onImageChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const input = event.target
@@ -263,6 +282,28 @@ export function BsDocumentCommentPanel({
             {/* 卡内输入框：只在该线程被回复时出现，样式对齐参考（@ 候选 + 发送提示） */}
             {replyThreadId === thread.id && snapshot.draft ? (
               <div className="mt-2 rounded-md border border-[var(--border-color)] p-1.5">
+                {draftImages.length ? (
+                  <div className="mb-1 flex flex-wrap gap-1">
+                    {draftImages.map((image) => (
+                      <div key={image.raw} className="relative">
+                        <img
+                          src={image.url}
+                          alt={image.alt}
+                          className="h-14 w-14 rounded border border-[var(--border-color)] object-cover"
+                        />
+                        <button
+                          type="button"
+                          aria-label={t('commonDocEditor.commentImageRemove')}
+                          title={t('commonDocEditor.commentImageRemove')}
+                          className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--bg-color-container)] text-[0.625rem] leading-none text-[var(--text-color-secondary)] shadow"
+                          onClick={() => removeImage(image.raw)}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
                 <textarea
                   className={`h-14 ${textareaClass}`}
                   value={snapshot.draft.body}
@@ -361,6 +402,28 @@ export function BsDocumentCommentPanel({
             <p className={`${quoteClass} mb-1.5 py-1`}>{rootDraft.anchor.quote}</p>
           ) : null}
           <div className="rounded-md border border-[var(--border-color)] p-1.5">
+            {draftImages.length ? (
+              <div className="mb-1 flex flex-wrap gap-1">
+                {draftImages.map((image) => (
+                  <div key={image.raw} className="relative">
+                    <img
+                      src={image.url}
+                      alt={image.alt}
+                      className="h-14 w-14 rounded border border-[var(--border-color)] object-cover"
+                    />
+                    <button
+                      type="button"
+                      aria-label={t('commonDocEditor.commentImageRemove')}
+                      title={t('commonDocEditor.commentImageRemove')}
+                      className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--bg-color-container)] text-[0.625rem] leading-none text-[var(--text-color-secondary)] shadow"
+                      onClick={() => removeImage(image.raw)}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : null}
             <textarea
               className={`h-20 ${textareaClass}`}
               value={rootDraft.body}
@@ -442,7 +505,9 @@ export function BsDocumentCommentPanel({
 
       {snapshot.error ? (
         <p className="shrink-0 border-t border-[var(--border-color)] px-3 py-1.5 text-xs text-[var(--text-color-error)]">
-          {t('commonDocEditor.commentFailed')}
+          {snapshot.error === 'image-upload-failed'
+            ? t('commonDocEditor.commentImageUploadFailed')
+            : t('commonDocEditor.commentFailed')}
         </p>
       ) : null}
     </div>

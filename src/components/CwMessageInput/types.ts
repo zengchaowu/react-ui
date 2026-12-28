@@ -5,6 +5,7 @@ import type {
   CwMessageInputMentionItem,
   CwMessageInputTexts,
 } from '@zengchaowu/ui-shared/components/CwMessageInput/types'
+import type { DocDocument, DocNode } from '@zengchaowu/shared/functions/editor/doc/docTypes'
 
 export type CwMessageInputFieldLayout =
   | 'default'
@@ -36,26 +37,33 @@ export interface CwMessageInputInlineImagePreviewPayload {
   ) => void
 }
 
-/**
- * 编辑器句柄。
- * Vue 侧为 Tiptap `Editor`；React 侧未引入 Tiptap，这里暴露等价的最小能力集，
- * 仅覆盖宿主实际使用的 `commands.focus/blur/clearContent` 与读取接口。
- */
-export interface CwMessageInputEditorCommands {
-  focus: () => void
-  blur: () => void
-  clearContent: () => void
-  /** 写入 HTML（对应 Vue tiptap `editor.commands.setContent`），用于草稿恢复 */
-  setContent: (html: string, emitUpdate?: boolean) => void
-}
+/** 光标落点：`start` / `end` / 字符偏移 */
+export type CwComposerFocusPosition = 'start' | 'end' | number
 
+/**
+ * 输入框编辑句柄。
+ *
+ * 直接暴露自研文档内核能力：没有 `commands` 命令链、没有第三方编辑器形状，
+ * 正文读写用 `getHtml` / `setHtml`，正文变化用 `subscribe` 订阅。
+ */
 export interface CwMessageInputEditorHandle {
-  /** 可编辑根节点（`.ProseMirror`） */
-  readonly dom: HTMLElement
-  readonly commands: CwMessageInputEditorCommands
-  getHTML: () => string
-  getText: () => string
+  /** 可编辑根节点（contentEditable 容器）；DOM 未挂载时为 null */
+  readonly root: HTMLElement | null
+  focus: (position?: CwComposerFocusPosition) => void
+  blur: () => void
+  getHtml: () => string
+  getPlainText: () => string
   isEmpty: () => boolean
+  /** 整体替换为 wire HTML */
+  setHtml: (html: string) => void
+  /** 整体替换为文档模型 */
+  setDocument: (doc: DocDocument) => void
+  /** 光标处插入纯文本 */
+  insertText: (text: string) => void
+  /** 光标处插入节点（文件 / 图片 / 表情等） */
+  insertNodes: (nodes: DocNode[]) => void
+  /** 订阅正文 / 选区变化，返回取消订阅函数 */
+  subscribe: (listener: (change: 'doc' | 'selection') => void) => () => void
 }
 
 export interface CwMessageInputProps {

@@ -115,17 +115,16 @@ export function useChatConversationComposerDraft(
     const cid = normalizeConversationId(conversationId)
     if (!cid) return
     const composer = getActiveComposer()
-    const dom = composer?.getMessageInputRef()?.getEditor?.()?.dom
-    if (!dom) return
+    const editor = composer?.getMessageInputRef()?.getEditor?.()
+    if (!editor) return
     autosaveConversationIdRef.current = cid
     composerHtmlSnapshotRef.current = readComposerDraftHtml(composer)
-    const handler = () => {
+    detachEditorListenerRef.current = editor.subscribe((change) => {
+      if (change !== 'doc') return
       if (activeConversationIdNormalized() !== cid) return
       composerHtmlSnapshotRef.current = readComposerDraftHtml(getActiveComposer())
       debouncedSaveRef.current?.()
-    }
-    dom.addEventListener('input', handler)
-    detachEditorListenerRef.current = () => dom.removeEventListener('input', handler)
+    })
   }
 
   async function loadComposerDraftsFromDexie(): Promise<void> {

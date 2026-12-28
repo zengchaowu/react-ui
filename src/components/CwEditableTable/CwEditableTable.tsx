@@ -388,10 +388,9 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
       focusGrid,
     } = actions
 
-    /** 鼠标拖选 / Shift+点击扩选；单击仍走单元格自己的 click 流程 */
+    /** 鼠标拖选 / Shift+点击扩选；单击仍走单元格自己的 click 流程（只读模式同样可框选） */
     const drag = useEditableSelectionDrag({
       rootRef,
-      previewing,
       editingRef,
       selectionRef,
       setRange,

@@ -1,6 +1,5 @@
 import {
   forwardRef,
-  useCallback,
   useEffect,
   useImperativeHandle,
   useMemo,
@@ -8,74 +7,29 @@ import {
   type FormHTMLAttributes,
   type MouseEvent as ReactMouseEvent,
 } from 'react'
-import type { Editor } from '@zengchaowu/ui-shared-rich-text/core'
-import { EditorContent, useEditor } from '@zengchaowu/ui-shared-rich-text-react'
-import StarterKit from '@zengchaowu/ui-shared-rich-text/starter-kit'
-import Placeholder from '@zengchaowu/ui-shared-rich-text/extension-placeholder'
-import type { EditorView } from '@zengchaowu/ui-shared-rich-text/pm-view'
-import type { Slice } from '@zengchaowu/ui-shared-rich-text/pm-model'
-import {
-  materializeImRichHtmlToPlainText,
-  normalizeImRichEditorClipboardHtml,
-  sanitizeImRichContentHtml,
-} from '@zengchaowu/shared/functions/im/imRichContentHtml'
+import { containsEmoji } from '@zengchaowu/ui-shared/utils/emojioneEmoji'
+import { clipboardImageFiles } from '@zengchaowu/ui-shared/components/CwMessageInput/functions/clipboardImageFiles'
+import { docPointAtClientPosition } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomHitTest'
+import { docPathKey } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomMapping'
 import { usePublicAssetBaseUrl } from '../../utils/publicAssetBaseUrl'
-import { splitTextToEmojiParts } from '@zengchaowu/ui-shared/utils/emojioneEmoji'
 import { CwMessageInputMentionPanel } from '../CwMessageInputMentionPanel'
 import { CwMessageInputMentionSheet } from '../CwMessageInputMentionSheet'
-import { EmojiNode } from './extensions/EmojiNode'
-import { FileRefNode } from './extensions/FileRefNode'
-import { ImageClipNode } from './extensions/ImageClipNode'
-import { ImMentionNode } from './extensions/ImMentionNode'
-import { clipboardImageFiles } from '@zengchaowu/ui-shared/components/CwMessageInput/functions/clipboardImageFiles'
-import {
-  hasEditorClipboardHtmlMarkers,
-  restorablePlainFromEditorSlice,
-  writeImRichClipboardData,
-} from '@zengchaowu/ui-shared-rich-text/CwMessageInput/imRichEditorClipboard'
-import {
-  focusEditorWithKeyboardPolicy,
-  syncEditorVirtualKeyboardPolicy,
-} from '@zengchaowu/ui-shared/components/CwMessageInput/functions/focusEditorWithKeyboardPolicy'
+import BsDocumentNode from '../BsDocumentEditor/BsDocumentNode'
+import { BsDocumentEditorContext } from '../BsDocumentEditor/context'
+import { CwImComposerAtomContext } from './composer/context'
+import { useImComposer } from './composer/useImComposer'
 import { useComposerLayout } from './hooks/useComposerLayout'
-import { useComposerSelection } from './hooks/useComposerSelection'
 import { useEmojiComposer } from './hooks/useEmojiComposer'
 import { useImRichPaste } from './hooks/useImRichPaste'
 import { useInlineImageClips } from './hooks/useInlineImageClips'
 import { useMentions } from './hooks/useMentions'
 import type {
-  CwMessageInputEditorHandle,
   CwMessageInputEmits,
   CwMessageInputExpose,
   CwMessageInputProps,
 } from './types'
 import type { CwMessageInputFileRefInput } from '@zengchaowu/ui-shared/components/CwMessageInput/types'
-
-const EDITOR_CLASS =
-  'prose prose-sm max-w-none outline-none min-h-[var(--size-touch-target)] [&>*]:my-0 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0'
-
-/** 编辑器事件经由 ref 读取最新处理器，避免 Tiptap 配置闭包过期 */
-interface CompositorEventHandlers {
-  onUpdate?: (args: { editor: Editor }) => void
-  onSelectionUpdate?: (args: { editor: Editor }) => void
-  onFocus?: () => void
-  onBlur?: () => void
-  onPointerDown?: () => void
-  handleKeyDown?: (view: EditorView, event: KeyboardEvent) => boolean
-  handlePaste?: (view: EditorView, event: ClipboardEvent) => boolean
-  handleDrop?: (
-    view: EditorView,
-    event: DragEvent,
-    slice: Slice,
-    moved: boolean,
-  ) => boolean
-  handleCopy?: (view: EditorView, event: ClipboardEvent) => boolean
-  handleCut?: (view: EditorView, event: ClipboardEvent) => boolean
-  onImagePreview?: (previewSrc: string) => void
-  onImageRemove?: (previewSrc?: string) => void
-  resolveMentionProfile?: (uid: string) => { label: string; avatar?: string }
-  isMentionInScope?: (uid: string) => boolean
-}
+import './composer/composer-field.css'
 
 export interface CwMessageInputComponentProps extends CwMessageInputProps, CwMessageInputEmits, Omit<
   FormHTMLAttributes<HTMLFormElement>,
@@ -125,9 +79,8 @@ export const CwMessageInput = forwardRef<
   ref,
 ) {
   const publicAssetBaseUrl = usePublicAssetBaseUrl()
+  /** 可滚动输入区（`overflow-y: auto` 在 field 上） */
   const fieldRef = useRef<HTMLDivElement | null>(null)
-  const editorRef = useRef<Editor | null>(null)
-  const handlersRef = useRef<CompositorEventHandlers>({})
 
   const { styles, texts, placeholderResolved, fieldStyle } = useComposerLayout({
     fieldLayout,
@@ -139,161 +92,92 @@ export const CwMessageInput = forwardRef<
     textareaFieldPadYRem,
   })
 
-  const getEditor = useCallback((): Editor | null => editorRef.current, [])
+  /** 提及资料解析：宿主传入的候选池优先，缺失时只显示 label */
+  function resolveMentionProfile(uid: string): { label: string; avatar?: string } {
+    const id = uid.trim()
+    const item = mentionItems?.find((entry) => entry.id === id)
+    if (item) {
+      return {
+        label: item.label,
+        ...(item.avatar?.trim() ? { avatar: item.avatar.trim() } : {}),
+      }
+    }
+    return { label: id }
+  }
 
-  const getHTML = useCallback((): string => {
-    const ed = editorRef.current
-    return ed ? sanitizeImRichContentHtml(ed.getHTML()) : ''
-  }, [])
+  function isMentionInScope(uid: string): boolean {
+    const id = uid.trim()
+    if (!id) return false
+    if (!Array.isArray(mentionItems)) return false
+    return mentionItems.some((entry) => entry.id === id)
+  }
 
-  const getPlainText = useCallback((): string => {
-    return materializeImRichHtmlToPlainText(getHTML())
-  }, [getHTML])
-
-  const emitContent = useCallback((): void => {
-    onInput?.(getPlainText())
-    onChange?.(getHTML())
-  }, [getHTML, getPlainText, onChange, onInput])
-
-  // ---- 扩展配置 ----
-  const extensions = useMemo(
-    () => [
-      StarterKit.configure({
-        heading: false,
-        horizontalRule: false,
-        blockquote: false,
-        codeBlock: false,
-        code: false,
-        bulletList: false,
-        orderedList: false,
-        bold: false,
-        italic: false,
-        strike: false,
-      }),
-      EmojiNode.configure({ publicAssetBaseUrl }),
-      Placeholder.configure({
-        placeholder: placeholderResolved || undefined,
-        emptyEditorClass: 'is-editor-empty',
-        emptyNodeClass: 'is-editor-empty',
-      }),
-      FileRefNode.configure({
-        removeAriaLabel: texts.fileRefDeleteTitle,
-      }),
-      ImageClipNode.configure({
-        removeAriaLabel: texts.fileRefDeleteTitle,
-        onPreview: (previewSrc) => handlersRef.current.onImagePreview?.(previewSrc),
-        onRemove: ({ previewSrc }) => handlersRef.current.onImageRemove?.(previewSrc),
-      }),
-      ImMentionNode.configure({
-        resolveMentionProfile: (uid) =>
-          handlersRef.current.resolveMentionProfile?.(uid) ?? { label: uid },
-        isMentionInScope: (uid) =>
-          handlersRef.current.isMentionInScope?.(uid) ?? false,
-      }),
-    ],
-    [placeholderResolved, publicAssetBaseUrl, texts.fileRefDeleteTitle],
-  )
-
-  const editorProps = useMemo(
-    () => ({
-      attributes: {
-        class: EDITOR_CLASS,
-        role: 'textbox',
-        'aria-multiline': 'true',
-        'aria-label': placeholderResolved || '',
-        spellcheck: 'true',
-      },
-      transformPastedHTML(html: string) {
-        if (html.includes('data-pm-slice')) return html
-        return normalizeImRichEditorClipboardHtml(html)
-      },
-      clipboardTextSerializer(slice: Slice) {
-        const ed = editorRef.current
-        if (!ed) return ''
-        return restorablePlainFromEditorSlice(slice, ed.schema)
-      },
-      handleDOMEvents: {
-        mousedown(_view: EditorView, event: MouseEvent) {
-          if (event.isTrusted) handlersRef.current.onPointerDown?.()
-          return false
-        },
-        touchstart(_view: EditorView, event: TouchEvent) {
-          if (event.isTrusted) handlersRef.current.onPointerDown?.()
-          return false
-        },
-        /**
-         * 阻止 contenteditable 把 `<script>` 等当成真实 HTML 节点解析（否则只剩内部文本）。
-         * 改由 ProseMirror 以纯 text node 插入，发送后仍由 sanitizeImRichContentHtml 消毒。
-         */
-        beforeinput(view: EditorView, event: Event) {
-          const inputEvent = event as InputEvent
-          if (inputEvent.isComposing) return false
-          const data = inputEvent.data
-          if (!data || !/[<>]/.test(data)) return false
-          if (
-            inputEvent.inputType !== 'insertText' &&
-            inputEvent.inputType !== 'insertReplacementText'
-          ) {
-            return false
-          }
-          event.preventDefault()
-          const { from, to } = view.state.selection
-          view.dispatch(view.state.tr.insertText(data, from, to))
-          return true
-        },
-        copy(view: EditorView, event: ClipboardEvent) {
-          return handlersRef.current.handleCopy?.(view, event) ?? false
-        },
-        cut(view: EditorView, event: ClipboardEvent) {
-          return handlersRef.current.handleCut?.(view, event) ?? false
-        },
-      },
-      handleKeyDown: (view: EditorView, event: KeyboardEvent) =>
-        handlersRef.current.handleKeyDown?.(view, event) ?? false,
-      handlePaste: (view: EditorView, event: ClipboardEvent) =>
-        handlersRef.current.handlePaste?.(view, event) ?? false,
-      handleDrop: (
-        view: EditorView,
-        event: DragEvent,
-        slice: Slice,
-        moved: boolean,
-      ) => handlersRef.current.handleDrop?.(view, event, slice, moved) ?? false,
-    }),
-    [placeholderResolved],
-  )
-
-  const editorEvents = useMemo(
-    () => ({
-      onUpdate: (args: { editor: Editor }) => {
-        handlersRef.current.onUpdate?.(args)
-      },
-      onSelectionUpdate: (args: { editor: Editor }) => {
-        handlersRef.current.onSelectionUpdate?.(args)
-      },
-      onFocus: () => handlersRef.current.onFocus?.(),
-      onBlur: () => handlersRef.current.onBlur?.(),
-    }),
-    [],
-  )
-
-  const editor = useEditor({
-    content: value || '',
-    editable: !disabled,
-    extensions,
-    editorProps,
-    immediatelyRender: true,
-    ...editorEvents,
+  // ---- 文档内核 ----
+  const {
+    composer,
+    state,
+    rootRef,
+    input,
+    sync,
+    handle,
+    selecting,
+    composingKeyRef,
+    blockRenderKey,
+    focus,
+    blur,
+    caretRect,
+    getHtml,
+    getPlainText,
+    getFileRefs,
+    insertFileRef,
+    insertText,
+    clear,
+  } = useImComposer({
+    modelValue: () => value,
+    disabled: () => disabled,
+    suppressVirtualKeyboard: () => suppressVirtualKeyboard,
+    scrollRef: () => fieldRef.current,
+    publicAssetBaseUrl,
+    placeholder: placeholderResolved,
+    removeAriaLabel: texts.fileRefDeleteTitle,
+    resolveMentionProfile,
+    isMentionInScope,
+    onDocChange: () => notifyContentChanged(),
+    onSelectionChange: () => onComposerSelectionChange(),
+    onEnter: () => handleSend(),
+    onFocus: () => onEditorFocus?.(),
+    onBlur: () => onEditorBlur?.(),
+    onImagePreview: (previewSrc) => openInlineImageClipPreview(previewSrc),
+    onImageRemove: (previewSrc) => {
+      if (!previewSrc.startsWith('blob:')) return
+      try {
+        URL.revokeObjectURL(previewSrc)
+      } catch {
+        /* ignore */
+      }
+    },
   })
 
-  editorRef.current = editor
+  /** 顶层块路径缓存：未变更的块保持同一个 path 引用，避免整篇重渲染 */
+  const topLevelPathsRef = useRef<number[][]>([])
+  function topLevelPath(index: number): number[] {
+    let path = topLevelPathsRef.current[index]
+    if (!path) {
+      path = [index]
+      topLevelPathsRef.current[index] = path
+    }
+    return path
+  }
 
-  // ---- hooks ----
-  const {
-    rememberComposerSelection,
-    restoreComposerSelectionBeforeInsert,
-    scrollFieldCaretIntoView,
-  } = useComposerSelection({ getEditor, fieldRef })
+  // ---- 内容变更 ----
+  function notifyContentChanged(): void {
+    onInput?.(getPlainText())
+    onChange?.(getHtml())
+    /** 输入后把表情字符图片化（与旧编辑器 onUpdate 时机一致） */
+    requestAnimationFrame(() => convertEmojiCharsToNodes())
+  }
 
+  // ---- @ 提及 ----
   const {
     mentionPopupRef,
     mentionHighlightIndex,
@@ -308,72 +192,155 @@ export const CwMessageInput = forwardRef<
     mentionVirtualRef,
     scheduleMentionReposition,
     demoteOutOfScopeMentions,
-    isMentionInScope,
     cancelMention,
     pickMention,
   } = useMentions({
-    editor,
+    composer,
+    state,
     fieldRef,
+    caretRect,
     mentionItems,
     mentionPanelVariant,
     disabled,
-    getPlainText,
-    notifyContentChanged: emitContent,
+    isMentionInScope,
   })
 
-  const { insertText, handleTextPasteWithEmoji, convertEmojiCharsToNodes } =
-    useEmojiComposer({
-      getEditor,
-      publicAssetBaseUrl,
-      suppressVirtualKeyboard,
-      notifyContentChanged: emitContent,
-      rememberComposerSelection,
-      restoreComposerSelectionBeforeInsert,
-      scrollFieldCaretIntoView,
-    })
+  /** 光标变化：提及浮层打开时跟随重定位 */
+  function onComposerSelectionChange(): void {
+    if (mentionPopupVisible) scheduleMentionReposition()
+  }
 
+  // ---- 剪贴板 ----
+  const { pasteImRichFromClipboard } = useImRichPaste({ composer, publicAssetBaseUrl })
+
+  // ---- 文件 / 图片 clip ----
   const {
-    insertImageClipsAt,
-    editorHasInlineImageClips,
+    insertImageClips,
+    insertDroppedFiles,
+    hasInlineImageClips,
     openInlineImageClipPreview,
     dispatchDroppedFiles,
     ingestDroppedFiles,
-    insertFileRef,
-    insertDroppedFilesAt,
-    getFileRefs,
   } = useInlineImageClips({
-    getEditor,
+    composer,
     disabled,
     allowComposerAttachmentPipeline,
     droppedFilePathResolver,
     onDroppedFiles,
     onAttachmentPreviewContextMenu,
     onInlineImagePreview,
-    notifyContentChanged: emitContent,
   })
 
-  const { pasteImRichFromClipboard } = useImRichPaste({
-    getEditor,
-    publicAssetBaseUrl,
-    notifyContentChanged: emitContent,
-    demoteOutOfScopeMentions,
-    scrollFieldCaretIntoView,
+  // ---- 表情 ----
+  const { handleTextPasteWithEmoji, convertEmojiCharsToNodes } = useEmojiComposer({
+    disabled,
+    composer,
+    insertText,
   })
 
-  const resolveMentionProfile = useCallback(
-    (uid: string): { label: string; avatar?: string } => {
-      const id = uid.trim()
-      const item = mentionItems?.find((entry) => entry.id === id)
-      if (item) {
-        return {
-          label: item.label,
-          ...(item.avatar?.trim() ? { avatar: item.avatar.trim() } : {}),
-        }
+  // ---- 外部状态同步 ----
+  useEffect(() => {
+    if (disabled) blur()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [disabled])
+
+  // 提及候选项切换会话后降级
+  useEffect(() => {
+    if (!mentionItems) return
+    demoteOutOfScopeMentions()
+  }, [demoteOutOfScopeMentions, mentionItems])
+
+  /**
+   * 原生 beforeinput：React 的合成事件对 inputType 覆盖不全，这里直接挂在正文上。
+   * 监听只注册一次，通过 ref 转发到最新一次渲染的输入内核。
+   */
+  const inputRef = useRef(input)
+  inputRef.current = input
+  useEffect(() => {
+    const node = rootRef.current
+    if (!node) return
+    const handler = (event: Event) => {
+      if (!(event instanceof InputEvent)) return
+      inputRef.current.onBeforeInput(event)
+    }
+    node.addEventListener('beforeinput', handler)
+    return () => node.removeEventListener('beforeinput', handler)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // ---- 键盘 / 剪贴板 / 拖拽 ----
+
+  /** 富文本剪贴板标记：粘贴时据此区分「项目内复制」与「外部 HTML」 */
+  const IM_RICH_HTML_MARKER = /data-cw-(?:mention|file|inline-image)|\bdata-emoji=/i
+
+  function onPaste(event: ClipboardEvent): void {
+    if (disabled) return
+    const images = clipboardImageFiles(event)
+    if (images.length > 0) {
+      if (fileDropMode === 'attach' && onDroppedFiles) {
+        event.preventDefault()
+        dispatchDroppedFiles(images)
+        return
       }
-      return { label: id }
-    },
-    [mentionItems],
-  )
+      if (allowComposerAttachmentPipeline) {
+        event.preventDefault()
+        if (onDroppedFiles) dispatchDroppedFiles(images)
+        else void insertImageClips(images)
+        return
+      }
+    }
+    if (pasteImRichFromClipboard(event)) return
+    const text = event.clipboardData?.getData('text/plain') ?? ''
+    const html = event.clipboardData?.getData('text/html') ?? ''
+    const preferPlainForCodeLike =
+      text.length > 0 &&
+      /[<>]/.test(text) &&
+      html.trim().length > 0 &&
+      !html.includes('data-pm-slice') &&
+      !IM_RICH_HTML_MARKER.test(html)
+    if (preferPlainForCodeLike || (text && containsEmoji(text))) {
+      event.preventDefault()
+      handleTextPasteWithEmoji(text)
+      return
+    }
+    input.onPaste(event)
+  }
+
+  function onDrop(event: DragEvent): void {
+    if (disabled) return
+    const dt = event.dataTransfer
+    if (!dt?.files?.length) {
+      input.onDrop(event)
+      return
+    }
+    const files = Array.from(dt.files).filter((file) => file.name.length > 0)
+    if (files.length === 0) return
+    /** attach：本地文件一律进待传附件栏，绝不插内联 clip */
+    if (fileDropMode === 'attach') {
+      if (!onDroppedFiles) return
+      event.preventDefault()
+      event.stopPropagation()
+      dispatchDroppedFiles(files)
+      return
+    }
+    if (!allowComposerAttachmentPipeline) return
+    if (onDroppedFiles) {
+      event.preventDefault()
+      event.stopPropagation()
+      dispatchDroppedFiles(files)
+      return
+    }
+    const root = rootRef.current
+    const point = root ? docPointAtClientPosition(root, event.clientX, event.clientY) : null
+    if (!point) return
+    event.preventDefault()
+    event.stopPropagation()
+    composer.controller.execute({
+      type: 'setSelection',
+      selection: { anchor: point, head: { ...point } },
+    })
+    void insertDroppedFiles(files)
+  }
 
   // ---- 发送 ----
   function canSend(): boolean {
@@ -382,258 +349,101 @@ export const CwMessageInput = forwardRef<
     if (plain.length > maxLength) return false
     if (plain.trim().length > 0) return true
     if (pendingAttachmentCount > 0) return true
-    return editorHasInlineImageClips()
+    return hasInlineImageClips()
   }
 
   function handleSend(): void {
     if (mentionPickerOpen && mentionQuery != null) return
     if (!canSend()) return
     demoteOutOfScopeMentions()
-    const html = getHTML()
+    const html = getHtml()
     onSubmit?.({ html, files: [] })
     onSend?.(html)
-    if (clearOnSubmit) {
-      getEditor()?.commands.clearContent(true)
-      emitContent()
-    }
+    if (clearOnSubmit) clear()
   }
 
-  // ---- 键盘 / 剪贴板 / 拖拽 ----
-  function handleEditorKeyDown(_view: EditorView, event: KeyboardEvent): boolean {
-    const inMentionUi = mentionPickerOpen && mentionQuery != null
-    if (event.key === 'Enter' && !event.shiftKey) {
-      if (event.isComposing || event.keyCode === 229) return false
-      if (inMentionUi) {
-        event.preventDefault()
-        return true
-      }
-      event.preventDefault()
-      handleSend()
-      return true
-    }
-    return false
-  }
-
-  function handleEditorPaste(_view: EditorView, event: ClipboardEvent): boolean {
-    const images = clipboardImageFiles(event)
-    if (images.length > 0) {
-      if (fileDropMode === 'attach' && onDroppedFiles) {
-        event.preventDefault()
-        dispatchDroppedFiles(images)
-        return true
-      }
-      if (allowComposerAttachmentPipeline) {
-        event.preventDefault()
-        if (onDroppedFiles) {
-          dispatchDroppedFiles(images)
-        } else {
-          const ed = getEditor()
-          if (ed) void insertImageClipsAt(ed.state.selection.anchor, images)
-        }
-        return true
-      }
-      return false
-    }
-    if (pasteImRichFromClipboard(event)) return true
-
-    const text = event.clipboardData?.getData('text/plain') ?? ''
-    const html = event.clipboardData?.getData('text/html') ?? ''
-    const preferPlainForCodeLike =
-      text.length > 0 &&
-      /[<>]/.test(text) &&
-      html.trim().length > 0 &&
-      !html.includes('data-pm-slice') &&
-      !hasEditorClipboardHtmlMarkers(html)
-    const hasEmoji = splitTextToEmojiParts(text, publicAssetBaseUrl).some(
-      (part) => part.type === 'emoji',
-    )
-    if (preferPlainForCodeLike || (text && hasEmoji)) {
-      event.preventDefault()
-      handleTextPasteWithEmoji(text)
-      return true
-    }
-    return false
-  }
-
-  function handleEditorDrop(
-    view: EditorView,
-    event: DragEvent,
-    _slice: Slice,
-    moved: boolean,
-  ): boolean {
-    if (disabled || moved) return false
-    const dt = event.dataTransfer
-    if (!dt?.files?.length) return false
-    const files = Array.from(dt.files).filter((file) => file.name.length > 0)
-    if (files.length === 0) return false
-    /** attach：本地文件一律进待传附件栏，绝不插内联 clip */
-    if (fileDropMode === 'attach') {
-      if (!onDroppedFiles) return false
-      event.preventDefault()
-      event.stopPropagation()
-      dispatchDroppedFiles(files)
-      return true
-    }
-    if (!allowComposerAttachmentPipeline) return false
-    if (onDroppedFiles) {
-      event.preventDefault()
-      event.stopPropagation()
-      dispatchDroppedFiles(files)
-      return true
-    }
-    const hit = view.posAtCoords({ left: event.clientX, top: event.clientY })
-    if (hit == null) return false
-    event.preventDefault()
-    event.stopPropagation()
-    void insertDroppedFilesAt(hit.pos, files)
-    return true
-  }
-
-  function handleEditorCopy(view: EditorView, event: ClipboardEvent): boolean {
-    return writeImRichClipboardData(view, event)
-  }
-
-  function handleEditorCut(view: EditorView, event: ClipboardEvent): boolean {
-    if (!writeImRichClipboardData(view, event)) return false
-    view.dispatch(view.state.tr.deleteSelection())
-    return true
-  }
-
-  // ---- 同步最新处理器给 Tiptap ----
-  handlersRef.current = {
-    onUpdate: () => {
-      void convertEmojiCharsToNodes()
-      emitContent()
-      scrollFieldCaretIntoView()
-      if (mentionPopupVisible) scheduleMentionReposition()
-    },
-    onSelectionUpdate: ({ editor: ed }) => {
-      rememberComposerSelection(ed)
-      scrollFieldCaretIntoView()
-    },
-    onFocus: () => onEditorFocus?.(),
-    onBlur: () => onEditorBlur?.(),
-    onPointerDown: () => onEditorPointerDown?.(),
-    handleKeyDown: handleEditorKeyDown,
-    handlePaste: handleEditorPaste,
-    handleDrop: handleEditorDrop,
-    handleCopy: handleEditorCopy,
-    handleCut: handleEditorCut,
-    onImagePreview: (previewSrc) => openInlineImageClipPreview(previewSrc),
-    onImageRemove: (previewSrc) => {
-      if (previewSrc?.startsWith('blob:')) {
-        try {
-          URL.revokeObjectURL(previewSrc)
-        } catch {
-          /* ignore */
-        }
-      }
-    },
-    resolveMentionProfile,
-    isMentionInScope,
-  }
-
-  // ---- 焦点 / 空区点击 ----
+  /** 分栏等场景下 field 被 flex 撑高时，点击下方空白也应聚焦输入框 */
   function onFieldShellPointerDown(event: ReactMouseEvent<HTMLDivElement>): void {
     if (disabled) return
-    const ed = getEditor()
-    if (!ed) return
     const target = event.target as HTMLElement | null
-    if (target?.closest('button, a, [role="button"], input, textarea, select')) {
-      return
-    }
-    if (target?.closest('.ProseMirror')) return
+    if (target?.closest('button, a, [role="button"], input, textarea, select')) return
+    if (target?.closest('.cw-im-composer')) return
     if (suppressVirtualKeyboard) {
       onEditorPointerDown?.()
       return
     }
     event.preventDefault()
-    ed.chain().focus('end').run()
+    focus('end')
   }
 
-  // ---- 外部状态同步 ----
-  useEffect(() => {
-    const ed = editorRef.current
-    if (!ed) return
-    ed.setEditable(!disabled)
-    if (disabled) (ed.view.dom as HTMLElement).blur()
-  }, [disabled])
-
-  useEffect(() => {
-    syncEditorVirtualKeyboardPolicy(editorRef.current, suppressVirtualKeyboard)
-  }, [suppressVirtualKeyboard])
-
-  // 提及候选项切换会话后降级
-  useEffect(() => {
-    if (!mentionItems) return
-    demoteOutOfScopeMentions()
-  }, [demoteOutOfScopeMentions, mentionItems])
-
-  function getEditorHandle(): CwMessageInputEditorHandle | null {
-    const ed = getEditor()
-    if (!ed) return null
-    return {
-      dom: ed.view.dom as HTMLElement,
-      commands: {
-        focus: () => focusEditorWithKeyboardPolicy(ed, suppressVirtualKeyboard),
-        blur: () => (ed.view.dom as HTMLElement).blur(),
-        clearContent: () => {
-          ed.commands.clearContent(true)
-          emitContent()
-        },
-        setContent: (html: string, emitUpdate = false) => {
-          ed.commands.setContent(html, false)
-          if (emitUpdate) emitContent()
-        },
+  // ---- 上下文 ----
+  const editorContextValue = useMemo(
+    () => ({
+      controller: composer.controller,
+      state,
+      readonly: disabled,
+      selecting,
+      placeholder: placeholderResolved,
+      composingKey: composingKeyRef,
+      blockRenderKey,
+      scrollToBlock: (path: readonly number[]) => {
+        rootRef.current
+          ?.querySelector<HTMLElement>(`[data-doc-path="${docPathKey(path)}"]`)
+          ?.scrollIntoView({ block: 'nearest' })
       },
-      getHTML,
-      getText: getPlainText,
-      isEmpty: () => ed.isEmpty,
-    }
-  }
+    }),
+    [blockRenderKey, composer.controller, composingKeyRef, disabled, placeholderResolved, rootRef, selecting, state],
+  )
 
-  function focusEditor(): void {
-    const ed = getEditor()
-    if (ed) focusEditorWithKeyboardPolicy(ed, suppressVirtualKeyboard)
-  }
+  const atomContextValue = useMemo(
+    () => ({
+      controller: composer.controller,
+      publicAssetBaseUrl,
+      removeAriaLabel: texts.fileRefDeleteTitle,
+      resolveMentionProfile,
+      isMentionInScope,
+      onImagePreview: openInlineImageClipPreview,
+      onImageRemove: (previewSrc: string) => {
+        if (!previewSrc.startsWith('blob:')) return
+        try {
+          URL.revokeObjectURL(previewSrc)
+        } catch {
+          /* ignore */
+        }
+      },
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [composer.controller, isMentionInScope, mentionItems, openInlineImageClipPreview, publicAssetBaseUrl, texts.fileRefDeleteTitle],
+  )
 
-  function blurEditor(): void {
-    const ed = getEditor()
-    if (ed) (ed.view.dom as HTMLElement).blur()
-  }
-
-  function clearEditor(): void {
-    getEditor()?.commands.clearContent(true)
-    emitContent()
-  }
-
+  // ---- 外部暴露 ----
   const actionsRef = useRef({
     insertText,
-    getEditor: getEditorHandle,
-    getHTML,
+    getEditor: () => handle,
+    getHTML: getHtml,
     getPlainText,
     insertFileRef,
     getFileRefs,
     ingestDroppedFiles,
     canSubmit: canSend,
     submit: handleSend,
-    focus: focusEditor,
-    blur: blurEditor,
-    clear: clearEditor,
+    focus: () => focus('end'),
+    blur,
+    clear,
   })
   actionsRef.current = {
     insertText,
-    getEditor: getEditorHandle,
-    getHTML,
+    getEditor: () => handle,
+    getHTML: getHtml,
     getPlainText,
     insertFileRef,
     getFileRefs,
     ingestDroppedFiles,
     canSubmit: canSend,
     submit: handleSend,
-    focus: focusEditor,
-    blur: blurEditor,
-    clear: clearEditor,
+    focus: () => focus('end'),
+    blur,
+    clear,
   }
 
   useImperativeHandle(
@@ -643,11 +453,10 @@ export const CwMessageInput = forwardRef<
       getEditor: () => actionsRef.current.getEditor(),
       getHTML: () => actionsRef.current.getHTML(),
       getPlainText: () => actionsRef.current.getPlainText(),
-      insertFileRef: (ref: CwMessageInputFileRefInput) =>
-        actionsRef.current.insertFileRef(ref),
+      insertFileRef: (ref0: CwMessageInputFileRefInput) =>
+        actionsRef.current.insertFileRef(ref0),
       getFileRefs: () => actionsRef.current.getFileRefs(),
-      ingestDroppedFiles: (files: File[]) =>
-        actionsRef.current.ingestDroppedFiles(files),
+      ingestDroppedFiles: (files: File[]) => actionsRef.current.ingestDroppedFiles(files),
       canSubmit: () => actionsRef.current.canSubmit(),
       submit: () => actionsRef.current.submit(),
       focus: () => actionsRef.current.focus(),
@@ -656,6 +465,8 @@ export const CwMessageInput = forwardRef<
     }),
     [],
   )
+
+  const docContent = state.doc.content
 
   return (
     <form
@@ -696,12 +507,48 @@ export const CwMessageInput = forwardRef<
       <div className={styles.fieldShell} onMouseDown={onFieldShellPointerDown}>
         <div
           ref={fieldRef}
-          className={[styles.field, disabled ? styles.fieldDisabled : '']
-            .filter(Boolean)
-            .join(' ')}
+          className={[styles.field, disabled ? styles.fieldDisabled : ''].filter(Boolean).join(' ')}
           style={fieldStyle}
         >
-          <EditorContent editor={editor} />
+          <div className="cw-im-composer-wrap">
+            <BsDocumentEditorContext.Provider value={editorContextValue}>
+              <CwImComposerAtomContext.Provider value={atomContextValue}>
+                <div
+                  ref={rootRef}
+                  className="cw-im-composer max-w-none outline-none min-h-[var(--size-touch-target)]"
+                  contentEditable={!disabled}
+                  suppressContentEditableWarning
+                  spellCheck={false}
+                  role="textbox"
+                  aria-multiline="true"
+                  aria-label={placeholderResolved || undefined}
+                  onKeyDown={(event) => input.onKeydown(event.nativeEvent)}
+                  onPaste={(event) => onPaste(event.nativeEvent)}
+                  onCopy={(event) => input.onCopy(event.nativeEvent, false)}
+                  onCut={(event) => input.onCut(event.nativeEvent)}
+                  onDrop={(event) => onDrop(event.nativeEvent)}
+                  onCompositionStart={(event) => input.onCompositionStart(event.nativeEvent)}
+                  onCompositionEnd={(event) => input.onCompositionEnd(event.nativeEvent)}
+                  onFocus={(event) => sync.onBodyFocusIn(event.nativeEvent)}
+                  onBlur={(event) => sync.onBodyFocusOut(event.nativeEvent)}
+                  onPointerDown={(event) => {
+                    if (event.nativeEvent.isTrusted) onEditorPointerDown?.()
+                    sync.onPointerDown(event.nativeEvent)
+                  }}
+                  onClick={(event) => input.onClick(event.nativeEvent)}
+                  onDoubleClick={(event) => input.onDoubleClick(event.nativeEvent)}
+                >
+                  {docContent.map((node, index) => (
+                    <BsDocumentNode
+                      key={blockRenderKey(topLevelPath(index))}
+                      node={node!}
+                      path={topLevelPath(index)}
+                    />
+                  ))}
+                </div>
+              </CwImComposerAtomContext.Provider>
+            </BsDocumentEditorContext.Provider>
+          </div>
         </div>
       </div>
     </form>

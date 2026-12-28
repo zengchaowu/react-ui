@@ -56,7 +56,6 @@ export const Default: Story = {
   args: {
     config: {
       ...sampleConfig,
-      fixedHeader: true,
       virtualScroll: true,
     },
     modelValue: demoRows,
@@ -77,7 +76,6 @@ export const WithFixedHeader: Story = {
   args: {
     config: {
       ...sampleConfig,
-      fixedHeader: true,
     },
     modelValue: demoRows,
     loading: false,
@@ -96,7 +94,6 @@ export const WithFixedColumns: Story = {
       ...sampleConfig,
       fixedLeftColumns: 1,
       fixedRightColumns: 1,
-      fixedHeader: true,
     },
     modelValue: demoRows,
     loading: false,
@@ -120,7 +117,6 @@ export const WithVirtualScroll: Story = {
       ...sampleConfig,
       virtualScroll: true,
       rowHeight: 50,
-      fixedHeader: true,
       virtualBuffer: 5,
     },
     modelValue: [],
@@ -154,7 +150,6 @@ export const WithoutVirtualScroll: Story = {
     config: {
       ...sampleConfig,
       virtualScroll: false,
-      fixedHeader: true,
     },
     modelValue: demoRows,
     loading: false,
@@ -208,7 +203,6 @@ export const WithResizable: Story = {
   args: {
     config: {
       ...sampleConfig,
-      fixedHeader: true,
       resizable: true,
     },
     modelValue: demoRows,
@@ -314,7 +308,6 @@ export const WithWrap: Story = {
         { key: 'shortText', title: '短文本（截断模式）', width: 200 },
         { key: 'status', title: '状态', align: 'center', width: 100 },
       ],
-      fixedHeader: true,
       rowKey: 'id',
     },
     modelValue: [
@@ -394,7 +387,6 @@ export const FixedColumnWithWrap: Story = {
       ],
       fixedLeftColumns: 2,
       fixedRightColumns: 2,
-      fixedHeader: true,
       rowKey: 'id',
     },
     modelValue: [
@@ -568,7 +560,6 @@ export const HideColumnBorder: Story = {
         { key: 'position', title: '职位', width: 150 },
         { key: 'status', title: '状态', align: 'center', width: 100 },
       ],
-      fixedHeader: true,
       rowKey: 'id',
     },
     modelValue: personRows,
@@ -630,7 +621,6 @@ const fullPersonConfig: CwDataTableConfig = {
   ],
   fixedLeftColumns: 2,
   fixedRightColumns: 2,
-  fixedHeader: true,
   rowKey: 'id',
 }
 
@@ -727,7 +717,6 @@ const customHeaderConfig: CwDataTableConfig = {
     { key: 'department', title: '部门', width: 180 },
     { key: 'status', title: '状态', align: 'center', width: 100 },
   ],
-  fixedHeader: true,
   rowKey: 'id',
   columnSelect: {
     enabled: true,
@@ -835,7 +824,6 @@ export const ExternalRow: Story = {
       columns: externalRowColumns,
       fixedLeftColumns: 2,
       fixedRightColumns: 2,
-      fixedHeader: true,
       rowKey: 'id',
       columnSelect: {
         enabled: true,
@@ -914,7 +902,6 @@ export const ComplexWithResizeAndFixed: Story = {
       ],
       fixedLeftColumns: 2,
       fixedRightColumns: 2,
-      fixedHeader: true,
       resizable: true,
       virtualScroll: true,
       rowHeight: 50,
@@ -967,7 +954,6 @@ export const ComplexWithResizeAndFixed: Story = {
 /** 多列仅 minWidth + 可排序表头；组件默认内置从表体同步列宽 */
 const syncWidthCatalogLikeConfig: CwDataTableConfig = {
   rowKey: 'id',
-  fixedHeader: true,
   sort: { defaultSortable: true },
   columns: [
     { key: 'name', title: '名称', minWidth: 120 },
@@ -1188,7 +1174,6 @@ const treeConfig: CwDataTableConfig = {
     { key: 'description', title: '描述', minWidth: 120 },
   ],
   rowKey: 'id',
-  fixedHeader: true,
   virtualScroll: true,
   rowHeight: 40,
   virtualBuffer: 5,

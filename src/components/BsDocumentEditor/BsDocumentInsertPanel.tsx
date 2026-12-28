@@ -19,6 +19,7 @@ import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
 import { DocToolbarIcon } from './DocToolbarIcon'
 import { CwIcon } from '../CwIcon/CwIcon'
 import { BsDocumentTablePicker } from './BsDocumentTablePicker'
+import { BsDocumentTemplatePicker } from './BsDocumentTemplatePicker'
 import type { DocToolbarIconName } from '@zengchaowu/ui-shared/components/BsDocumentEditor/docToolbarIcons'
 import type {
   DocMenuItem,
@@ -42,6 +43,7 @@ export interface BsDocumentInsertPanelProps {
   onChange: (value: boolean) => void
   onSelect: (item: DocMenuItem) => void
   onTableSelect: (rows: number, cols: number) => void
+  onTemplateSelect: (id: string) => void
 }
 
 /** 工具栏「插入」面板：搜索 + 分组列表，表格条目带行列选择器 */
@@ -52,6 +54,7 @@ export function BsDocumentInsertPanel({
   onChange,
   onSelect,
   onTableSelect,
+  onTemplateSelect,
 }: BsDocumentInsertPanelProps) {
   const t = useCommonDocEditorText()
   const searchRef = useRef<HTMLInputElement | null>(null)
@@ -83,7 +86,8 @@ export function BsDocumentInsertPanel({
   const iconOf = (item: DocMenuItem): DocToolbarIconName => (item.icon ?? 'insert') as DocToolbarIconName
 
   function select(item: DocMenuItem) {
-    if (item.disabled || item.id === 'table') return
+    // 表格与模板走各自右侧的二级选择器，不直接把条目当命令执行
+    if (item.disabled || item.id === 'table' || item.id === 'template') return
     onSelect(item)
   }
 
@@ -177,6 +181,26 @@ export function BsDocumentInsertPanel({
                         key={item.id}
                         trigger="hover"
                         onSelect={onTableSelect}
+                        triggerSlot={
+                          <div
+                            role="option"
+                            tabIndex={-1}
+                            className={`${CW_GLASS_FROSTED_MENU_ITEM_CLASS} ${CW_GLASS_FROSTED_MENU_ITEM_HOVER_CLASS} cursor-pointer`}
+                            onMouseDown={(event) => event.preventDefault()}
+                          >
+                            {row}
+                            <CwIcon name="common--dir--arrow-right-line" prefix="icon" size={0.75} />
+                          </div>
+                        }
+                      />
+                    )
+                  }
+                  if (item.id === 'template' && !item.disabled) {
+                    return (
+                      <BsDocumentTemplatePicker
+                        key={item.id}
+                        trigger="hover"
+                        onSelect={onTemplateSelect}
                         triggerSlot={
                           <div
                             role="option"

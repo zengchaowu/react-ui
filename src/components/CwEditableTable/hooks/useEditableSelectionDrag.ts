@@ -25,7 +25,6 @@ type DragSession = {
  */
 export function useEditableSelectionDrag(opts: {
   rootRef: RefObject<HTMLDivElement | null>
-  previewing: boolean
   editingRef: MutableRefObject<boolean>
   selectionRef: MutableRefObject<CwEditableSelection | null>
   setRange: (
@@ -91,7 +90,7 @@ export function useEditableSelectionDrag(opts: {
     clientY: number
     shiftKey: boolean
   }) {
-    if (event.button !== 0 || opts.previewing || opts.editingRef.current) return
+    if (event.button !== 0 || opts.editingRef.current) return
     const hit = cellAtPoint(event.clientX, event.clientY)
     if (!hit) return
     const current = selectionRef.current

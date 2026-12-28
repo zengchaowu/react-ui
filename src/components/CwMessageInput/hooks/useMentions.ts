@@ -1,31 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { getTextBetween, getTextSerializersFromSchema, type Editor } from '@zengchaowu/ui-shared-rich-text/core'
-import { getActiveMentionQuery } from '@zengchaowu/shared/functions/im/getActiveMentionQuery'
+import type { ImComposer } from '@zengchaowu/shared/functions/im/createImComposer'
+import type { DocEditorState } from '@zengchaowu/shared/functions/editor/doc/docEditorState'
+import type { DocCaretRect } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomCaret'
 import type { CwMessageInputMentionPanelHandle } from '../../CwMessageInputMentionPanel'
 import type { CwMessageInputMentionItem } from '@zengchaowu/ui-shared/components/CwMessageInput/types'
 
-/** @ 提及：候选过滤、浮层/Sheet 状态、键盘导航与选中/取消（等价 Vue `useMentions`） */
+/** @ 提及：候选过滤、浮层/Sheet 状态、键盘导航与选中/取消 */
 export function useMentions(options: {
-  editor: Editor | null
+  composer: ImComposer
+  state: DocEditorState
   fieldRef: RefObject<HTMLElement | null>
+  /** 当前光标矩形：提及浮层据此定位 */
+  caretRect: () => DocCaretRect | null
   mentionItems: CwMessageInputMentionItem[] | null | undefined
   mentionPanelVariant: 'popup' | 'sheet'
   disabled: boolean
-  getPlainText: () => string
-  notifyContentChanged: () => void
+  /** 该 uid 是否仍在成员池 */
+  isMentionInScope: (uid: string) => boolean
 }) {
-  const {
-    editor,
-    fieldRef,
-    mentionItems,
-    mentionPanelVariant,
-    disabled,
-    getPlainText,
-    notifyContentChanged,
-  } = options
+  const { composer, state, fieldRef, mentionItems, mentionPanelVariant, disabled, isMentionInScope } =
+    options
 
-  const editorRef = useRef(editor)
-  editorRef.current = editor
+  const caretRectRef = useRef(options.caretRect)
+  caretRectRef.current = options.caretRect
 
   const mentionPopupRef = useRef<CwMessageInputMentionPanelHandle | null>(null)
   const [mentionHighlightIndex, setMentionHighlightIndex] = useState(0)
@@ -33,34 +30,15 @@ export function useMentions(options: {
 
   const mentionEnabled = Array.isArray(mentionItems)
 
-  const isMentionInScope = useCallback(
-    (uid: string): boolean => {
-      const id = uid.trim()
-      if (!id) return false
-      if (!Array.isArray(mentionItems)) return false
-      return mentionItems.some((item) => item.id === id)
-    },
-    [mentionItems],
-  )
-
-  // 虚拟引用 - 通过 getBoundingClientRect 返回光标位置
+  /** 虚拟引用：把当前光标矩形交给浮层定位 */
   const mentionVirtualRef = useMemo(
     () => ({
       getBoundingClientRect: (): DOMRect => {
-        const ed = editorRef.current
-        if (ed?.view) {
-          try {
-            const coords = ed.view.coordsAtPos(ed.state.selection.anchor)
-            if (coords) {
-              return new DOMRect(coords.left, coords.bottom, 0, 0)
-            }
-          } catch {
-            // fallback below
-          }
-        }
-        const fieldElement = fieldRef.current
-        if (fieldElement) {
-          const r = fieldElement.getBoundingClientRect()
+        const rect = caretRectRef.current()
+        if (rect) return new DOMRect(rect.left, rect.top + rect.height, 0, 0)
+        const field = fieldRef.current
+        if (field) {
+          const r = field.getBoundingClientRect()
           return new DOMRect(r.left, r.bottom, 0, 0)
         }
         return new DOMRect(0, 0, 0, 0)
@@ -69,86 +47,20 @@ export function useMentions(options: {
     [fieldRef],
   )
 
-  const scheduleMentionReposition = useCallback((): void => {
-    requestAnimationFrame(() => {
-      mentionPopupRef.current?.updatePosition()
-    })
-  }, [])
+  /**
+   * 光标前的 `@` 查询。
+   *
+   * 直接读文档模型：选区 / 文档一变（`state` 换引用）就重新计算，
+   * 不再需要 tiptap 时代的「交互 tick」手动触发。
+   */
+  const mentionQuery = useMemo(() => {
+    if (!mentionEnabled) return null
+    void state
+    return composer.mentionQuery()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [composer, mentionEnabled, state])
 
-  /** 不在成员池的 @ 节点降级为普通文本（切换会话 / 粘贴跨会话 @ 后） */
-  const demoteOutOfScopeMentions = useCallback((): void => {
-    const ed = editorRef.current
-    if (!ed) return
-    const mentionListEnabled = Array.isArray(mentionItems)
-    const replacements: Array<{ from: number; to: number; text: string }> = []
-    ed.state.doc.descendants((node, pos) => {
-      if (node.type.name !== 'imMention') return
-      const uid = String(node.attrs.uid ?? '').trim()
-      if (mentionListEnabled && uid && isMentionInScope(uid)) return
-      const label = String(node.attrs.label ?? '').trim() || uid
-      replacements.push({ from: pos, to: pos + node.nodeSize, text: `@${label}` })
-    })
-    if (replacements.length === 0) return
-    const tr = ed.state.tr
-    for (let i = replacements.length - 1; i >= 0; i--) {
-      const { from, to, text } = replacements[i]!
-      tr.replaceWith(from, to, ed.schema.text(text))
-    }
-    ed.view.dispatch(tr)
-    notifyContentChanged()
-  }, [isMentionInScope, mentionItems, notifyContentChanged])
-
-  /** 与 editor.getText() 一致的光标前纯文本（用于 @ 解析与索引），避免全文 lastIndexOf 误判 */
-  const plainTextBeforeCursor = useCallback((): string => {
-    const ed = editorRef.current
-    if (!ed) return ''
-    const to = ed.state.selection.from
-    return getTextBetween(
-      ed.state.doc,
-      { from: 0, to },
-      {
-        blockSeparator: '\n\n',
-        textSerializers: getTextSerializersFromSchema(ed.schema),
-      },
-    )
-  }, [])
-
-  const isCursorAfterImMention = useCallback((): boolean => {
-    const ed = editorRef.current
-    if (!ed) return false
-    const { from, empty } = ed.state.selection
-    if (!empty) return false
-
-    let pos = from
-    for (;;) {
-      const nodeBefore = ed.state.doc.resolve(pos).nodeBefore
-      if (!nodeBefore) return false
-      if (nodeBefore.type.name === 'imMention') return true
-      if (nodeBefore.isText && /^\s+$/.test(nodeBefore.text ?? '')) {
-        pos -= nodeBefore.nodeSize
-        continue
-      }
-      return false
-    }
-  }, [])
-
-  /** 每次调用都读取最新 editor state（等价 Vue computed） */
-  const resolveMentionQuery = useCallback((): {
-    atIndex: number
-    filter: string
-  } | null => {
-    if (!Array.isArray(mentionItems)) return null
-    if (!editorRef.current) return null
-    if (isCursorAfterImMention()) return null
-    const textBefore = plainTextBeforeCursor()
-    const q = getActiveMentionQuery(textBefore, textBefore.length)
-    if (!q) return null
-    return { atIndex: q.atIndex, filter: q.filter }
-  }, [isCursorAfterImMention, mentionItems, plainTextBeforeCursor])
-
-  const mentionQuery = resolveMentionQuery()
-
-  const filteredMentionItems = ((): CwMessageInputMentionItem[] => {
+  const filteredMentionItems = useMemo((): CwMessageInputMentionItem[] => {
     if (!Array.isArray(mentionItems) || mentionItems.length === 0) return []
     if (!mentionQuery) return []
     const raw = mentionQuery.filter.trim().toLowerCase()
@@ -170,11 +82,12 @@ export function useMentions(options: {
       const path = (item.path ?? '').toLowerCase()
       return label.includes(raw) || id.includes(raw) || path.includes(raw)
     })
-  })()
+  }, [mentionItems, mentionQuery])
 
-  const mentionSheetItems = ((): CwMessageInputMentionItem[] => {
-    return Array.isArray(mentionItems) ? mentionItems : []
-  })()
+  const mentionSheetItems = useMemo(
+    (): CwMessageInputMentionItem[] => (Array.isArray(mentionItems) ? mentionItems : []),
+    [mentionItems],
+  )
 
   const mentionUiActive = !!(
     mentionEnabled &&
@@ -184,15 +97,13 @@ export function useMentions(options: {
   )
 
   const mentionPopupVisible =
-    mentionPanelVariant !== 'sheet' &&
-    mentionUiActive &&
-    filteredMentionItems.length > 0
+    mentionPanelVariant !== 'sheet' && mentionUiActive && filteredMentionItems.length > 0
 
   const mentionSheetVisible = mentionPanelVariant === 'sheet' && mentionUiActive
 
   const mentionPickerOpen = mentionPopupVisible || mentionSheetVisible
 
-  const activeMentionCandidates = ((): CwMessageInputMentionItem[] => {
+  const activeMentionCandidates = useMemo((): CwMessageInputMentionItem[] => {
     if (mentionPanelVariant === 'sheet') {
       const items = mentionSheetItems
       const raw = mentionSheetSearch.trim().toLowerCase()
@@ -204,80 +115,43 @@ export function useMentions(options: {
       })
     }
     return filteredMentionItems
-  })()
+  }, [filteredMentionItems, mentionPanelVariant, mentionSheetItems, mentionSheetSearch])
+
+  const scheduleMentionReposition = useCallback((): void => {
+    requestAnimationFrame(() => {
+      mentionPopupRef.current?.updatePosition()
+    })
+  }, [])
+
+  /** 不在成员池的 @ 节点降级为普通文本（切换会话 / 粘贴跨会话 @ 后） */
+  const demoteOutOfScopeMentions = useCallback((): void => {
+    composer.demoteMentions(isMentionInScope)
+  }, [composer, isMentionInScope])
 
   const cancelMention = useCallback((): void => {
-    const q = resolveMentionQuery()
-    const ed = editorRef.current
-    if (!q || !ed) return
-    const { from: selFrom } = ed.state.selection
-    const mentionLen = 1 + q.filter.length
-    const delFrom = selFrom - mentionLen
-    if (delFrom >= 0) {
-      ed.chain().focus().deleteRange({ from: delFrom, to: selFrom }).run()
-    } else {
-      const full = getPlainText()
-      const next = full.slice(0, q.atIndex) + full.slice(q.atIndex + 1 + q.filter.length)
-      ed.commands.setContent(next, false)
-    }
-    notifyContentChanged()
-    ed.chain().focus().run()
+    composer.cancelMention()
     setMentionSheetSearch('')
-  }, [getPlainText, notifyContentChanged, resolveMentionQuery])
+  }, [composer])
 
   const pickMention = useCallback(
     (item: CwMessageInputMentionItem): void => {
-      const q = resolveMentionQuery()
-      const ed = editorRef.current
-      if (!q || !ed) return
-
-      const full = getPlainText()
-      const afterPlain = full.slice(q.atIndex + 1 + q.filter.length)
-      /** 选人后默认补一个空格，便于继续打字；后面已是空白（含换行）则不再插入 */
-      const spacer = /^\s/.test(afterPlain) ? '' : ' '
-
-      const { from: selFrom } = ed.state.selection
-      const mentionLen = 1 + q.filter.length
-      const from = selFrom - mentionLen
-      if (from < 0) return
-
       const kind = item.kind === 'file' || item.kind === 'folder' ? item.kind : 'user'
       if (kind === 'file' || kind === 'folder') {
         const path = String(item.path ?? '').trim()
         if (!path) return
-        const display =
-          String(item.label ?? '').trim() || path.split(/[/\\]/).pop() || path
-        ed.chain()
-          .focus()
-          .deleteRange({ from, to: selFrom })
-          .insertContent({
-            type: 'fileRef',
-            attrs: {
-              id: `ref_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-              path,
-              label: display,
-            },
-          })
-          .run()
+        // 先删掉 `@查询词`，再在原位插入文件 chip
+        composer.cancelMention()
+        composer.insertFileRef({
+          path,
+          label: String(item.label ?? '').trim(),
+          ...(kind === 'folder' ? { isDirectory: true } : {}),
+        })
       } else {
-        ed.chain()
-          .focus()
-          .deleteRange({ from, to: selFrom })
-          .insertContent({
-            type: 'imMention',
-            attrs: { uid: item.id, label: item.label },
-          })
-          .run()
+        composer.pickMention({ id: item.id, label: item.label })
       }
-
-      if (spacer) {
-        ed.chain().focus().insertContent(spacer).run()
-      }
-      notifyContentChanged()
-      ed.chain().focus().run()
       setMentionSheetSearch('')
     },
-    [getPlainText, notifyContentChanged, resolveMentionQuery],
+    [composer],
   )
 
   const scrollMentionHighlightIntoView = useCallback((): void => {
@@ -294,17 +168,13 @@ export function useMentions(options: {
 
   const mentionKeyboardActive = useCallback(
     (): boolean =>
-      (mentionPopupVisible || mentionSheetVisible) &&
-      mentionQuery != null &&
-      !disabled,
+      (mentionPopupVisible || mentionSheetVisible) && mentionQuery != null && !disabled,
     [disabled, mentionPopupVisible, mentionQuery, mentionSheetVisible],
   )
 
   const handleMentionKeyboardDown = useCallback(
     (event: KeyboardEvent): void => {
-      const q = resolveMentionQuery()
-      const inUi =
-        (mentionPopupVisible || mentionSheetVisible) && q != null && !disabled
+      const inUi = (mentionPopupVisible || mentionSheetVisible) && mentionQuery != null && !disabled
       if (!inUi) return
 
       const list = activeMentionCandidates
@@ -361,9 +231,9 @@ export function useMentions(options: {
       disabled,
       mentionHighlightIndex,
       mentionPopupVisible,
+      mentionQuery,
       mentionSheetVisible,
       pickMention,
-      resolveMentionQuery,
       scrollMentionHighlightIntoView,
     ],
   )
@@ -376,26 +246,21 @@ export function useMentions(options: {
   useEffect(() => {
     if (!mentionSheetVisible) return
     setMentionHighlightIndex(0)
-    const ed = editorRef.current
-    if (!ed) return
-    const textBefore = plainTextBeforeCursor()
-    const q = getActiveMentionQuery(textBefore, textBefore.length)
-    setMentionSheetSearch(q?.filter ?? '')
-  }, [mentionSheetVisible, plainTextBeforeCursor])
+    setMentionSheetSearch(mentionQuery?.filter ?? '')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mentionSheetVisible])
 
   // Sheet 搜索跟随光标处 @ 过滤词
   useEffect(() => {
     if (!mentionSheetVisible) return
-    const filter = resolveMentionQuery()?.filter
+    const filter = mentionQuery?.filter
     if (filter != null) setMentionSheetSearch(filter)
-  }, [mentionQuery?.filter, mentionSheetVisible, resolveMentionQuery])
+  }, [mentionQuery?.filter, mentionSheetVisible])
 
   // 候选变化时收敛高亮下标
   useEffect(() => {
     const listLen = activeMentionCandidates.length
-    setMentionHighlightIndex((prev) =>
-      prev >= listLen ? Math.max(0, listLen - 1) : prev,
-    )
+    setMentionHighlightIndex((prev) => (prev >= listLen ? Math.max(0, listLen - 1) : prev))
   }, [activeMentionCandidates])
 
   // 提及面板打开时：在 window **捕获阶段**拦截按键
@@ -421,7 +286,6 @@ export function useMentions(options: {
     mentionVirtualRef,
     scheduleMentionReposition,
     demoteOutOfScopeMentions,
-    isMentionInScope,
     cancelMention,
     pickMention,
     mentionKeyboardActive,
