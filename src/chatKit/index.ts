@@ -59,6 +59,7 @@ export { default as ChatImRemoteAssistOverlay } from '../components/BsChatImRemo
 export { default as RemoteAssistTargetMachineSheetContent } from '../components/BsRemoteAssistTargetMachineSheetContent/BsRemoteAssistTargetMachineSheetContent'
 export { default as RemoteAssistTypeSheetContent } from '../components/BsRemoteAssistTypeSheetContent/BsRemoteAssistTypeSheetContent'
 export { default as ChatMarkdownMermaidBlock } from '../components/CwChatMarkdownMermaidBlock/CwChatMarkdownMermaidBlock'
+export { default as ChatMarkdownKlineBlock } from '../components/CwChatMarkdownKlineBlock/CwChatMarkdownKlineBlock'
 export { default as ProjectLeadAgentPickerDialogContent } from '../components/BsProjectLeadAgentPickerDialogContent/BsProjectLeadAgentPickerDialogContent'
 export { default as ChatRedEnvelopeClaimList } from '../components/BsChatRedEnvelopeClaimList/BsChatRedEnvelopeClaimList'
 export { default as ChatRedEnvelopeDetailPanel } from '../components/BsChatRedEnvelopeDetailPanel/BsChatRedEnvelopeDetailPanel'
@@ -379,8 +380,8 @@ export * from './hooks/chatView/createUseChatViewPageCore'
 /* 第二十四批：聊天页总编排（对应 vue `chatView/createUseChatViewPage`） */
 export * from './hooks/chatView/createUseChatViewPage'
 
-/* 第二十五批：项目工作区会话 Tab 域（对应 vue `chatView/createUseImProjectChatTabs`） */
-export * from './hooks/chatView/createUseImProjectChatTabs'
+/* 第二十五批：代码仓库会话 Tab 域（对应 vue `chatView/createUseWorkCodeRepoChatTabs`） */
+export * from './hooks/chatView/createUseWorkCodeRepoChatTabs'
 
 /* 第二十六批：Vue 本地壳层模块（第一批：本机标识 / 原生 shell / 系统栏 / 短视频上传 / 附件调试 / 会话面板样式 / Markdown 扩展） */
 export * from './lib/projectMachine'
@@ -403,6 +404,7 @@ export * from './lib/openChatRouteWindow'
 export * from './lib/download/downloadRevisions'
 export * from './lib/imCallStreamRefs'
 export * from './lib/imGatewaySocket'
+export * from './hooks/im/useImUnreadTotalBadge'
 
 /* 第二十八批：更新检查（渲染进程发布清单 / 原生壳手动检查 / Electron 更新控制） */
 export * from './lib/chatReleaseUpdateCheck'

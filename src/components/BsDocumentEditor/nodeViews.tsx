@@ -16,6 +16,7 @@ import {
   DOC_EMOJI_NODE,
   DOC_IMAGE_NODE,
   DOC_INLINE_MATH_NODE,
+  DOC_REF_BLOCK_NODE,
   DOC_SHEET_NODE,
   DOC_TABLE_NODE,
   DOC_TAG_NODE,
@@ -35,34 +36,35 @@ import { BsDocumentAttachmentBlock } from './BsDocumentAttachmentBlock'
 import { BsDocumentEmojiBlock } from './BsDocumentEmojiBlock'
 import { BsDocumentTagBlock } from './BsDocumentTagBlock'
 import { BsDocumentDocLinkBlock } from './BsDocumentDocLinkBlock'
+import { BsDocumentRefBlock } from './BsDocumentRefBlock'
 import { BsDocumentSheetBlock } from './BsDocumentSheetBlock'
 
-/** 注册项：`selectable` 表示视图需要块级选中态 */
+/** 注册项：只声明「用哪个组件渲染」，交互能力（可选中 / 块外框）统一由 shared 的 schema 决定 */
 export interface DocNodeViewEntry {
   component: ComponentType<DocNodeViewProps>
-  selectable?: boolean
 }
 
 /** 块级视图：独占一行的节点（图片 / 表格也允许作为块出现） */
 const nodeViewRegistry: DocNodeViewRegistry<DocNodeViewEntry> = {
   codeBlock: { component: BsDocumentCodeBlock },
-  horizontalRule: { component: BsDocumentRule, selectable: true },
-  [DOC_IMAGE_NODE]: { component: BsDocumentImageBlock, selectable: true },
-  [DOC_TABLE_NODE]: { component: BsDocumentTableBlock, selectable: true },
+  horizontalRule: { component: BsDocumentRule },
+  [DOC_IMAGE_NODE]: { component: BsDocumentImageBlock },
+  [DOC_TABLE_NODE]: { component: BsDocumentTableBlock },
   [DOC_TOC_NODE]: { component: BsDocumentTocBlock },
   [DOC_BLOCK_MATH_NODE]: { component: BsDocumentMathBlock },
-  [DOC_ATTACHMENT_NODE]: { component: BsDocumentAttachmentBlock, selectable: true },
-  [DOC_DOC_LINK_NODE]: { component: BsDocumentDocLinkBlock, selectable: true },
-  [DOC_SHEET_NODE]: { component: BsDocumentSheetBlock, selectable: true },
+  [DOC_ATTACHMENT_NODE]: { component: BsDocumentAttachmentBlock },
+  [DOC_DOC_LINK_NODE]: { component: BsDocumentDocLinkBlock },
+  [DOC_REF_BLOCK_NODE]: { component: BsDocumentRefBlock },
+  [DOC_SHEET_NODE]: { component: BsDocumentSheetBlock },
 }
 
 /** 行内 atom 视图（图片 / 表格在块级与行内两种位置复用同一组件） */
 const atomViewRegistry: DocNodeViewRegistry<DocNodeViewEntry> = {
-  [DOC_IMAGE_NODE]: { component: BsDocumentImageBlock, selectable: true },
-  [DOC_TABLE_NODE]: { component: BsDocumentTableBlock, selectable: true },
+  [DOC_IMAGE_NODE]: { component: BsDocumentImageBlock },
+  [DOC_TABLE_NODE]: { component: BsDocumentTableBlock },
   [DOC_INLINE_MATH_NODE]: { component: BsDocumentMathBlock },
-  [DOC_EMOJI_NODE]: { component: BsDocumentEmojiBlock, selectable: true },
-  [DOC_TAG_NODE]: { component: BsDocumentTagBlock, selectable: true },
+  [DOC_EMOJI_NODE]: { component: BsDocumentEmojiBlock },
+  [DOC_TAG_NODE]: { component: BsDocumentTagBlock },
 }
 
 /** 取块级节点视图；未登记返回 null，渲染层回落到通用分支 */

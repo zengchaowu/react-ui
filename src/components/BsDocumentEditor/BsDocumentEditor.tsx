@@ -11,6 +11,16 @@
 import type { ElementType, ReactNode } from 'react'
 import type { DocEditorState } from '@zengchaowu/shared/functions/editor/doc/docEditorState'
 import type { DocEditorCommand } from '@zengchaowu/shared/functions/editor/doc/docEditorCommands'
+import type { DocDocument, DocNode } from '@zengchaowu/shared/functions/editor/doc/docTypes'
+import {
+  createDocSyncBlockNode,
+  DOC_SYNC_GROUP_ID_ATTR,
+  DOC_SYNC_SCOPE_ATTR,
+} from '@zengchaowu/shared/functions/editor/doc/docSyncBlock'
+import {
+  createDocRefBlockRuntime,
+  type DocRefBlockRuntime,
+} from '@zengchaowu/shared/functions/editor/doc/docRefBlockRuntime'
 import { docPlainText } from '@zengchaowu/shared/functions/editor/doc/docTree'
 import { docTopLevelBlockStartPoint } from '@zengchaowu/shared/functions/editor/doc/docVirtualization'
 import { docToHtml } from '@zengchaowu/shared/functions/editor/doc/docHtmlWriter'
@@ -27,6 +37,10 @@ import { BsDocumentToolbar } from './BsDocumentToolbar'
 import { BsDocumentNode } from './BsDocumentNode'
 import { BsDocumentSlashPanel } from './BsDocumentSlashPanel'
 import { BsDocumentInsertPanel } from './BsDocumentInsertPanel'
+import { BsDocumentRefBlockPicker } from './BsDocumentRefBlockPicker'
+import { BsDocumentTemplatePicker } from './BsDocumentTemplatePicker'
+import { BsDocumentAssetLibraryPicker } from './BsDocumentAssetLibraryPicker'
+import { BsDocumentSyncGroupDialog } from './BsDocumentSyncGroupDialog'
 import { BsDocumentLinkPopup } from './BsDocumentLinkPopup'
 import { BsDocumentLinkBubble } from './BsDocumentLinkBubble'
 import { BsDocumentOutline } from './BsDocumentOutline'
@@ -69,6 +83,8 @@ import {
   type DocAiSuggestionHighlightItem,
 } from '@zengchaowu/ui-shared/components/BsDocumentEditor/suggestion/docAiSuggestionHighlight'
 import { isDocSelectionEmpty } from '@zengchaowu/shared/functions/editor/doc/docSelection'
+import { resolveDocBlockLocator } from '@zengchaowu/shared/functions/editor/doc/docBlockIdentity'
+import { docBlockStartPoint } from '@zengchaowu/shared/functions/editor/doc/docPoint'
 import type { DocTextMatch } from '@zengchaowu/shared/functions/editor/doc/docFindReplace'
 import { docPathKey, findDocBlockElement } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomMapping'
 import './bs-document-body.css'
@@ -261,9 +277,109 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [controller])
 
+    /* ------------------------------------------- 跨文档引用：选择弹窗与同步运行时 */
+    const [refBlockPickerOpen, setRefBlockPickerOpen] = useState(false)
+    const [refBlockReplacePath, setRefBlockReplacePath] = useState<number[] | null>(null)
+    const [slashTemplatePickerOpen, setSlashTemplatePickerOpen] = useState(false)
+    const [slashAssetPickerOpen, setSlashAssetPickerOpen] = useState(false)
+    const [syncGroupDialogOpen, setSyncGroupDialogOpen] = useState(false)
+    const [syncGroupTarget, setSyncGroupTarget] = useState<{
+      path: number[]
+      syncId: string
+      blockId?: string
+    } | null>(null)
+    const refBlockRuntimeRef = useRef<DocRefBlockRuntime | null>(null)
+    const refBlockSourcePort = state.refBlockSource
+    useEffect(() => {
+      // 宿主未注入来源端口（如匿名分享 / 未登录）时不创建运行时
+      if (!controller || !refBlockSourcePort) {
+        refBlockRuntimeRef.current?.destroy()
+        refBlockRuntimeRef.current = null
+        return
+      }
+      const runtime = createDocRefBlockRuntime({
+        controller,
+        port: refBlockSourcePort,
+      })
+      refBlockRuntimeRef.current = runtime
+      return () => {
+        runtime.destroy()
+        if (refBlockRuntimeRef.current === runtime) refBlockRuntimeRef.current = null
+      }
+    }, [controller, refBlockSourcePort])
+
+    const retryRefBlock = useCallback((sourceDocId: string, sourceBlockId: string) => {
+      refBlockRuntimeRef.current?.retrySource(sourceDocId, sourceBlockId)
+    }, [])
+
     /** 工具栏命令：正在编辑表格单元格时应用到单元格控制器，否则应用到外层正文 */
     function executeToolbar(command: DocEditorCommand) {
       ;(activeCellScope?.controller ?? controller).execute(command)
+    }
+
+    /** 选中来源块后走常规插入命令落模（与插入面板其它条目同一路径） */
+    function insertRefBlockNode(node: DocNode) {
+      if (refBlockReplacePath) {
+        executeToolbar({ type: 'replaceBlock', path: refBlockReplacePath, node })
+        setRefBlockReplacePath(null)
+        return
+      }
+      executeToolbar({ type: 'insertBlocks', nodes: [node] })
+    }
+
+    function openRefBlockPickerForBlock(path: number[]) {
+      setRefBlockReplacePath(path)
+      setRefBlockPickerOpen(true)
+    }
+
+    function handleRefBlockPickerOpenChange(open: boolean) {
+      setRefBlockPickerOpen(open)
+      if (!open) setRefBlockReplacePath(null)
+    }
+
+    function findSyncBlockPath(
+      doc: DocDocument,
+      syncId: string,
+      path: number[] = [],
+    ): number[] | null {
+      const children = doc.content ?? []
+      for (const [index, child] of children.entries()) {
+        const nextPath = [...path, index]
+        if (child.type === 'syncBlock' && String(child.attrs?.syncId ?? '') === syncId) {
+          return nextPath
+        }
+        const nested = findSyncBlockPath(child as DocDocument, syncId, nextPath)
+        if (nested) return nested
+      }
+      return null
+    }
+
+    /** 斜杠菜单创建同步块后直接打开跨文档同步组配置 */
+    function insertSyncGroupBlockFromSlash() {
+      if (!state.syncGroups || isReadonly) return
+      const node = createDocSyncBlockNode()
+      executeToolbar({ type: 'insertBlocks', nodes: [node] })
+      const syncId = String(node.attrs?.syncId ?? '')
+      if (!syncId) return
+      const path = findSyncBlockPath(controller.getState().doc, syncId)
+      if (!path) return
+      setSyncGroupTarget({
+        path,
+        syncId,
+        blockId: String(node.attrs?.blockId ?? '') || undefined,
+      })
+      setSyncGroupDialogOpen(true)
+    }
+
+    function bindRootSyncGroup(payload: { path: number[]; groupId: string }) {
+      executeToolbar({
+        type: 'setNodeAttrs',
+        path: payload.path,
+        attrs: {
+          [DOC_SYNC_SCOPE_ATTR]: 'group',
+          [DOC_SYNC_GROUP_ID_ATTR]: payload.groupId,
+        },
+      })
     }
 
     /** 工具栏要展示的状态：单元格编辑中取单元格的实时状态 */
@@ -302,6 +418,10 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
       state: insertState,
       execute: executeToolbar,
       openLink: (anchor) => link.openEditor(anchor),
+      onRefBlock: () => setRefBlockPickerOpen(true),
+      onTemplate: () => setSlashTemplatePickerOpen(true),
+      onAssetLibrary: () => setSlashAssetPickerOpen(true),
+      onSyncGroup: insertSyncGroupBlockFromSlash,
     })
 
     const slash = useDocEditorSlash({
@@ -310,10 +430,12 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
       readonly: isReadonly,
       hasImage: Boolean(state.insert?.image || state.uploadImage),
       hasFile: Boolean(state.insert?.file || state.uploadAttachment),
-      onAction: (action) => {
-        if (action === 'image') insert.insertImage()
-        if (action === 'file') insert.insertFile()
-      },
+      hasRefBlock: Boolean(state.refBlockSource),
+      hasTable: Boolean(state.insert?.table),
+      hasLink: true,
+      hasAssetLibrary: Boolean(state.assetLibrary),
+      hasSyncGroup: Boolean(state.syncGroups),
+      onAction: (action) => insert.onSelect({ action }),
     })
 
     /* -------------------------------------------------------------- 插件运行时 */
@@ -789,6 +911,80 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [embedded])
 
+    /* ---------------------------------------------------------- 块深链定位 */
+
+    const deepLinkTarget = state.deepLink ?? null
+    const deepLinkNonce = deepLinkTarget?.nonce
+    const deepLinkBlockId = deepLinkTarget?.blockId
+    const deepLinkPathKey = deepLinkTarget?.blockPath?.join('.') ?? ''
+
+    useEffect(() => {
+      if (!deepLinkTarget || (!deepLinkTarget.blockId && !deepLinkTarget.blockPath?.length)) return undefined
+      let attempts = 0
+      let timer: number | null = null
+      let cancelled = false
+
+      const flash = (path: readonly number[]) => {
+        const element = findDocBlockElement(bodyRef.current ?? rootRef.current, path)
+        if (!element || typeof element.animate !== 'function') return
+        element.animate(
+          [
+            { backgroundColor: 'rgba(59, 130, 246, 0)', boxShadow: '0 0 0 0 rgba(59, 130, 246, 0)' },
+            { backgroundColor: 'rgba(59, 130, 246, 0.12)', boxShadow: '0 0 0 3px rgba(59, 130, 246, 0.20)', offset: 0.25 },
+            { backgroundColor: 'rgba(59, 130, 246, 0)', boxShadow: '0 0 0 0 rgba(59, 130, 246, 0)' },
+          ],
+          { duration: 1800, easing: 'ease-out' },
+        )
+      }
+
+      const locate = () => {
+        if (cancelled || !deepLinkTarget) return false
+        const located = resolveDocBlockLocator(controller.getState().doc, {
+          ...(deepLinkTarget.blockId ? { blockId: deepLinkTarget.blockId } : {}),
+          ...(deepLinkTarget.blockPath?.length ? { blockPath: deepLinkTarget.blockPath } : {}),
+        })
+        if (located.status === 'missing' || !located.path) return false
+        const path = located.path
+        const point = docBlockStartPoint(path)
+        controller.execute({ type: 'setSelection', selection: { anchor: point, head: point } })
+        virtual.scrollToBlock(path)
+        requestAnimationFrame(() => {
+          virtual.scrollToBlock(path)
+          flash(path)
+        })
+        deepLinkTarget.onResult?.({
+          status: 'located',
+          blockId: deepLinkTarget.blockId,
+          blockPath: [...path],
+        })
+        return true
+      }
+
+      if (locate()) return undefined
+      timer = window.setInterval(() => {
+        attempts += 1
+        if (locate()) {
+          if (timer !== null) window.clearInterval(timer)
+          return
+        }
+        if (attempts >= 30) {
+          if (timer !== null) window.clearInterval(timer)
+          deepLinkTarget.onResult?.({
+            status: 'missing',
+            blockId: deepLinkTarget.blockId,
+            blockPath: deepLinkTarget.blockPath,
+          })
+        }
+      }, 100)
+
+      return () => {
+        cancelled = true
+        if (timer !== null) window.clearInterval(timer)
+      }
+      // virtual/controller 为装配层稳定对象；nonce 与目标标识变化时重新定位
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [deepLinkNonce, deepLinkBlockId, deepLinkPathKey])
+
     /* -------------------------------------------------------------- 对外动作 */
 
     useImperativeHandle(
@@ -869,8 +1065,11 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
           placeholder,
           highlightCode: state.highlightCode,
           renderFormula: state.renderFormula,
+          renderMermaid: state.renderMermaid,
           codeExport: state.codeExport,
           uploadImage: state.uploadImage,
+          imageOcr: state.imageOcr,
+          comments: state.comments,
           composingKey: composingKeyRef,
           blockRenderKey,
           scrollToBlock: (path) => {
@@ -879,6 +1078,10 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
           activeCellScope,
           setActiveCellScope,
           reportTablePresence: (presence) => state.onTablePresenceChange?.(presence),
+          refBlockSource: state.refBlockSource,
+          retryRefBlock,
+          syncGroups: state.syncGroups,
+          docId: state.docId,
         }}
       >
         <div
@@ -1236,8 +1439,14 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
               readonly={isReadonly}
               virtualReference={blockHandle.reference}
               blockLink={state.blockLink}
+              shareIm={state.shareIm}
+              blockImage={state.blockImage}
+              refBlockSource={state.refBlockSource}
+              editorRoot={bodyRef.current}
+              shareTitle={state.header?.title ?? ''}
               onUpdateModelValue={blockHandle.setMenuOpen}
               onExecute={runBlockMenuCommands}
+              onPickRefBlock={openRefBlockPickerForBlock}
             />
           ) : null}
 
@@ -1289,12 +1498,51 @@ export const BsDocumentEditor = forwardRef<BsDocumentEditorActions, BsDocumentEd
             modelValue={insert.open}
             items={insert.insertItems}
             virtualReference={insert.reference}
+            assetLoader={state.assetLibrary}
             onChange={insert.setOpen}
             onSelect={insert.onSelect}
             onTableSelect={insert.onTableSelect}
             onTemplateSelect={insert.onTemplateSelect}
+            onAssetSelect={insert.onAssetSelect}
           />
           ) : null}
+
+          {!embedded ? (
+            <BsDocumentRefBlockPicker
+              open={refBlockPickerOpen}
+              port={state.refBlockSource}
+              onOpenChange={handleRefBlockPickerOpenChange}
+              onSelect={insertRefBlockNode}
+            />
+          ) : null}
+
+          {!embedded ? (
+            <BsDocumentTemplatePicker
+              modelValue={slashTemplatePickerOpen}
+              virtualReference={slash.reference}
+              trigger="manual"
+              onChange={setSlashTemplatePickerOpen}
+              onSelect={insert.onTemplateSelect}
+            />
+          ) : null}
+          {!embedded ? (
+            <BsDocumentAssetLibraryPicker
+              modelValue={slashAssetPickerOpen}
+              virtualReference={slash.reference}
+              trigger="manual"
+              loader={state.assetLibrary}
+              onChange={setSlashAssetPickerOpen}
+              onSelect={insert.onAssetSelect}
+            />
+          ) : null}
+          <BsDocumentSyncGroupDialog
+            open={syncGroupDialogOpen}
+            port={state.syncGroups}
+            docId={state.docId}
+            target={syncGroupTarget}
+            onUpdateOpen={setSyncGroupDialogOpen}
+            onBind={bindRootSyncGroup}
+          />
 
           {!embedded ? (
           <BsDocumentLinkPopup

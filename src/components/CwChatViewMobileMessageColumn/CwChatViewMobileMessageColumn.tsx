@@ -70,6 +70,7 @@ const CwChatViewMobileMessageColumn = forwardRef<
     onMentionProfileClick,
     onRetryAgentProxy,
     onRetryOutbound,
+    onChoicePick,
     onAttachmentPreviewOpen,
     onInlineAttachmentsOpen,
     onForwardBundleOpen,
@@ -226,6 +227,7 @@ const CwChatViewMobileMessageColumn = forwardRef<
       onMentionProfileClick={(payload) => onMentionProfileClick?.(payload)}
       onRetryAgentProxy={(message) => onRetryAgentProxy?.(message)}
       onRetryOutbound={(message) => onRetryOutbound?.(message)}
+      onChoicePick={(payload) => onChoicePick?.(payload)}
       onAttachmentPreviewOpen={(payload) => onAttachmentPreviewOpen?.(payload)}
       onInlineAttachmentsOpen={(message) => onInlineAttachmentsOpen?.(message)}
       onForwardBundleOpen={(message) => onForwardBundleOpen?.(message)}

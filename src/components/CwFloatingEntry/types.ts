@@ -14,6 +14,12 @@ export interface CwFloatingEntryProps {
   launcherClass?: string
   /** 浮窗层级 */
   zIndexClass?: string
+  /** 入口按钮未读数角标（0 不显示，>99 显示 99+） */
+  badgeCount?: number
+  /** 受控展开：传入时以外部为准，不传则用内部状态 */
+  open?: boolean
+  /** 受控展开回写（Vue `update:open`）：入口点击 / 标题栏关闭 / Esc 都会触发 */
+  onOpenChange?: (open: boolean) => void
   texts?: CwFloatingEntryTexts
   /** 浮窗内容（Vue 默认插槽） */
   children?: ReactNode

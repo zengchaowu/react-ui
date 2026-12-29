@@ -34,6 +34,8 @@ export interface CwChatViewMobileMessageColumnProps
   onRetryAgentProxy?: (message: ChatMessage) => void
   /** 等价 Vue `@retry-outbound` */
   onRetryOutbound?: (message: ChatMessage) => void
+  /** 等价 Vue `@choice-pick`：点选 `im.choice` 卡片后由宿主发一条文本消息 */
+  onChoicePick?: (payload: import('../CwChatMessageCell/types').CwChatChoicePickPayload) => void
   /** 等价 Vue `@attachment-preview-open` */
   onAttachmentPreviewOpen?: (payload: CwChatAttachmentPreviewOpenPayload) => void
   /** 等价 Vue `@inline-attachments-open` */

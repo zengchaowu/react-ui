@@ -12,6 +12,7 @@ import {
 } from '@zengchaowu/shared/functions/editor/doc/docMenuItems'
 import type { VirtualElement } from '@zengchaowu/ui-shared/components/CwPopup/types/state'
 import { createDocTemplateBlocks } from '@zengchaowu/shared/functions/editor/doc/docTemplates'
+import { DOC_IMAGE_NODE } from '@zengchaowu/shared/functions/editor/doc/docTypes'
 import type { BsDocumentEditorState } from '@zengchaowu/ui-shared/components/BsDocumentEditor/types'
 import { pickDocImages } from '@zengchaowu/ui-shared/components/BsDocumentEditor/insert/docImagePicker'
 import { pickDocAttachments } from '@zengchaowu/ui-shared/components/BsDocumentEditor/insert/docAttachmentPicker'
@@ -24,6 +25,14 @@ export interface DocEditorInsertPanelOptions {
   execute: (command: DocEditorCommand) => void
   /** 打开链接弹窗：锚点是触发面板的按钮 */
   openLink: (anchor: HTMLElement | null) => void
+  /** 打开跨文档引用块来源选择弹窗 */
+  onRefBlock?: () => void
+  /** 打开模板选择弹层（斜杠菜单复用同一处理分流） */
+  onTemplate?: () => void
+  /** 打开素材库选择弹层（斜杠菜单复用同一处理分流） */
+  onAssetLibrary?: () => void
+  /** 插入同步块并打开跨文档同步组配置 */
+  onSyncGroup?: () => void
 }
 
 /** 插入面板状态与动作 */
@@ -43,8 +52,19 @@ export function useDocEditorInsertPanel(options: DocEditorInsertPanelOptions) {
         hasTable: Boolean(state.insert?.table),
         hasLink: true,
         hasFile: Boolean(state.insert?.file || state.uploadAttachment),
+        hasAssetLibrary: Boolean(state.assetLibrary),
+        hasRefBlock: Boolean(state.refBlockSource),
+        hasSyncGroup: Boolean(state.syncGroups),
       }),
-    [t, state.insert, state.uploadImage, state.uploadAttachment],
+    [
+      t,
+      state.insert,
+      state.uploadImage,
+      state.uploadAttachment,
+      state.assetLibrary,
+      state.refBlockSource,
+      state.syncGroups,
+    ],
   )
 
   function openPanel(anchor: HTMLElement | null) {
@@ -99,6 +119,22 @@ export function useDocEditorInsertPanel(options: DocEditorInsertPanelOptions) {
       options.openLink(anchorRef.current)
       return
     }
+    if (item.action === 'refBlock') {
+      options.onRefBlock?.()
+      return
+    }
+    if (item.action === 'template') {
+      options.onTemplate?.()
+      return
+    }
+    if (item.action === 'assetLibrary') {
+      options.onAssetLibrary?.()
+      return
+    }
+    if (item.action === 'syncGroup') {
+      options.onSyncGroup?.()
+      return
+    }
     if (item.command) options.execute(item.command as DocEditorCommand)
   }
 
@@ -114,6 +150,13 @@ export function useDocEditorInsertPanel(options: DocEditorInsertPanelOptions) {
     if (nodes.length) options.execute({ type: 'insertBlocks', nodes })
   }
 
+  /** 插入素材库图片：素材地址直接成为图片节点的 src */
+  function onAssetSelect(url: string) {
+    setOpen(false)
+    if (!url) return
+    options.execute({ type: 'insertInline', nodes: [{ type: DOC_IMAGE_NODE, attrs: { src: url } }] })
+  }
+
   return {
     open,
     setOpen,
@@ -123,6 +166,7 @@ export function useDocEditorInsertPanel(options: DocEditorInsertPanelOptions) {
     onSelect,
     onTableSelect,
     onTemplateSelect,
+    onAssetSelect,
     insertImage,
     insertFile,
   }

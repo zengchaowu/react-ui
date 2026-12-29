@@ -3,7 +3,7 @@ import { imConversationAdminIds } from '@zengchaowu/shared/functions/im/imConver
 import { imMessageShortId } from '@zengchaowu/shared/functions/im/imMessageDisplayMap'
 import { normalizeConversationMemberIds } from '@zengchaowu/shared/functions/im/imConversationRowFields'
 import type { ImApiConversation } from '@zengchaowu/shared/types/im-api'
-import type { ImProject } from '@zengchaowu/shared/types/im-code-project'
+import type { WorkCodeRepo } from '@zengchaowu/shared/types/work-code-repo'
 import type { ImConversationMemberProfile } from '@zengchaowu/shared/types/chat/imConversationMemberProfile'
 import { validateImPeerInput } from '@zengchaowu/shared/functions/im/validateImPeerInput'
 import { showConfirmDialog } from '../../../components/CwConfirmDialog'
@@ -27,7 +27,7 @@ export interface ConversationManageImApi {
   getConversationMemberProfiles: (
     conversationId: string,
   ) => Promise<ImConversationMemberProfile[]>
-  getProjectByConversation: (conversationId: string) => Promise<ImProject | null>
+  getProjectByConversation: (conversationId: string) => Promise<WorkCodeRepo | null>
   updateConversationDisplay: (
     conversationId: string,
     body: { name?: string; avatar?: string; announcement?: string },
@@ -46,7 +46,7 @@ export interface ConversationManageImApi {
   updateProject: (
     projectId: string,
     body: { leadUserId: string | null },
-  ) => Promise<ImProject>
+  ) => Promise<WorkCodeRepo>
 }
 
 /** 会话资料本地缓存行（adminImDexie user_profiles 的最小结构） */
@@ -126,7 +126,7 @@ export function useConversationManageSheet(
   const [members, setMembers] = useState<ImConversationMemberProfile[]>([])
   const [nameEdit, setNameEdit] = useState('')
   const [clearingMessages, setClearingMessages] = useState(false)
-  const [linkedProject, setLinkedProject] = useState<ImProject | null>(null)
+  const [linkedProject, setLinkedProject] = useState<WorkCodeRepo | null>(null)
   const [pinned, setPinned] = useState(false)
   const [muted, setMuted] = useState(false)
   const [chatBackground, setChatBackground] = useState('default')
@@ -136,7 +136,7 @@ export function useConversationManageSheet(
   conversationRef.current = conversation
   const membersRef = useRef<ImConversationMemberProfile[]>(members)
   membersRef.current = members
-  const linkedProjectRef = useRef<ImProject | null>(linkedProject)
+  const linkedProjectRef = useRef<WorkCodeRepo | null>(linkedProject)
   linkedProjectRef.current = linkedProject
   const propsRef = useRef<ConversationManageSheetProps>(props)
   propsRef.current = props
@@ -313,7 +313,7 @@ export function useConversationManageSheet(
           .catch(() => [] as ImConversationMemberProfile[]),
         depsRef.current.imApi
           .getProjectByConversation(cid)
-          .catch(() => null as ImProject | null),
+          .catch(() => null as WorkCodeRepo | null),
       ])
       setMembers(memberRows)
       setLinkedProject(codeProject)

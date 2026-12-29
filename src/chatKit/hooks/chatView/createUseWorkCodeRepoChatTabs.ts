@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import type { ChatConversation, ChatMessage } from '@zengchaowu/shared/types/im-chat'
-import type { ImProject, ImProjectConversation } from '@zengchaowu/shared/types/im-code-project'
+import type { WorkCodeRepo, WorkCodeRepoConversation } from '@zengchaowu/shared/types/work-code-repo'
 import type {
   ImConversation,
   ImConversationMemberProfile,
@@ -22,14 +22,14 @@ import { showApiError } from '../../../utils/appMessage'
 import { useCommonChatKitText } from '../../../i18n/domains/commonChatKit'
 
 /** 单个 Tab 的本地快照：切回 Tab 时无需重新拉接口 */
-export interface ImProjectChatTabCache {
+export interface WorkCodeRepoChatTabCache {
   messages: ChatMessage[]
   conversation: ImConversation | null
   memberProfiles: ImConversationMemberProfile[]
 }
 
 /** 会话 Tab 域需要的 imApi 能力 */
-export type ImProjectChatTabsImApi = Pick<
+export type WorkCodeRepoChatTabsImApi = Pick<
   ReturnType<typeof useImApi>,
   | 'markConversationMessagesRead'
   | 'getConversation'
@@ -41,38 +41,38 @@ export type ImProjectChatTabsImApi = Pick<
 >
 
 /** 站点会话管理面板的入参：Tab 域把内部 state 与动作交给站点实现 */
-export interface ImProjectChatTabsConversationManageContext {
-  project: ImProject | null
-  setProject: (next: ImProject) => void
+export interface WorkCodeRepoChatTabsConversationManageContext {
+  project: WorkCodeRepo | null
+  setProject: (next: WorkCodeRepo) => void
   me: string | null
   activeChatTabId: string | null
   setActiveChatTabId: (id: string | null) => void
   openChatTabIds: string[]
   setOpenChatTabIds: (ids: string[]) => void
-  projectConversations: ImProjectConversation[]
+  projectConversations: WorkCodeRepoConversation[]
   chatMessages: ChatMessage[]
   imConversation: ImConversation | null
   memberProfiles: ImConversationMemberProfile[]
-  chatTabCache: Map<string, ImProjectChatTabCache>
+  chatTabCache: Map<string, WorkCodeRepoChatTabCache>
   chatHeaderTitle: string
   loadMembersAndMessages: () => Promise<void>
   selectChatTab: (conversationId: string) => Promise<void>
   onPrefsChanged: () => void
 }
 
-export interface ImProjectChatTabsDeps {
+export interface WorkCodeRepoChatTabsDeps {
   /** 站点实现「会话管理」面板；标题与 Tab 状态由本域提供 */
   useConversationManage: (
-    ctx: ImProjectChatTabsConversationManageContext,
+    ctx: WorkCodeRepoChatTabsConversationManageContext,
   ) => { handleOpenConversationManage: () => void }
 }
 
-export interface UseImProjectChatTabsOptions {
+export interface UseWorkCodeRepoChatTabsOptions {
   projectId: string
-  project: ImProject | null
+  project: WorkCodeRepo | null
   /** 对应 Vue `project.value = ...` */
-  setProject: (next: ImProject) => void
-  imApi: ImProjectChatTabsImApi
+  setProject: (next: WorkCodeRepo) => void
+  imApi: WorkCodeRepoChatTabsImApi
   me: string | null
   /** 会话管理面板里改了偏好后，刷新本地会话偏好 */
   onPrefsChanged: () => void
@@ -90,11 +90,11 @@ function buildSenderProfileMap(
 
 /**
  * 项目工作区的会话 Tab 域：会话列表 / 打开的 Tab / Tab 缓存 / 消息与成员载入 / 会话管理。
- * 对应 Vue `createUseImProjectChatTabs`；站点差异（会话管理面板实现）由工厂 `deps` 注入。
+ * 对应 Vue `createUseWorkCodeRepoChatTabs`；站点差异（会话管理面板实现）由工厂 `deps` 注入。
  * Vue 的 Ref 改为 state + setter，异步流程内通过 liveRef 读取最新值。
  */
-export function createUseImProjectChatTabs(deps: ImProjectChatTabsDeps) {
-  return function useImProjectChatTabs(options: UseImProjectChatTabsOptions) {
+export function createUseWorkCodeRepoChatTabs(deps: WorkCodeRepoChatTabsDeps) {
+  return function useWorkCodeRepoChatTabs(options: UseWorkCodeRepoChatTabsOptions) {
     const t = useCommonChatKitText()
 
     const optionsRef = useRef(options)
@@ -108,10 +108,10 @@ export function createUseImProjectChatTabs(deps: ImProjectChatTabsDeps) {
     const [memberProfiles, setMemberProfiles] = useState<ImConversationMemberProfile[]>([])
     const [imConversation, setImConversation] = useState<ImConversation | null>(null)
 
-    const [projectConversations, setProjectConversations] = useState<ImProjectConversation[]>([])
+    const [projectConversations, setProjectConversations] = useState<WorkCodeRepoConversation[]>([])
     const [openChatTabIds, setOpenChatTabIds] = useState<string[]>([])
     const [activeChatTabId, setActiveChatTabId] = useState<string | null>(null)
-    const chatTabCache = useRef(new Map<string, ImProjectChatTabCache>())
+    const chatTabCache = useRef(new Map<string, WorkCodeRepoChatTabCache>())
 
     /** 异步流程 / 事件回调读取最新状态 */
     const liveRef = useRef({
@@ -215,7 +215,7 @@ export function createUseImProjectChatTabs(deps: ImProjectChatTabsDeps) {
       chatTabCache.current.clear()
     }
 
-    function applyProjectWithMachinePresence(next: ImProject) {
+    function applyProjectWithMachinePresence(next: WorkCodeRepo) {
       const current = optionsRef.current
       const prevProject = current.project
       const prevBindings = prevProject?.machineBindings

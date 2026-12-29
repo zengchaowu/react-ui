@@ -20,6 +20,8 @@ import { DocToolbarIcon } from './DocToolbarIcon'
 import { CwIcon } from '../CwIcon/CwIcon'
 import { BsDocumentTablePicker } from './BsDocumentTablePicker'
 import { BsDocumentTemplatePicker } from './BsDocumentTemplatePicker'
+import { BsDocumentAssetLibraryPicker } from './BsDocumentAssetLibraryPicker'
+import type { BsDocumentAssetLibraryLoader } from '@zengchaowu/ui-shared/components/BsDocumentEditor/types'
 import type { DocToolbarIconName } from '@zengchaowu/ui-shared/components/BsDocumentEditor/docToolbarIcons'
 import type {
   DocMenuItem,
@@ -44,6 +46,9 @@ export interface BsDocumentInsertPanelProps {
   onSelect: (item: DocMenuItem) => void
   onTableSelect: (rows: number, cols: number) => void
   onTemplateSelect: (id: string) => void
+  onAssetSelect: (url: string) => void
+  /** 素材库加载器：由宿主注入，转交给二级面板 */
+  assetLoader?: BsDocumentAssetLibraryLoader
 }
 
 /** 工具栏「插入」面板：搜索 + 分组列表，表格条目带行列选择器 */
@@ -55,6 +60,8 @@ export function BsDocumentInsertPanel({
   onSelect,
   onTableSelect,
   onTemplateSelect,
+  onAssetSelect,
+  assetLoader,
 }: BsDocumentInsertPanelProps) {
   const t = useCommonDocEditorText()
   const searchRef = useRef<HTMLInputElement | null>(null)
@@ -86,8 +93,8 @@ export function BsDocumentInsertPanel({
   const iconOf = (item: DocMenuItem): DocToolbarIconName => (item.icon ?? 'insert') as DocToolbarIconName
 
   function select(item: DocMenuItem) {
-    // 表格与模板走各自右侧的二级选择器，不直接把条目当命令执行
-    if (item.disabled || item.id === 'table' || item.id === 'template') return
+    // 表格、模板与素材库走各自右侧的二级选择器，不直接把条目当命令执行
+    if (item.disabled || item.id === 'table' || item.id === 'template' || item.id === 'asset-library') return
     onSelect(item)
   }
 
@@ -181,6 +188,27 @@ export function BsDocumentInsertPanel({
                         key={item.id}
                         trigger="hover"
                         onSelect={onTableSelect}
+                        triggerSlot={
+                          <div
+                            role="option"
+                            tabIndex={-1}
+                            className={`${CW_GLASS_FROSTED_MENU_ITEM_CLASS} ${CW_GLASS_FROSTED_MENU_ITEM_HOVER_CLASS} cursor-pointer`}
+                            onMouseDown={(event) => event.preventDefault()}
+                          >
+                            {row}
+                            <CwIcon name="common--dir--arrow-right-line" prefix="icon" size={0.75} />
+                          </div>
+                        }
+                      />
+                    )
+                  }
+                  if (item.id === 'asset-library' && !item.disabled) {
+                    return (
+                      <BsDocumentAssetLibraryPicker
+                        key={item.id}
+                        trigger="hover"
+                        loader={assetLoader}
+                        onSelect={onAssetSelect}
                         triggerSlot={
                           <div
                             role="option"

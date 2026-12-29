@@ -171,6 +171,7 @@ export default function PageAiChatView({
         onForkFromMessage={actions.forkFromMessage}
         onRetryOutbound={actions.retryOutbound}
         onVoiceCall={actions.voiceCall}
+        onChoicePick={actions.choicePick}
       />
     )
   }

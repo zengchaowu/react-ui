@@ -136,6 +136,8 @@ export interface BsAiChatMainPanelProps {
   onRetryOutbound?: (messageId: string) => void
   /** 等价 Vue `@voice-call` */
   onVoiceCall?: () => void
+  /** 等价 Vue `@choice-pick`：点选 `im.choice` 卡片后由宿主发一条文本消息 */
+  onChoicePick?: (payload: import('../CwChatMessageCell/types').CwChatChoicePickPayload) => void
 }
 
 /** AI 对话主区：标题栏 + 消息列表 / 空态 + 输入区，桌面端可开右侧 HTML 预览栏 */
@@ -183,6 +185,7 @@ export default function BsAiChatMainPanel({
   onForkEditCancel,
   onRetryOutbound,
   onVoiceCall,
+  onChoicePick,
 }: BsAiChatMainPanelProps) {
   const t = useCwText()
   const { isBelowMd } = useAppLayoutViewport()
@@ -432,6 +435,7 @@ export default function BsAiChatMainPanel({
                       onAssistantActionCopy={onAssistantActionCopy}
                       onAssistantActionFeedback={onAssistantActionFeedback}
                       onRetryOutbound={handleRetryOutbound}
+                      onChoicePick={(payload) => onChoicePick?.(payload)}
                       ownSideActionSlot={({ message }) => (
                         <BsAiChatOwnForkAction
                           message={message}

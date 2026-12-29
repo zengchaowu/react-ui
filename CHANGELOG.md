@@ -2,6 +2,47 @@
 
 ## 0.8.5 (未发布)
 
+### 新增 `CwChatMarkdownKlineBlock` K 线代码块（与 Vue 端同形）
+
+- 补齐 Vue 端已有的 `CwChatMarkdownKlineBlock`：解析 ```kline / ```candlestick / ```kline-chart
+  围栏内容（复用 `@zengchaowu/shared/functions/markdown/klineBlockParser`，不复制解析逻辑），
+  用 SVG 绘制蜡烛图（涨红跌绿），悬停展示单根 OHLC，解析失败时回退源码。
+- `@zengchaowu/react-ui/chat` 新增 `ChatMarkdownKlineBlock` 导出，并按 Vue 端规则在
+  `chatMarkdownCodeBlockExtensions` 注册 kline 匹配器。
+- 文案落在 `commonChatKit.kline.*`，中英文与 Vue 端逐 key 对齐；无新增三方依赖。
+
+### `CwFloatingEntry` 支持受控展开（新增能力，向后兼容）
+
+- 新增 `open` 属性与 `onOpenChange` 回调（对应 Vue 端 `open` / `update:open`）；
+  不传 `open` 时行为与之前完全一致。
+- 内部切换（入口点击 / 标题栏关闭 / Esc）都会回调 `onOpenChange`，受控方只接回调即可。
+
+### 新增 `CwChatProjectRunPanel` 项目进度面板
+
+- 与 Vue 端同形：状态徽标 / 阶段 / 目标 / 当前里程碑 / 写预算与积分预算进度条 /
+  待你确认的问题 / 上次汇报与更新时间；纯展示，关闭与刷新由宿主回调注入。
+- 文案落在 `commonChatCell.projectRun.*`，中英文同步补齐。
+
+### 新增 `im.report` 阶段汇报卡片
+
+- 与 Vue 端同构：新增 `CwChatReportBlock`（`displayProps`），`CwChatMessageCell` 气泡
+  渲染器注册 `im.report`；纯展示无交互。文案新增 `commonChatCell.report.title`。
+
+### 悬浮 IM 入口支持未读数角标
+
+- `CwFloatingEntry` 新增 `badgeCount` 属性（`>0` 渲染 `CwBadge`，`>99` 显示 `99+`）。
+- 新增 `useImUnreadTotalBadge`（`@zengchaowu/react-ui/chat`）：与 Vue 版同形，
+  会话未读汇总 + Socket `new_message` 刷新 + 兜底轮询，可用 `getSocket` / `getConversations` 注入。
+
+### 新增 `im.choice` 方向确认卡片（破坏性：`AiChatPageActions`）
+
+- 与 Vue 端同构：新增 `CwChatChoiceBlock`（`displayProps` + `onPick`），
+  `CwChatMessageCell` / `CwChatMessageList` / `CwChatMessageListArea` /
+  `BsAiChatMainPanel` 新增 `onChoicePick` 回调（载荷 `CwChatChoicePickPayload`）。
+- `AiChatPageActions` 新增必填 `choicePick(payload)`（破坏性），宿主升级时补一行
+  `choicePick: (payload) => sendMessage(payload.text)` 即可。
+- 文案新增 `commonChatCell.choice.{confirm,multiSelectHint,freeTextHint}`。
+
 ### 彻底移除 TipTap：`TpTipTapEditor` 删除、输入框编辑区改 contentEditable（破坏性）
 
 - 与 Vue 端同构：删除 `TpTipTapEditor`（组件、stories、`tp-entries.ts` 导出、

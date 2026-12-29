@@ -1,4 +1,4 @@
-import type { ImProject } from '@zengchaowu/shared/types/im-code-project'
+import type { WorkCodeRepo } from '@zengchaowu/shared/types/work-code-repo'
 import type { ImConversationMemberProfile } from '@zengchaowu/shared/types/chat/imConversationMemberProfile'
 
 /** 会话设置面板 props（与 Vue `BsConversationManageSettingsBody` 的 props + emits 对齐） */
@@ -16,7 +16,7 @@ export interface BsConversationManageSettingsBodyProps {
   isAdmin: boolean
   conversationDisplayName: string
   myUserId: string | null
-  linkedProject: ImProject | null
+  linkedProject: WorkCodeRepo | null
   linkedCodeOwnerDisplay: string
   linkedCodeLeadDisplay: string
   canEditProjectLead: boolean

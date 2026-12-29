@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CwIcon } from '../CwIcon'
+import { CwBadge } from '../CwBadge'
 import { CwWindowTitleBar } from '../CwWindowTitleBar'
 import { CwFloatingWindowShell } from '../CwFloatingWindowShell'
 import { CwFloatingWindowResizeHandles } from '../CwFloatingWindowResizeHandles'
@@ -16,6 +17,9 @@ import type { CwFloatingEntryProps } from './types'
  * 入口按钮的拖动定位来自 `useCwFloatingLauncher`；本组件只负责结构与文案。
  * `ensureReady` 在首次打开前执行（如按需加载业务运行时），
  * 失败时回调 `onError`。面板内容首次打开后才挂载，关闭只隐藏，重开不重建内部连接。
+ *
+ * 展开状态两种用法：不传 `open` 时完全由内部状态控制（原有行为）；
+ * 传 `open` 则以外部为准，内部切换 / Esc 关闭也会回调 `onOpenChange`。
  */
 export function CwFloatingEntry({
   icon,
@@ -24,6 +28,9 @@ export function CwFloatingEntry({
   ensureReady,
   launcherClass = 'bottom-6 left-6',
   zIndexClass = 'z-[var(--z-index-scene-overlay)]',
+  badgeCount = 0,
+  open: openProp,
+  onOpenChange,
   texts = {},
   children,
   onError,
@@ -54,6 +61,24 @@ export function CwFloatingEntry({
   })
 
   const [opening, setOpening] = useState(false)
+
+  /** 受控：外部 open 变化时同步到内部面板状态（首次打开同样补齐「已挂载」） */
+  useEffect(() => {
+    if (openProp === undefined) return
+    if (openProp === open) return
+    if (openProp) openPanel()
+    else closePanel()
+  }, [openProp, open, openPanel, closePanel])
+
+  /** 内部切换（入口点击 / 标题栏关闭 / Esc）回写 onOpenChange，只在实际翻面时触发 */
+  const previousOpenRef = useRef(open)
+  useEffect(() => {
+    if (previousOpenRef.current === open) return
+    previousOpenRef.current = open
+    if (openProp === undefined) return
+    if (open === openProp) return
+    onOpenChange?.(open)
+  }, [open, openProp, onOpenChange])
 
   async function onLauncherClick() {
     // 拖动结束后的这次 click 不算点击，否则松手就会打开浮窗
@@ -103,6 +128,14 @@ export function CwFloatingEntry({
         }}
       >
         <CwIcon name={icon} size={1.375} />
+        {badgeCount > 0 ? (
+          <CwBadge
+            content={badgeCount}
+            max={99}
+            size="small"
+            className="pointer-events-none absolute -right-0.5 -top-0.5"
+          />
+        ) : null}
       </button>
 
       <CwFloatingWindowShell

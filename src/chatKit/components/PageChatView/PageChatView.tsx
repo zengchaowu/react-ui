@@ -1,10 +1,12 @@
 import { useEffect, type ReactNode } from 'react'
 import { imChatClass } from '@zengchaowu/ui-shared/constants/chat/chatViewImLayoutClassnames'
+import { escapeHtml } from '@zengchaowu/shared/functions/string/htmlEscape'
 import CwSplit from '../../../components/CwSplit/CwSplit'
 import CwStackShell from '../../../components/CwStackShell/CwStackShell'
 import CwChatViewConversationListSlot from '../../../components/CwChatViewConversationListSlot/CwChatViewConversationListSlot'
 import CwChatMessageColumn from '../../../components/CwChatMessageColumn/CwChatMessageColumn'
 import CwChatViewMobileMessageColumn from '../../../components/CwChatViewMobileMessageColumn/CwChatViewMobileMessageColumn'
+import type { CwChatChoicePickPayload } from '../../../components/CwChatMessageCell/types'
 import PageChatConversationManageView from '../../../components/PageChatConversationManageView/PageChatConversationManageView'
 import BsChatImCallOverlay from '../../../components/BsChatImCallOverlay/BsChatImCallOverlay'
 import BsChatImRemoteAssistOverlay from '../../../components/BsChatImRemoteAssistOverlay/BsChatImRemoteAssistOverlay'
@@ -43,6 +45,21 @@ export default function PageChatView({
     getCurrentConversation: () => state.currentConversation,
     handleMessageInputToolbarAction: actions.handleMessageInputToolbarAction,
   })
+
+  /**
+   * `im.choice` 卡片点选：以当前用户身份发一条**引用回复**卡片消息的文本。
+   * 群里可能多 agent / 多人，必须带上 reply_to 才能明确是回到哪条提问；
+   * 复用输入框提交链路，乐观插入 / 失败重试与手输一致。
+   */
+  const handleChoicePick = (payload: CwChatChoicePickPayload): void => {
+    const text = String(payload?.text ?? '').trim()
+    if (!text) return
+    void actions.handleMessageInputSubmit({
+      html: `<p>${escapeHtml(text)}</p>`,
+      files: [],
+      replyToMessageId: String(payload.message.id),
+    })
+  }
 
   useEffect(() => {
     if (state.myUserId) setRemoteAssistLocalUserId(state.myUserId)
@@ -107,6 +124,7 @@ export default function PageChatView({
         onMentionProfileClick={actions.openMentionProfileDialog}
         onRetryAgentProxy={actions.onRetryAgentProxy}
         onRetryOutbound={actions.onRetryOutbound}
+        onChoicePick={handleChoicePick}
         onAttachmentPreviewOpen={actions.onChatAttachmentPreviewOpen}
         onInlineAttachmentsOpen={actions.openMessageInlineAttachmentsDialog}
         onForwardBundleOpen={actions.openForwardBundleDetailDialog}
@@ -163,6 +181,7 @@ export default function PageChatView({
         onMentionProfileClick={actions.openMentionProfileDialog}
         onRetryAgentProxy={actions.onRetryAgentProxy}
         onRetryOutbound={actions.onRetryOutbound}
+        onChoicePick={handleChoicePick}
         onAttachmentPreviewOpen={actions.onChatAttachmentPreviewOpen}
         onInlineAttachmentsOpen={actions.openMessageInlineAttachmentsDialog}
         onForwardBundleOpen={actions.openForwardBundleDetailDialog}

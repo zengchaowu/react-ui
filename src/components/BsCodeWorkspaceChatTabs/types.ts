@@ -1,4 +1,4 @@
-import type { ImProjectConversation } from '@zengchaowu/shared/types/im-code-project'
+import type { WorkCodeRepoConversation } from '@zengchaowu/shared/types/work-code-repo'
 
 /** BsCodeWorkspaceChatTabs 对外契约：项目内对话标签条 + 历史会话菜单。 */
 export interface BsCodeWorkspaceChatTabsProps {
@@ -9,7 +9,7 @@ export interface BsCodeWorkspaceChatTabsProps {
   /** 标签标题解析 */
   tabTitle: (conversationId: string) => string
   /** 历史会话候选 */
-  conversations: ImProjectConversation[]
+  conversations: WorkCodeRepoConversation[]
   /** 归一化 conversationId → 正在 AI 响应 */
   aiReplyingByConversationId?: Record<string, true>
   /** 等价 Vue `@select` */

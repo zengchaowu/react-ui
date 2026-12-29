@@ -3,6 +3,7 @@ import type { ChatMessage } from '@zengchaowu/shared/types/im-chat'
 import { useCommonChatCellText } from '../../i18n/domains/commonChatCell'
 import type { ImFormattedDisplayBlock } from '@zengchaowu/shared/types/im-message-display'
 import { IM_AGENT_TOOL_BLOCK_TYPE } from '@zengchaowu/shared/functions/ai/aiReplyStreamDisplay'
+import { IM_CHOICE_BLOCK_TYPE, IM_MEETING_BLOCK_TYPE, IM_REPORT_BLOCK_TYPE } from '@zengchaowu/shared/functions/im/imDisplayExtra'
 import {
   groupImDisplayBlocksForRender,
   type ImDisplayRenderSegment,
@@ -41,6 +42,10 @@ import {
 import { chatAiDisplaySegmentStackClass } from '@zengchaowu/ui-shared/components/CwChatMessageCell/chatMessageTypography'
 import type { CwChatAttachmentPreviewOpenPayload, CwChatDownloadByUrlFn, CwChatFileDownloadProgressResolver, CwChatMessageLayoutVariant, CwChatRevealLocalFileFn } from '@zengchaowu/ui-shared/components/CwChatMessageCell/types'
 import type { CwChatMessageForwardBundleTexts } from '../CwChatMessageForwardBundle/types'
+import CwChatChoiceBlock from '../CwChatChoiceBlock/CwChatChoiceBlock'
+import CwChatReportBlock from '../CwChatReportBlock/CwChatReportBlock'
+import CwChatMeetingBlock from '../CwChatMeetingBlock/CwChatMeetingBlock'
+import type { CwChatChoicePickPayload } from './types'
 import type { CwChatMessageRedEnvelopeTexts } from '@zengchaowu/ui-shared/components/CwChatMessageCell/redEnvelopeTexts'
 import type { CwChatMessageTransferTexts } from '@zengchaowu/ui-shared/components/CwChatMessageCell/transferTexts'
 import type {
@@ -118,6 +123,8 @@ export interface CwChatMessageCellBubblesProps {
   ) => void
   /** 等价 Vue `@mention-profile-click` */
   onMentionProfileClick?: (payload: CwImMentionProfileClickPayload) => void
+  /** 等价 Vue `@choice-pick` */
+  onChoicePick?: (payload: CwChatChoicePickPayload) => void
 }
 
 function propNum(v: unknown): number | undefined {
@@ -207,11 +214,26 @@ export function CwChatMessageCellBubbles({
   onMarkdownCodeBlockPreview,
   onMarkdownImageContextMenu,
   onMentionProfileClick,
+  onChoicePick,
 }: CwChatMessageCellBubblesProps) {
   const t = useCommonChatCellText()
   /** FileChange 通过 fileChanges join before/after */
   const displayBlocks = (message.displaySpec?.blocks ?? []) as ImFormattedDisplayBlock[]
-  const renderSegments = groupImDisplayBlocksForRender(displayBlocks)
+  /**
+   * 交互卡片（方向确认 / 会议 / 阶段汇报）跟在正文之后：
+   * 同一条消息里卡片先到、正文后到时，卡片会浮在回复上方，读起来像两条消息。
+   */
+  const renderSegments = (() => {
+    const segments = groupImDisplayBlocksForRender(displayBlocks)
+    const isCard = (segment: (typeof segments)[number]): boolean =>
+      segment.kind === 'block' &&
+      (segment.block.type === IM_CHOICE_BLOCK_TYPE ||
+        segment.block.type === IM_MEETING_BLOCK_TYPE ||
+        segment.block.type === IM_REPORT_BLOCK_TYPE)
+    const cards = segments.filter(isCard)
+    if (cards.length === 0) return segments
+    return [...segments.filter((segment) => !isCard(segment)), ...cards]
+  })()
 
   const showPlanningNextMoves = (() => {
     if (!aiStreamTailLoading(message)) return false
@@ -556,6 +578,34 @@ export function CwChatMessageCellBubbles({
                     uploadProgress={message.mediaUploadProgress}
                     uploadPhase={message.mediaUploadPhase}
                     onClick={emitClick}
+                  />
+                )
+              }
+              if (segment.block.type === IM_CHOICE_BLOCK_TYPE) {
+                return (
+                  <CwChatChoiceBlock
+                    key={`im-seg-${idx}`}
+                    displayProps={segment.block.props}
+                    chatMessageId={String(message.id)}
+                    onPick={(payload) => onChoicePick?.({ message, ...payload })}
+                  />
+                )
+              }
+              if (segment.block.type === IM_REPORT_BLOCK_TYPE) {
+                return (
+                  <CwChatReportBlock
+                    key={`im-seg-${idx}`}
+                    displayProps={segment.block.props}
+                    chatMessageId={String(message.id)}
+                  />
+                )
+              }
+              if (segment.block.type === IM_MEETING_BLOCK_TYPE) {
+                return (
+                  <CwChatMeetingBlock
+                    key={`im-seg-${idx}`}
+                    displayProps={segment.block.props}
+                    chatMessageId={String(message.id)}
                   />
                 )
               }

@@ -33,6 +33,16 @@ export interface DocEditorSlashOptions {
   hasImage?: boolean
   /** 宿主是否有附件上传能力：有则在斜杠菜单里显示附件条目 */
   hasFile?: boolean
+  /** 宿主是否注入跨文档引用来源端口：有则显示引用块条目 */
+  hasRefBlock?: boolean
+  /** 宿主是否提供表格插入能力 */
+  hasTable?: boolean
+  /** 宿主是否提供链接弹窗能力 */
+  hasLink?: boolean
+  /** 宿主是否提供素材库加载能力 */
+  hasAssetLibrary?: boolean
+  /** 宿主是否注入跨文档同步组端口 */
+  hasSyncGroup?: boolean
   /** 条目需要宿主能力（如图片上传）时回调 */
   onAction?: (action: DocMenuItemAction) => void
 }
@@ -49,8 +59,26 @@ export function useDocEditorSlash(options: DocEditorSlashOptions) {
   const queryRangeRef = useRef<DocSlashQueryRange | null>(null)
 
   const allItems = useMemo(
-    () => createDocSlashItems(t, { hasImage: options.hasImage, hasFile: options.hasFile }),
-    [options.hasImage, options.hasFile, t],
+    () =>
+      createDocSlashItems(t, {
+        hasImage: options.hasImage,
+        hasFile: options.hasFile,
+        hasRefBlock: options.hasRefBlock,
+        hasTable: options.hasTable,
+        hasLink: options.hasLink,
+        hasAssetLibrary: options.hasAssetLibrary,
+        hasSyncGroup: options.hasSyncGroup,
+      }),
+    [
+      options.hasImage,
+      options.hasFile,
+      options.hasRefBlock,
+      options.hasTable,
+      options.hasLink,
+      options.hasAssetLibrary,
+      options.hasSyncGroup,
+      t,
+    ],
   )
   const items = useMemo(() => filterDocMenuItems(allItems, query), [allItems, query])
 

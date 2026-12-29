@@ -14,6 +14,7 @@ import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
 export interface BsDocumentTocBlockProps {
   node: DocNode
   path: number[]
+  selected?: boolean
 }
 
 /** 标题级别决定层级缩进：h1 顶格，h2 往后每级缩一格 */
@@ -22,7 +23,7 @@ function itemIndent(level: number): Record<string, string> {
   return depth ? { paddingLeft: `${depth}em` } : {}
 }
 
-export function BsDocumentTocBlock({ path }: BsDocumentTocBlockProps) {
+export function BsDocumentTocBlock({ path, selected }: BsDocumentTocBlockProps) {
   const t = useCommonDocEditorText()
   const ctx = useBsDocumentEditorContext()
 
@@ -37,7 +38,9 @@ export function BsDocumentTocBlock({ path }: BsDocumentTocBlockProps) {
     <div
       data-doc-path={pathKey}
       data-doc-toc
-      className="bs-doc-toc relative my-[0.65em] rounded border border-[var(--border-color)] px-3 py-2"
+      className={`bs-doc-toc relative my-[0.65em] rounded border px-3 py-2 ${
+        selected ? 'border-[var(--brand-color-6)]' : 'border-[var(--border-color)]'
+      }`}
       onPointerDown={(event) => {
         event.preventDefault()
         event.stopPropagation()

@@ -115,7 +115,12 @@ export interface ChatPageActions {
   onMarkdownImageContextMenu: (
     payload: CwChatMessageMarkdownImageContextMenuPayload,
   ) => void
-  handleMessageInputSubmit: (payload: { html: string; files: File[] }) => void | Promise<void>
+  handleMessageInputSubmit: (payload: {
+    html: string
+    files: File[]
+    /** 引用回复目标消息 id（选择卡片点选时用） */
+    replyToMessageId?: string
+  }) => void | Promise<void>
   handleSendVoiceMessage: (payload: SendVoiceMessagePayload) => void | Promise<void>
   handleMessageInputToolbarAction: (payload: CwChatToolbarActionPayload) => void
   onComposerToolbarFilesPicked: (toolKey: string, files: File[]) => void

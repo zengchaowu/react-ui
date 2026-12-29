@@ -13,6 +13,7 @@ import type { PointsRecord as SharedPointsRecord } from '@zengchaowu/shared/type
 import type { WalletTransaction as SharedWalletTransaction } from '@zengchaowu/shared/functions/chat/api/wallet'
 import type { HoldToRecordClip } from '@zengchaowu/shared/functions/audio/holdToRecordWav'
 import type { CwChatAssistantMessageFeedbackVote } from '@zengchaowu/ui-shared/components/CwChatMessageCell/types'
+import type { CwChatChoicePickPayload } from '../CwChatMessageCell/types'
 
 /** 福利签到日历单日 */
 export interface WelfareCheckinDay {
@@ -287,6 +288,8 @@ export interface AiChatPageActions {
   }) => void
   voiceRecorded: (clip: HoldToRecordClip) => void
   pickSuggestion: (text: string) => void
+  /** 点选 `im.choice` 方向卡片：以当前用户身份发送一条文本消息 */
+  choicePick: (payload: CwChatChoicePickPayload) => void
   stop: () => void
   selectSession: (id: string) => void
   createSession: () => void

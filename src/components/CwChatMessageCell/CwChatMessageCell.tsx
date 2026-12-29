@@ -102,6 +102,7 @@ export function CwChatMessageCell({
   onOwnMessageEditSubmit,
   onOwnMessageEditCancel,
   onStopAiReply,
+  onChoicePick,
   assistantShareSlot,
   ownSideActionSlot,
   onPointerMove,
@@ -385,6 +386,7 @@ export function CwChatMessageCell({
     onMarkdownCodeBlockPreview: emitMarkdownCodeBlockPreview,
     onMarkdownImageContextMenu: emitMarkdownImageContextMenu,
     onMentionProfileClick,
+    onChoicePick,
   } as const
 
   const bubblesCommonProps = {

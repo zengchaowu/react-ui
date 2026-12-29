@@ -16,15 +16,18 @@ import type {
 } from '@zengchaowu/ui-shared/components/BsDocumentEditor/types'
 import { DOC_COMMENT_IMAGE_MAX_BYTES } from '@zengchaowu/ui-shared/components/BsDocumentEditor/comment/docCommentEmojis'
 import {
+  isDocImageCommentAnchor,
   parseDocCommentBody,
   removeDocCommentImage,
 } from '@zengchaowu/shared/functions/editor/doc/docComments'
+import type { DocCommentAnchor } from '@zengchaowu/shared/functions/editor/doc/docComments'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
 import { useDocAnchoredCards } from './useDocAnchoredCards'
 import { BsDocumentCommentNotifyPicker } from './BsDocumentCommentNotifyPicker'
 import { BsDocumentCommentEmojiPicker } from './BsDocumentCommentEmojiPicker'
 import { BsDocumentCommentBody } from './BsDocumentCommentBody'
 import { DocToolbarIcon } from './DocToolbarIcon'
+import { DocGlyphIcon } from './DocGlyphIcon'
 
 export interface BsDocumentCommentPanelProps {
   controller: DocCommentController
@@ -43,6 +46,32 @@ export interface BsDocumentCommentPanelProps {
 function formatTime(value: string): string {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleString()
+}
+
+/** 图片评论的结构化目标（缩略图 src / alt）；非图片评论或锚点缺失时返回 null */
+function imageTargetOf(anchor: DocCommentAnchor | null | undefined) {
+  return isDocImageCommentAnchor(anchor) ? anchor.target : null
+}
+
+/** 图片评论缩略图：地址失效 / 跨域加载失败时降级为图片字形，不展示裂图 */
+function CommentImageThumb({ src, alt }: { src: string; alt: string }) {
+  const [failed, setFailed] = useState(false)
+  return (
+    <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded border border-[var(--border-color)] bg-[var(--bg-color-container)]">
+      {failed || !src ? (
+        <DocGlyphIcon name="image-comment" size={14} />
+      ) : (
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          className="h-full w-full object-cover"
+          onError={() => setFailed(true)}
+        />
+      )}
+    </span>
+  )
 }
 
 export function BsDocumentCommentPanel({
@@ -176,14 +205,26 @@ export function BsDocumentCommentPanel({
                 : 'border-[var(--border-color)]'
             }`}
           >
-            {/* 引用被评论的原文：点击定位到正文 */}
+            {/* 引用被评论的原文：点击定位到正文；图片评论显示缩略图 + alt/文件名 */}
             <button
               type="button"
               className={`${quoteClass} ${thread.anchor ? linkButtonClass : 'opacity-60'}`}
               title={thread.anchor ? thread.quote : t('commonDocEditor.commentAnchorLost')}
               onClick={() => onSelectThread(thread)}
             >
-              {thread.anchor ? thread.quote : t('commonDocEditor.commentAnchorLost')}
+              {imageTargetOf(thread.anchor) ? (
+                <span className="flex items-center gap-1.5">
+                  <CommentImageThumb
+                    src={imageTargetOf(thread.anchor)?.src ?? ''}
+                    alt={thread.quote}
+                  />
+                  <span className="min-w-0 flex-1 truncate">{thread.quote}</span>
+                </span>
+              ) : thread.anchor ? (
+                thread.quote
+              ) : (
+                t('commonDocEditor.commentAnchorLost')
+              )}
             </button>
 
             <div className="flex gap-2">
@@ -399,7 +440,19 @@ export function BsDocumentCommentPanel({
       {rootDraft ? (
         <footer className="shrink-0 border-t border-[var(--border-color)] p-2">
           {rootDraft.anchor ? (
-            <p className={`${quoteClass} mb-1.5 py-1`}>{rootDraft.anchor.quote}</p>
+            <p className={`${quoteClass} mb-1.5 py-1`}>
+              {imageTargetOf(rootDraft.anchor) ? (
+                <span className="flex items-center gap-1.5">
+                  <CommentImageThumb
+                    src={imageTargetOf(rootDraft.anchor)?.src ?? ''}
+                    alt={rootDraft.anchor.quote}
+                  />
+                  <span className="min-w-0 flex-1 truncate">{rootDraft.anchor.quote}</span>
+                </span>
+              ) : (
+                rootDraft.anchor.quote
+              )}
+            </p>
           ) : null}
           <div className="rounded-md border border-[var(--border-color)] p-1.5">
             {draftImages.length ? (

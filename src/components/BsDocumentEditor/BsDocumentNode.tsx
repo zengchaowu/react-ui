@@ -1,8 +1,10 @@
-﻿import type { ComponentType, CSSProperties, ReactNode } from 'react'
+﻿import { useState, type ComponentType, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import {
   DOC_HARD_BREAK_NODE,
+  DOC_SYNC_BLOCK_NODE,
   type DocNode,
 } from '@zengchaowu/shared/functions/editor/doc/docTypes'
+import { DOC_SYNC_GROUP_ID_ATTR, DOC_SYNC_SCOPE_ATTR } from '@zengchaowu/shared/functions/editor/doc/docSyncBlock'
 import {
   docSelectionCoversBlock,
   docSelectionCoversRange,
@@ -12,12 +14,15 @@ import {
   isDocTextBlock,
   isSameDocPath,
 } from '@zengchaowu/shared/functions/editor/doc/docTree'
+import { isDocSelectionWholeBlock } from '@zengchaowu/shared/functions/editor/doc/docBlockInteraction'
+import { selectWholeDocBlockAt } from '@zengchaowu/ui-shared/components/BsDocumentEditor/input/selectWholeDocBlockAt'
 import {
   docMarkClassNames,
   docMarkHref,
   docMarkStyles,
   docNodeIndentStyle,
   docNodeKind,
+  docNodeSelectable,
   docNodeTag,
   docNodeTextAlign,
 } from '@zengchaowu/shared/functions/editor/doc/docSchema'
@@ -34,6 +39,8 @@ import { useBsDocumentEditorContext } from './context'
 import { buildDocInlineItems, type DocInlineItem } from '@zengchaowu/ui-shared/components/BsDocumentEditor/inlineItems'
 import { docPathKey } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomMapping'
 import { resolveDocAtomView, resolveDocNodeView } from './nodeViews'
+import { BsDocumentSyncGroupDialog } from './BsDocumentSyncGroupDialog'
+import { CwIcon } from '../CwIcon/CwIcon'
 
 export interface BsDocumentNodeProps {
   node: DocNode
@@ -48,6 +55,9 @@ interface ContainerTagProps {
   className?: string
   style?: CSSProperties
   'data-type'?: string
+  /** 块外框标记：块后光标位与右侧点击命中靠它识别整块（见 shared 的 blockBox 声明） */
+  'data-doc-block-box'?: string
+  onPointerDown?: (event: ReactPointerEvent<HTMLDivElement>) => void
   start?: number
   children?: ReactNode
 }
@@ -63,6 +73,9 @@ const CONTAINER_CLASS: Record<string, string> = {
   callout: 'bs-doc-callout',
   columns: 'bs-doc-columns group relative my-[0.35em]',
   column: 'bs-doc-column min-w-0',
+  // 同步块：虚线框标识，内部整块都是真实正文块（不预留标签位，否则那块空白点不进光标）
+  syncBlock:
+    'bs-doc-sync-block group relative my-[0.35em] rounded-md border border-dashed border-[var(--border-color)] px-[0.85em] py-[0.3em]',
 }
 
 /** 栏数切换档位：2..4（一栏没有意义，再多正文栏宽放不下） */
@@ -98,7 +111,7 @@ interface DocInlineRenderItem extends Omit<DocInlineItem, 'kind'> {
  * 于是「文档点 ↔ DOM 位置」可以在不知道渲染细节的情况下互转。
  */
 export function BsDocumentNode({ node, path }: BsDocumentNodeProps) {
-  const { controller, state, readonly, placeholder, blockRenderKey } = useBsDocumentEditorContext()
+  const { controller, state, readonly, placeholder, blockRenderKey, syncGroups, docId } = useBsDocumentEditorContext()
   const t = useCommonDocEditorText()
   const pathKey = docPathKey(path)
   const isTextBlock = isDocTextBlock(node)
@@ -187,7 +200,8 @@ export function BsDocumentNode({ node, path }: BsDocumentNodeProps) {
   const leafView = resolveDocNodeView(node.type)
   if (leafView) {
     const LeafView = leafView.component
-    return leafView.selectable
+    // 是否要选中态由 shared 的 schema 声明，注册表只负责选组件
+    return docNodeSelectable(node.type)
       ? <LeafView node={node} path={path} selected={blockSelected} />
       : <LeafView node={node} path={path} />
   }
@@ -287,6 +301,24 @@ export function BsDocumentNode({ node, path }: BsDocumentNodeProps) {
   })()
   const columns = isDocColumnsNode(node)
   const columnsCount = columns ? docColumnsCount(node) : 0
+  const syncBlock = node.type === DOC_SYNC_BLOCK_NODE
+  /** 蓝色边框只表示整块被选中（与代码块同一判定），光标在块内不高亮 */
+  const syncBlockSelected = syncBlock
+    ? isDocSelectionWholeBlock(state.doc, state.selection, path)
+    : false
+
+  /** 点击同步块边框 / 留白 = 整块选中；点内容仍走原生光标 */
+  function onContainerPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!syncBlock || readonly) return
+    if (event.target !== event.currentTarget) return
+    selectWholeDocBlockAt({
+      doc: state.doc,
+      path,
+      controller,
+      event,
+      root: event.currentTarget.closest<HTMLElement>('[contenteditable="true"]'),
+    })
+  }
 
   /** 分栏的栏数切换：绝对定位脱离网格流，hover 时出现 */
   function setColumnsCount(count: number) {
@@ -294,13 +326,87 @@ export function BsDocumentNode({ node, path }: BsDocumentNodeProps) {
     controller.execute({ type: 'setColumnsCount', path, count })
   }
 
+  /** 复制同步块副本：同 syncId 的第二份副本，之后编辑任一份都会同步 */
+  function duplicateSyncBlock() {
+    if (readonly) return
+    controller.execute({ type: 'duplicateBlock', path })
+  }
+
+  const [syncGroupDialogOpen, setSyncGroupDialogOpen] = useState(false)
+  const syncGroupTarget = (() => {
+    if (!syncBlock || !syncGroups || readonly) return null
+    const syncId = String(node.attrs?.syncId ?? '').trim()
+    if (!syncId) return null
+    return {
+      path,
+      syncId,
+      blockId: String(node.attrs?.blockId ?? '').trim() || undefined,
+    }
+  })()
+
+  function bindSyncGroup(payload: { path: number[]; groupId: string }) {
+    controller.execute({
+      type: 'setNodeAttrs',
+      path: payload.path,
+      attrs: {
+        [DOC_SYNC_SCOPE_ATTR]: 'group',
+        [DOC_SYNC_GROUP_ID_ATTR]: payload.groupId,
+      },
+    })
+  }
+
   return (
     <ContainerTag
-      className={CONTAINER_CLASS[node.type] ?? ''}
+      className={`${CONTAINER_CLASS[node.type] ?? ''}${syncBlockSelected ? ' !border-[var(--brand-color-6)]' : ''}`}
       style={docColumnsStyle(node) as CSSProperties}
       data-type={node.type === 'taskList' ? 'taskList' : undefined}
+      data-doc-block-box={syncBlock ? 'syncBlock' : undefined}
       start={node.type === 'orderedList' ? orderedStart : undefined}
+      onPointerDown={onContainerPointerDown}
     >
+      {syncBlock ? (
+        <div
+          className={`absolute -top-[1.7em] left-0 flex items-center gap-1 rounded-md bg-[var(--bg-color-component)] px-1 py-0.5 text-[length:var(--font-size-caption)] leading-none text-[var(--text-color-secondary)] shadow-sm transition-opacity duration-150 ${
+            readonly ? 'pointer-events-none' : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'
+          }`}
+          contentEditable={false}
+          onPointerDown={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+          }}
+        >
+          <span>{t('commonDocEditor.syncBlockBadge')}</span>
+          {readonly ? null : (
+            <button
+              type="button"
+              className="rounded px-1 leading-none text-[var(--text-color-secondary)] transition-colors duration-150 hover:bg-[var(--bg-color-component-hover)]"
+              title={t('commonDocEditor.syncBlockDuplicate')}
+              aria-label={t('commonDocEditor.syncBlockDuplicate')}
+              onClick={(event) => {
+                event.stopPropagation()
+                duplicateSyncBlock()
+              }}
+            >
+              +
+            </button>
+          )}
+          {syncGroupTarget ? (
+            <button
+              type="button"
+              className="rounded px-1 leading-none text-[var(--text-color-secondary)] transition-colors duration-150 hover:bg-[var(--bg-color-component-hover)]"
+              title={t('commonDocEditor.syncGroupEntry')}
+              aria-label={t('commonDocEditor.syncGroupEntry')}
+              onClick={(event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                setSyncGroupDialogOpen(true)
+              }}
+            >
+              <CwIcon name="common--file--group-line" prefix="icon" size={0.85} />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       {columns && !readonly ? (
         <div
           className="absolute -top-[1.7em] right-0 flex items-center gap-1 rounded-md bg-[var(--bg-color-component)] px-1 py-0.5 opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100"
@@ -328,6 +434,16 @@ export function BsDocumentNode({ node, path }: BsDocumentNodeProps) {
         </div>
       ) : null}
       {renderChildren()}
+      {syncGroupTarget ? (
+        <BsDocumentSyncGroupDialog
+          open={syncGroupDialogOpen}
+          port={syncGroups}
+          docId={docId}
+          target={syncGroupTarget}
+          onUpdateOpen={setSyncGroupDialogOpen}
+          onBind={bindSyncGroup}
+        />
+      ) : null}
     </ContainerTag>
   )
 }

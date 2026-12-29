@@ -122,6 +122,7 @@ export const CwChatMessageList = forwardRef<
     onRetryOutbound,
     onAttachmentPreviewOpen,
     onOpenPath,
+    onChoicePick,
     onInlineAttachmentsOpen,
     onForwardBundleOpen,
     onKnowledgeSourceClick,
@@ -684,6 +685,7 @@ export const CwChatMessageList = forwardRef<
                                 onRetryOutbound={onRetryOutbound}
                                 onAttachmentPreviewOpen={onAttachmentPreviewOpen}
                                 onOpenPath={onOpenPath}
+                                onChoicePick={onChoicePick}
                                 onInlineAttachmentsOpen={onInlineAttachmentsOpen}
                                 onForwardBundleOpen={onForwardBundleOpen}
                                 onKnowledgeSourceClick={onKnowledgeSourceClick}

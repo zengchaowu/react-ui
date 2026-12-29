@@ -12,6 +12,13 @@
 
 .cw-im-composer {
   caret-color: var(--brand-color-6);
+  /*
+   * 与文档编辑器 `.bs-doc-body` 对齐：`white-space: normal` 会把段首 / 段尾 / 连续空格折叠成 0 宽，
+   * 表现为「输入空格没有宽度」；段尾被折叠掉的一串空格没有字形矩形，
+   * 光标投影与点击命中（caretPositionFromPoint / Range 取矩形）都解析不出这段位置，
+   * 于是它变成「一块无法编辑 / 点不到光标的区域」。`pre-wrap` 让每个空格都真实占宽且可命中。
+   */
+  white-space: pre-wrap;
 }
 
 .cw-im-composer.bs-doc-edge-caret-active {

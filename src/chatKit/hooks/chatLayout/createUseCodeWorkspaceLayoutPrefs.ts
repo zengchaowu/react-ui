@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ImProject } from '@zengchaowu/shared/types/im-code-project'
+import type { WorkCodeRepo } from '@zengchaowu/shared/types/work-code-repo'
 import type { DexieDatabase } from '@zengchaowu/shared/functions/storage/useDexieShortcuts'
 import type { CodeWorkspaceLayoutId } from '@zengchaowu/shared/functions/codeWorkspace/layoutTypes'
 import {
-  DEFAULT_CODE_PROJECT_LOCAL_PREFS,
-  imDbGetCodeProjectPrefs,
-  imDbUpsertCodeProjectPrefs,
-} from '@zengchaowu/shared/functions/codeWorkspace/codeProjectPrefs'
+  DEFAULT_CODE_REPO_LOCAL_PREFS,
+  imDbGetCodeRepoPrefs,
+  imDbUpsertCodeRepoPrefs,
+} from '@zengchaowu/shared/functions/codeWorkspace/codeRepoPrefs'
 import {
   projectUsesDisk,
   projectViewerLocalRootPath,
@@ -23,7 +23,7 @@ export interface UseCodeWorkspaceLayoutPrefsOptions {
   /** 当前项目 ID（对应 Vue `projectId.value`） */
   projectId: string
   /** 当前项目（对应 Vue `project.value`） */
-  project: ImProject | null
+  project: WorkCodeRepo | null
   /** 切换布局前的粘合回调（如关闭房间聊天 sheet） */
   onBeforeLayoutChange?: () => void
 }
@@ -84,25 +84,25 @@ export function createUseCodeWorkspaceLayoutPrefs(
     depsRef.current = deps
 
     const [layoutId, setLayoutIdState] = useState<CodeWorkspaceLayoutId>(
-      DEFAULT_CODE_PROJECT_LOCAL_PREFS.layoutId,
+      DEFAULT_CODE_REPO_LOCAL_PREFS.layoutId,
     )
     const [codeResizeTreeFirstSize, setCodeResizeTreeFirstSize] = useState(
-      DEFAULT_CODE_PROJECT_LOCAL_PREFS.sidebarSize,
+      DEFAULT_CODE_REPO_LOCAL_PREFS.sidebarSize,
     )
     const [codeResizeChatSize, setCodeResizeChatSize] = useState(
-      DEFAULT_CODE_PROJECT_LOCAL_PREFS.chatSize,
+      DEFAULT_CODE_REPO_LOCAL_PREFS.chatSize,
     )
     const [codeResizeBottomSize, setCodeResizeBottomSize] = useState(
-      DEFAULT_CODE_PROJECT_LOCAL_PREFS.bottomSize,
+      DEFAULT_CODE_REPO_LOCAL_PREFS.bottomSize,
     )
     const [chatPanelOpen, setChatPanelOpenState] = useState(
-      DEFAULT_CODE_PROJECT_LOCAL_PREFS.chatOpen,
+      DEFAULT_CODE_REPO_LOCAL_PREFS.chatOpen,
     )
     const [sidebarPanelOpen, setSidebarPanelOpenState] = useState(
-      DEFAULT_CODE_PROJECT_LOCAL_PREFS.sidebarOpen,
+      DEFAULT_CODE_REPO_LOCAL_PREFS.sidebarOpen,
     )
     const [bottomPanelOpen, setBottomPanelOpenState] = useState(
-      DEFAULT_CODE_PROJECT_LOCAL_PREFS.bottomOpen,
+      DEFAULT_CODE_REPO_LOCAL_PREFS.bottomOpen,
     )
     const [terminalFocusSignal, setTerminalFocusSignal] = useState(0)
 
@@ -116,7 +116,7 @@ export function createUseCodeWorkspaceLayoutPrefs(
     const bottomPanelOpenRef = useRef(bottomPanelOpen)
     bottomPanelOpenRef.current = bottomPanelOpen
 
-    function applyPrefsToState(prefs: typeof DEFAULT_CODE_PROJECT_LOCAL_PREFS) {
+    function applyPrefsToState(prefs: typeof DEFAULT_CODE_REPO_LOCAL_PREFS) {
       setLayoutIdState(prefs.layoutId)
       setCodeResizeTreeFirstSize(prefs.sidebarSize)
       setCodeResizeChatSize(prefs.chatSize)
@@ -141,7 +141,7 @@ export function createUseCodeWorkspaceLayoutPrefs(
         const db = await depsRef.current.getAdminImDb(depsRef.current.getAuthSub())
         if (!db) return
         try {
-          await imDbUpsertCodeProjectPrefs(db, id, patch)
+          await imDbUpsertCodeRepoPrefs(db, id, patch)
         } catch (e) {
           console.warn('[ChatView] persistCodeProjectPrefs', e)
         }
@@ -152,14 +152,14 @@ export function createUseCodeWorkspaceLayoutPrefs(
     const loadCodeProjectPrefs = useCallback(async (id: string) => {
       const db = await depsRef.current.getAdminImDb(depsRef.current.getAuthSub())
       if (!db) {
-        applyPrefsToState(DEFAULT_CODE_PROJECT_LOCAL_PREFS)
+        applyPrefsToState(DEFAULT_CODE_REPO_LOCAL_PREFS)
         return
       }
       try {
-        applyPrefsToState(await imDbGetCodeProjectPrefs(db, id))
+        applyPrefsToState(await imDbGetCodeRepoPrefs(db, id))
       } catch (e) {
         console.warn('[ChatView] loadCodeProjectPrefs', e)
-        setLayoutIdState(DEFAULT_CODE_PROJECT_LOCAL_PREFS.layoutId)
+        setLayoutIdState(DEFAULT_CODE_REPO_LOCAL_PREFS.layoutId)
       }
     }, [])
 

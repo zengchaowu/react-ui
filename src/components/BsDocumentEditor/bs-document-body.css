@@ -709,3 +709,49 @@
   background-color: color-mix(in srgb, var(--brand-color-6) 12%, transparent);
   border-bottom: 1px dashed color-mix(in srgb, var(--brand-color-6) 55%, transparent);
 }
+
+/*
+ * 跨文档引用块：状态点颜色 / 呼吸动画（React 与 Vue 共用同一组类名）。
+ * 卡片布局用 Tailwind 原子类，这里只放无法用原子类表达的状态动画。
+ */
+.bs-doc-ref-block__status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: currentColor;
+  flex: none;
+}
+
+.bs-doc-ref-block__status--loading .bs-doc-ref-block__status-dot {
+  background: var(--brand-color-6);
+  animation: bs-doc-ref-block-pulse 1.2s ease-in-out infinite;
+}
+
+.bs-doc-ref-block__status--ready {
+  color: var(--text-color-tertiary);
+}
+
+.bs-doc-ref-block__status--stale {
+  color: var(--warning-color-6, #d97706);
+}
+
+.bs-doc-ref-block__status--missing,
+.bs-doc-ref-block__status--error {
+  color: var(--danger-color-6, #dc2626);
+}
+
+@keyframes bs-doc-ref-block-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bs-doc-ref-block__status--loading .bs-doc-ref-block__status-dot {
+    animation: none;
+  }
+}

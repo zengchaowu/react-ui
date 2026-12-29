@@ -12,6 +12,7 @@ import { showMessage } from '../../utils/appMessage'
 import { useCommonChatKitText } from '../../i18n/domains/commonChatKit'
 import { resolveFileMimeType } from '@zengchaowu/shared/functions/file/resolveFileMimeType'
 import { newImClientMessageId } from '@zengchaowu/shared/functions/im/imClientMessageId'
+import { mergeValidatedReplyToExtra } from '@zengchaowu/shared/functions/im/imReplyExtra'
 import {
   buildInlineAttachmentOssObjectPath,
   buildInlineAttachmentUploadExtraData,
@@ -78,7 +79,12 @@ export interface UseChatInlineAttachmentsSubmitOptions {
 }
 
 export interface UseChatInlineAttachmentsSubmitResult {
-  handleMessageInputSubmit: (payload: { html: string; files: File[] }) => Promise<void>
+  handleMessageInputSubmit: (payload: {
+    html: string
+    files: File[]
+    /** 引用回复目标消息 id（选择卡片点选时用），写入 extra_data.reply_to */
+    replyToMessageId?: string
+  }) => Promise<void>
 }
 
 /**
@@ -129,7 +135,7 @@ export function useChatInlineAttachmentsSubmit(
     return sanitizeImRichContentHtml(html)
   }
 
-  async function handleRichHtmlSubmit(rawHtml: string) {
+  async function handleRichHtmlSubmit(rawHtml: string, replyToMessageId?: string) {
     const cid = optionsRef.current.getActiveId()
     if (!cid) {
       showMessage(t('commonChatKit.chatView.selectConversationFirst'), 'warning')
@@ -159,14 +165,21 @@ export function useChatInlineAttachmentsSubmit(
         return
       }
       const html = await resolveHtmlForSend(trimmed)
-      await optionsRef.current.onSendMessage({ type: 'text', content: html }, 'text')
+      await optionsRef.current.onSendMessage(
+        {
+          type: 'text',
+          content: html,
+          extra_data: mergeValidatedReplyToExtra(undefined, replyToMessageId ?? null),
+        },
+        'text',
+      )
     } catch (e) {
       console.warn('[ChatView] rich html send failed', e)
     }
   }
 
   const handleMessageInputSubmit = useCallback(
-    async (payload: { html: string; files: File[] }) => {
+    async (payload: { html: string; files: File[]; replyToMessageId?: string }) => {
       const html = payload.html.trim()
       const rawFiles = payload.files
       const cid = optionsRef.current.getActiveId()
@@ -245,7 +258,7 @@ export function useChatInlineAttachmentsSubmit(
       }
 
       if (html) {
-        await handleRichHtmlSubmit(html)
+        await handleRichHtmlSubmit(html, payload.replyToMessageId)
       }
     },
     [],

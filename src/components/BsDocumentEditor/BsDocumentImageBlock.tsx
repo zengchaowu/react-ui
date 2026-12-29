@@ -49,6 +49,7 @@ import { CwIcon } from '../CwIcon/CwIcon'
 import { CwInput } from '../CwInput/CwInput'
 import { CwButton } from '../CwButton/CwButton'
 import { DocGlyphIcon } from './DocGlyphIcon'
+import { BsDocumentOcrDialog } from './BsDocumentOcrDialog'
 import type { DocGlyphIconName } from '@zengchaowu/ui-shared/components/BsDocumentEditor/docGlyphIcons'
 import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
 import { useBsDocumentEditorContext } from './context'
@@ -102,7 +103,7 @@ export function BsDocumentImageBlock({
   atomStart = 0,
   selected = false,
 }: BsDocumentImageBlockProps) {
-  const { controller, state, readonly, selecting, uploadImage } = useBsDocumentEditorContext()
+  const { controller, state, readonly, selecting, uploadImage, imageOcr, comments } = useBsDocumentEditorContext()
   const t = useCommonDocEditorText()
 
   const imgRef = useRef<HTMLImageElement | null>(null)
@@ -130,6 +131,8 @@ export function BsDocumentImageBlock({
   const cropImgRef = useRef<HTMLImageElement | null>(null)
   /** 正在生成并上传裁剪结果：避免回车连按重复上传 */
   const [cropBusy, setCropBusy] = useState(false)
+  /** OCR 校对弹窗：点击工具条「提取文字」后打开，识别过程在弹窗内完成 */
+  const [ocrOpen, setOcrOpen] = useState(false)
   /** 只有点选图片本身（选区恰好覆盖这张图片）才显示手柄与上方工具条；拖选包含图片时只留高亮边框 */
   const showControls = selected && !readonly && !selecting && isDocImageSelectionOnly({
     doc: state.doc,
@@ -532,7 +535,7 @@ export function BsDocumentImageBlock({
    */
   const toolbarGroups: DocImageToolbarItem[][] = [
     [
-      { id: 'ocr', icon: 'image-ocr', label: t('commonDocEditor.imageOcr'), disabled: true },
+      { id: 'ocr', icon: 'image-ocr', label: t('commonDocEditor.imageOcr'), disabled: !imageOcr || readonly },
       { id: 'download', icon: 'image-download', label: t('commonDocEditor.imageDownload') },
     ],
     [
@@ -553,7 +556,7 @@ export function BsDocumentImageBlock({
     ],
     [
       { id: 'replace', icon: 'image-replace', label: t('commonDocEditor.imageReplace') },
-      { id: 'comment', icon: 'image-comment', label: t('commonDocEditor.imageComment'), disabled: true },
+      { id: 'comment', icon: 'image-comment', label: t('commonDocEditor.imageComment'), disabled: !comments || readonly },
     ],
   ]
 
@@ -567,6 +570,8 @@ export function BsDocumentImageBlock({
     else if (id === 'crop') enterCrop()
     else if (id === 'size' || id === 'caption' || id === 'link') openToolbarPopup(id, event)
     else if (id === 'rotate') rotateImage()
+    else if (id === 'ocr') setOcrOpen(true)
+    else if (id === 'comment') comments?.controller.startImageDraft(path)
   }
 
   return (
@@ -970,6 +975,17 @@ export function BsDocumentImageBlock({
           {'\u200B'}
         </span>
       ) : null}
+
+      {/* OCR 校对弹窗：createPortal 到 body，识别 / 校对 / 插入均在弹窗内闭环 */}
+      <BsDocumentOcrDialog
+        open={ocrOpen}
+        path={path}
+        src={view.src}
+        port={imageOcr}
+        controller={controller}
+        getImageElement={() => imgRef.current}
+        onUpdateOpen={setOcrOpen}
+      />
     </span>
   )
 }

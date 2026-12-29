@@ -19,6 +19,14 @@ import {
 } from '@zengchaowu/ui-shared/components/CwContextMenu/styles'
 import type { DocDocument } from '@zengchaowu/shared/functions/editor/doc/docTypes'
 import type { DocEditorCommand } from '@zengchaowu/shared/functions/editor/doc/docEditorCommands'
+import { createDocBlockShareDraft } from '@zengchaowu/shared/functions/editor/doc/docBlockShare'
+import type { DocBlockShareDraft } from '@zengchaowu/shared/functions/editor/doc/docBlockShare'
+import type {
+  BsDocumentBlockImagePort,
+  BsDocumentImSharePort,
+  BsDocumentRefBlockSourcePort,
+} from '@zengchaowu/ui-shared/components/BsDocumentEditor/types'
+import { findDocBlockElement } from '@zengchaowu/ui-shared/components/BsDocumentEditor/dom/docDomMapping'
 import { serializeDocBlockContent } from '@zengchaowu/shared/functions/editor/doc/docClipboard'
 import { copyHtmlAndPlainToClipboard } from '@zengchaowu/shared/functions/dom/copyHtmlAndPlainToClipboard'
 import { copyTextToClipboard } from '@zengchaowu/shared/functions/dom/copyTextToClipboard'
@@ -27,6 +35,7 @@ import {
   canDocBlockChangeType,
   createDocBlockDeleteCommands,
   createDocBlockInsertBelowCommands,
+  createDocBlockInsertRightCommands,
   createDocBlockTypeCommands,
   resolveDocBlockMenuActions,
   resolveDocBlockMenuSnapshot,
@@ -39,6 +48,8 @@ import { useCommonDocEditorText } from '../../i18n/domains/commonDocEditor'
 import { showMessage } from '../../utils/appMessage'
 import { BsDocColorPalette } from './BsDocColorPalette'
 import { BsDocumentMenuPanel } from './BsDocumentMenuPanel'
+import { BsDocumentShareImDialog } from './BsDocumentShareImDialog'
+import { BsDocumentShareImageDialog } from './BsDocumentShareImageDialog'
 import { DocGlyphIcon } from './DocGlyphIcon'
 import { useSubmenuHover } from '../../hooks/useSubmenuHover'
 
@@ -50,8 +61,19 @@ export interface BsDocumentBlockMenuProps {
   virtualReference?: VirtualElement
   /** 段落深链生成器：缺省时「复制段落链接」置灰 */
   blockLink?: (path: readonly number[]) => string | null
+  /** 发送到 IM 端口：缺省时「发送到会话」置灰 */
+  shareIm?: BsDocumentImSharePort | null
+  /** 块分享为图片端口：缺省时「分享为图片」置灰 */
+  blockImage?: BsDocumentBlockImagePort | null
+  /** 跨文档引用来源端口：缺省时块类型宫格的引用块置灰 */
+  refBlockSource?: BsDocumentRefBlockSourcePort | null
+  /** 编辑器正文根，用于定位待截图块 DOM */
+  editorRoot?: HTMLElement | null
+  /** 文档标题（宿主 host title / docMeta），用于分享草稿首行与图片文件名 */
+  shareTitle?: string
   onUpdateModelValue: (value: boolean) => void
   onExecute: (commands: DocEditorCommand[]) => void
+  onPickRefBlock: (path: number[]) => void
 }
 
 const plugins: PopupPluginFunction[] = [
@@ -92,8 +114,14 @@ export function BsDocumentBlockMenu({
   readonly,
   virtualReference,
   blockLink,
+  shareIm,
+  blockImage,
+  refBlockSource,
+  editorRoot,
+  shareTitle,
   onUpdateModelValue,
   onExecute,
+  onPickRefBlock,
 }: BsDocumentBlockMenuProps) {
   const t = useCommonDocEditorText()
   /**
@@ -140,10 +168,22 @@ export function BsDocumentBlockMenu({
   const snapshot = path
     ? resolveDocBlockMenuSnapshot(doc, path)
     : { typeId: 'paragraph', listKind: null, align: 'left' as DocBlockMenuAlign, indent: 0, color: null }
-  /** 表格块只保留块级动作；宿主没注入 blockLink 时「复制段落链接」置灰 */
-  const menuActions = resolveDocBlockMenuActions(snapshot.typeId).map((entry) =>
-    entry.id === 'copy-url' && !blockLink ? { ...entry, disabled: true } : entry,
+  /** 表格块只保留块级动作；宿主没注入 blockLink / shareIm 时对应分享动作置灰 */
+  const menuActions = resolveDocBlockMenuActions(snapshot.typeId).map((entry) => {
+    if (entry.id === 'copy-url' && !blockLink) return { ...entry, disabled: true }
+    if (entry.id === 'share-im' && !shareIm) return { ...entry, disabled: true }
+    if (entry.id === 'share-image' && !blockImage) return { ...entry, disabled: true }
+    return entry
+  })
+  const typeEntries = DOC_BLOCK_MENU_TYPES.map((entry) =>
+    entry.id === 'refBlock' ? { ...entry, disabled: !refBlockSource } : entry,
   )
+
+  /** 发送到会话弹窗：草稿在点击时一次性生成（标题 + 摘要 + 深链纯文本） */
+  const [shareOpen, setShareOpen] = useState(false)
+  const [shareDraft, setShareDraft] = useState<DocBlockShareDraft | null>(null)
+  const [shareImageOpen, setShareImageOpen] = useState(false)
+  const [shareImageElement, setShareImageElement] = useState<HTMLElement | null>(null)
   /** 块类型宫格对表格隐藏（换类型会把整张表换成段落） */
   const canChangeType = canDocBlockChangeType(snapshot.typeId)
 
@@ -200,6 +240,12 @@ export function BsDocumentBlockMenu({
 
   function runType(entry: DocBlockMenuTypeEntry) {
     if (entry.disabled || readonly || !path) return
+    if (entry.id === 'refBlock') {
+      const targetPath = [...path]
+      close()
+      onPickRefBlock(targetPath)
+      return
+    }
     const commands = createDocBlockTypeCommands(doc, path, entry.id)
     if (!commands.length) return
     close()
@@ -224,6 +270,46 @@ export function BsDocumentBlockMenu({
     return ok
   }
 
+  /** 打开发送到 IM 会话弹窗：深链 + 标题 + 摘要在这里合成最终纯文本草稿 */
+  function openShareIm(target: number[]): void {
+    if (!shareIm) {
+      showMessage(t('commonDocEditor.shareImUnavailable'), 'error')
+      return
+    }
+    const url = blockLink?.(target) ?? null
+    if (!url) {
+      showMessage(t('commonDocEditor.blockLinkUnavailable'), 'error')
+      return
+    }
+    const draft = createDocBlockShareDraft({
+      doc,
+      path: target,
+      title: shareTitle ?? '',
+      url,
+    })
+    if (!draft) {
+      showMessage(t('commonDocEditor.shareImUnavailable'), 'error')
+      return
+    }
+    setShareDraft(draft)
+    setShareOpen(true)
+  }
+
+  /** 打开分享图片弹窗：先把路径映射到当前正文里的块根元素 */
+  function openShareImage(target: number[]): void {
+    if (!blockImage) {
+      showMessage(t('commonDocEditor.shareImageUnavailable'), 'error')
+      return
+    }
+    const element = findDocBlockElement(editorRoot ?? document, target)
+    if (!element) {
+      showMessage(t('commonDocEditor.shareImageElementMissing'), 'error')
+      return
+    }
+    setShareImageElement(element)
+    setShareImageOpen(true)
+  }
+
   /** 复制段落深链：宿主没注入 blockLink 时菜单已置灰，这里再兜一层 */
   async function copyBlockLink(target: number[]): Promise<void> {
     const url = blockLink?.(target) ?? null
@@ -242,6 +328,16 @@ export function BsDocumentBlockMenu({
     if (action.disabled || readonly || !path) return
     if (action.submenu) return toggleSubPanel(action, event)
     subMenu.close()
+    if (action.id === 'share-im') {
+      openShareIm(path)
+      close()
+      return
+    }
+    if (action.id === 'share-image') {
+      openShareImage(path)
+      close()
+      return
+    }
     if (action.id === 'copy-url') {
       void copyBlockLink(path)
       close()
@@ -262,6 +358,7 @@ export function BsDocumentBlockMenu({
     }
     if (action.id === 'delete') onExecute(createDocBlockDeleteCommands(doc, path))
     else if (action.id === 'insert-below') onExecute(createDocBlockInsertBelowCommands(doc, path))
+    else if (action.id === 'insert-right') onExecute(createDocBlockInsertRightCommands(doc, path))
     else return
     close()
   }
@@ -288,7 +385,7 @@ export function BsDocumentBlockMenu({
           {canChangeType ? (
             <>
               <div className="grid grid-cols-7 gap-1 px-1 py-1">
-                {DOC_BLOCK_MENU_TYPES.map((entry) => {
+                {typeEntries.map((entry) => {
                   const active = entry.id === snapshot.typeId
                   return (
                     <button
@@ -389,6 +486,23 @@ export function BsDocumentBlockMenu({
           />
         ) : null}
       </CwPopup>
+
+      {/* 发送到 IM 会话：Portal 到 body 的模态弹窗，与菜单弹层生命周期独立 */}
+      <BsDocumentShareImDialog
+        open={shareOpen}
+        port={shareIm}
+        draft={shareDraft}
+        onUpdateOpen={setShareOpen}
+      />
+
+      <BsDocumentShareImageDialog
+        open={shareImageOpen}
+        port={blockImage}
+        path={path ?? []}
+        element={shareImageElement}
+        title={shareTitle}
+        onUpdateOpen={setShareImageOpen}
+      />
     </Fragment>
   )
 }

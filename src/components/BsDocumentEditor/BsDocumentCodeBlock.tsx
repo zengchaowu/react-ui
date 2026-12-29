@@ -1,18 +1,20 @@
-﻿import { useRef, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { copyTextToClipboard } from '@zengchaowu/shared/functions/dom/copyTextToClipboard'
 import { clampDocumentCodeBlockHeight } from '@zengchaowu/shared/functions/editor/clampDocumentCodeBlockHeight'
 import { normalizeDocumentCodeLanguage } from '@zengchaowu/shared/functions/code/normalizeDocumentCodeLanguage'
+import { isSupportedMermaidDiagramSource } from '@zengchaowu/shared/functions/markdown/mermaidDiagramPolicy'
 import { docInlineText } from '@zengchaowu/shared/functions/editor/doc/docTree'
 import type { DocNode } from '@zengchaowu/shared/functions/editor/doc/docTypes'
+import { isDocSelectionWholeBlock } from '@zengchaowu/shared/functions/editor/doc/docBlockInteraction'
+import { selectWholeDocBlockAt } from '@zengchaowu/ui-shared/components/BsDocumentEditor/input/selectWholeDocBlockAt'
 import {
-  docBlockEndPoint,
-  docBlockStartPoint,
-} from '@zengchaowu/shared/functions/editor/doc/docPoint'
-import { docSelectionTouchesBlock } from '@zengchaowu/shared/functions/editor/doc/docSelection'
-import { BS_DOCUMENT_CODE_LANGUAGE_OPTIONS } from '@zengchaowu/ui-shared/components/BsDocumentEditor/codeBlock'
+  BS_DOCUMENT_CODE_LANGUAGE_OPTIONS,
+  isDocumentMermaidLanguage,
+} from '@zengchaowu/ui-shared/components/BsDocumentEditor/codeBlock'
 import { documentCodeFileExtension } from '@zengchaowu/shared/functions/code/documentCodeFileLanguage'
 import { CwIcon } from '../CwIcon'
+import { CwLoading } from '../CwLoading/CwLoading'
 import { CwSelect } from '../CwSelect/CwSelect'
 import { CwMarkdownCodeBlockFrame } from '../CwMarkdown/blocks/CwMarkdownCodeBlockFrame'
 import { markdownBase } from '../CwMarkdown/styles'
@@ -38,7 +40,8 @@ export interface BsDocumentCodeBlockProps {
  * 标记放在带内边距的容器上，点击代码块留白也能命中块并落光标。
  */
 export function BsDocumentCodeBlock({ node, path }: BsDocumentCodeBlockProps) {
-  const { controller, readonly, highlightCode, codeExport, state } = useBsDocumentEditorContext()
+  const { controller, readonly, highlightCode, renderMermaid, codeExport, state } =
+    useBsDocumentEditorContext()
   const t = useCommonDocEditorText()
   const tShared = useSharedUiText()
 
@@ -89,8 +92,66 @@ export function BsDocumentCodeBlock({ node, path }: BsDocumentCodeBlockProps) {
     highlightCode?.(code, language || undefined) ?? [],
   )
 
-  /** 边框高亮：整块被选中或光标位于代码块内部（与远端协同光标共用同一判定） */
-  const highlighted = docSelectionTouchesBlock(state.doc, state.selection, path)
+  const isMermaidSource =
+    isDocumentMermaidLanguage(language) ||
+    (!language && isSupportedMermaidDiagramSource(code))
+  const mermaidSupported = isMermaidSource && typeof renderMermaid === 'function'
+  /** 默认视图：只读（查看）默认看图表，编辑态默认看源码 */
+  const [mermaidMode, setMermaidMode] = useState<'diagram' | 'code'>(readonly ? 'diagram' : 'code')
+  const [mermaidSvg, setMermaidSvg] = useState('')
+  const [mermaidLoading, setMermaidLoading] = useState(false)
+  const [mermaidFailed, setMermaidFailed] = useState(false)
+  const mermaidToggleLabel =
+    mermaidMode === 'diagram'
+      ? t('commonDocEditor.codeBlockMermaidToggleCode')
+      : t('commonDocEditor.codeBlockMermaidToggleDiagram')
+
+  useEffect(() => {
+    setMermaidMode(readonly ? 'diagram' : 'code')
+  }, [readonly])
+
+  useEffect(() => {
+    if (!mermaidSupported || !renderMermaid) {
+      setMermaidSvg('')
+      setMermaidFailed(false)
+      setMermaidLoading(false)
+      setMermaidMode('code')
+      return undefined
+    }
+
+    if (mermaidMode !== 'diagram') {
+      setMermaidLoading(false)
+      return undefined
+    }
+
+    let cancelled = false
+    setMermaidLoading(true)
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const svg = await renderMermaid(code)
+          if (cancelled) return
+          setMermaidSvg(svg)
+          setMermaidFailed(!svg)
+        } catch (error) {
+          console.error('[BsDocumentCodeBlock] mermaid render failed', error)
+          if (cancelled) return
+          setMermaidSvg('')
+          setMermaidFailed(true)
+        } finally {
+          if (!cancelled) setMermaidLoading(false)
+        }
+      })()
+    }, 280)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [code, mermaidMode, mermaidSupported, renderMermaid])
+
+  /** 蓝色边框只表示整块被选中；光标进入块内不高亮 */
+  const highlighted = isDocSelectionWholeBlock(state.doc, state.selection, path)
 
   const rawHeight = node.attrs?.height
   const nodeHeight = typeof rawHeight === 'number' && rawHeight > 0 ? rawHeight : null
@@ -137,15 +198,13 @@ export function BsDocumentCodeBlock({ node, path }: BsDocumentCodeBlockProps) {
   /** 点击代码块四边热区：整块选中 */
   function onBorderPointerDown(event: ReactPointerEvent<HTMLElement>) {
     if (readonly) return
-    event.preventDefault()
     event.stopPropagation()
-    const anchorPoint = docBlockStartPoint(path)
-    const headPoint = docBlockEndPoint(state.doc, path)
-    const host = event.currentTarget.closest<HTMLElement>('[contenteditable="true"]')
-    host?.focus()
-    controller.execute({
-      type: 'setSelection',
-      selection: { anchor: anchorPoint, head: headPoint },
+    selectWholeDocBlockAt({
+      doc: state.doc,
+      path,
+      controller,
+      event,
+      root: event.currentTarget.closest<HTMLElement>('[contenteditable="true"]'),
     })
   }
 
@@ -200,7 +259,7 @@ export function BsDocumentCodeBlock({ node, path }: BsDocumentCodeBlockProps) {
     <div
       ref={hostRef}
       className="bs-doc-code-block group relative my-[0.65em]"
-      data-doc-code-block=""
+      data-doc-block-box="codeBlock"
       data-doc-code={language || null}
     >
       <CwMarkdownCodeBlockFrame
@@ -240,31 +299,91 @@ export function BsDocumentCodeBlock({ node, path }: BsDocumentCodeBlockProps) {
           )
         }
         actions={
-          codeExport ? (
-            <div
-              role="button"
-              tabIndex={0}
-              className={markdownBase.codeBlockCopyBtn}
-              aria-label={exportLabel}
-              title={exportLabel}
-              onPointerDown={(event) => {
-                event.stopPropagation()
-                event.preventDefault()
-                exportCode()
-              }}
-              onKeyDown={(event) => {
-                if (event.key !== 'Enter' && event.key !== ' ') return
-                event.preventDefault()
-                event.stopPropagation()
-                exportCode()
-              }}
-            >
-              <CwIcon name="common--action--download-line" prefix="icon" size={0.75} />
-            </div>
-          ) : null
+          <>
+            {mermaidSupported ? (
+              <span
+                className="mr-1 inline-flex items-center"
+                onPointerDown={(event) => event.stopPropagation()}
+                onMouseDown={(event) => event.stopPropagation()}
+                onKeyDown={(event) => event.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  className="rounded px-2 py-1 text-[length:var(--font-size-caption)] leading-none text-[var(--text-color-secondary)] transition-colors hover:bg-[var(--bg-color-component-hover)] hover:text-[var(--text-color-primary)]"
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    // 切到预览时源码区会被隐藏，先把焦点移走，避免光标留在不可见的编辑节点里
+                    if (mermaidMode === 'code' && document.activeElement instanceof HTMLElement) {
+                      document.activeElement.blur()
+                    }
+                    setMermaidMode((current) => (current === 'diagram' ? 'code' : 'diagram'))
+                  }}
+                >
+                  {mermaidToggleLabel}
+                </button>
+              </span>
+            ) : null}
+            {codeExport ? (
+              <div
+                role="button"
+                tabIndex={0}
+                className={markdownBase.codeBlockCopyBtn}
+                aria-label={exportLabel}
+                title={exportLabel}
+                onPointerDown={(event) => {
+                  event.stopPropagation()
+                  event.preventDefault()
+                  exportCode()
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter' && event.key !== ' ') return
+                  event.preventDefault()
+                  event.stopPropagation()
+                  exportCode()
+                }}
+              >
+                <CwIcon name="common--action--download-line" prefix="icon" size={0.75} />
+              </div>
+            ) : null}
+          </>
         }
       >
-        <pre className="m-0 whitespace-pre-wrap break-words font-inherit">
+        {mermaidSupported && mermaidMode === 'diagram' ? (
+          <div
+            className="min-w-0 py-2"
+            contentEditable={false}
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            {mermaidLoading && !mermaidSvg ? (
+              <div
+                className="flex min-h-[8rem] items-center justify-center text-[var(--text-color-secondary)]"
+                aria-busy="true"
+              >
+                <CwLoading type="spinner" size="small" />
+              </div>
+            ) : mermaidFailed ? (
+              <div className="space-y-2 rounded bg-[var(--bg-color-component-hover)] p-3">
+                <p className="m-0 text-[length:var(--font-size-caption)] leading-relaxed text-[var(--text-color-secondary)]">
+                  {t('commonDocEditor.codeBlockMermaidRenderFailed')}
+                </p>
+                <pre className="m-0 max-h-[20rem] overflow-auto whitespace-pre-wrap break-words font-mono text-[length:var(--font-size-caption)] text-[var(--text-color-primary)]">
+                  <code>{code}</code>
+                </pre>
+              </div>
+            ) : mermaidSvg ? (
+              <div
+                className="mermaid-preview min-w-0 max-w-full overflow-x-auto [&_svg]:mx-auto [&_svg]:block [&_svg]:h-auto [&_svg]:max-w-full"
+                dangerouslySetInnerHTML={{ __html: mermaidSvg }}
+              />
+            ) : (
+              <div className="min-h-[8rem]" aria-hidden="true" />
+            )}
+          </div>
+        ) : null}
+        <pre
+          className="m-0 whitespace-pre-wrap break-words font-inherit"
+          style={{ display: mermaidSupported && mermaidMode === 'diagram' ? 'none' : undefined }}
+        >
           <code
             className={`hljs block ${markdownBase.codeBlockInner}`}
             data-doc-path={docPathKey(path)}

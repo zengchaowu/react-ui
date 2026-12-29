@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import type { ImProject } from '@zengchaowu/shared/functions/chat/api/im'
+import type { WorkCodeRepo } from '@zengchaowu/shared/functions/chat/api/im'
 
 /**
  * IM Socket 的最小订阅能力。
@@ -63,7 +63,7 @@ export function isDesktopMachineOnline(machineId: string): boolean | undefined {
 }
 
 /** 将 Socket 推送的在线态合并进项目 machineBindings（HTTP 快照为初值） */
-export function mergeMachinePresenceIntoProject(project: ImProject): ImProject {
+export function mergeMachinePresenceIntoProject(project: WorkCodeRepo): WorkCodeRepo {
   if (!project.machineBindings?.length) return project
   let changed = false
   const machineBindings = project.machineBindings.map((b) => {
@@ -75,7 +75,7 @@ export function mergeMachinePresenceIntoProject(project: ImProject): ImProject {
   return changed ? { ...project, machineBindings } : project
 }
 
-export function mergeMachinePresenceIntoProjects(projects: ImProject[]): ImProject[] {
+export function mergeMachinePresenceIntoProjects(projects: WorkCodeRepo[]): WorkCodeRepo[] {
   return projects.map(mergeMachinePresenceIntoProject)
 }
 

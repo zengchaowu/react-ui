@@ -87,6 +87,7 @@ const CwChatMessageListArea = forwardRef<
     onRetryOutbound,
     onAttachmentPreviewOpen,
     onOpenPath,
+    onChoicePick,
     onInlineAttachmentsOpen,
     onForwardBundleOpen,
     onKnowledgeSourceClick,
@@ -206,6 +207,7 @@ const CwChatMessageListArea = forwardRef<
         onRetryOutbound={(message) => onRetryOutbound?.(message)}
         onAttachmentPreviewOpen={(payload) => onAttachmentPreviewOpen?.(payload)}
         onOpenPath={(path) => onOpenPath?.(path)}
+        onChoicePick={(payload) => onChoicePick?.(payload)}
         onInlineAttachmentsOpen={(message) => onInlineAttachmentsOpen?.(message)}
         onForwardBundleOpen={(message) => onForwardBundleOpen?.(message)}
         onKnowledgeSourceClick={(source) => onKnowledgeSourceClick?.(source)}

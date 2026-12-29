@@ -256,6 +256,18 @@
       "import": "./dist/components/BsAiChatMainPanelHeader/index.js",
       "default": "./dist/components/BsAiChatMainPanelHeader/index.js"
     },
+    "./BsAiChatMcpMarketPanel": {
+      "types": "./dist/components/BsAiChatMcpMarketPanel/index.d.ts",
+      "node": "./dist/components/BsAiChatMcpMarketPanel/index.js",
+      "import": "./dist/components/BsAiChatMcpMarketPanel/index.js",
+      "default": "./dist/components/BsAiChatMcpMarketPanel/index.js"
+    },
+    "./components/BsAiChatMcpMarketPanel": {
+      "types": "./dist/components/BsAiChatMcpMarketPanel/index.d.ts",
+      "node": "./dist/components/BsAiChatMcpMarketPanel/index.js",
+      "import": "./dist/components/BsAiChatMcpMarketPanel/index.js",
+      "default": "./dist/components/BsAiChatMcpMarketPanel/index.js"
+    },
     "./BsAiChatModelPicker": {
       "types": "./dist/components/BsAiChatModelPicker/index.d.ts",
       "node": "./dist/components/BsAiChatModelPicker/index.js",
@@ -1624,6 +1636,18 @@
       "import": "./dist/components/CwChatAgentToolTimeline/index.js",
       "default": "./dist/components/CwChatAgentToolTimeline/index.js"
     },
+    "./CwChatChoiceBlock": {
+      "types": "./dist/components/CwChatChoiceBlock/index.d.ts",
+      "node": "./dist/components/CwChatChoiceBlock/index.js",
+      "import": "./dist/components/CwChatChoiceBlock/index.js",
+      "default": "./dist/components/CwChatChoiceBlock/index.js"
+    },
+    "./components/CwChatChoiceBlock": {
+      "types": "./dist/components/CwChatChoiceBlock/index.d.ts",
+      "node": "./dist/components/CwChatChoiceBlock/index.js",
+      "import": "./dist/components/CwChatChoiceBlock/index.js",
+      "default": "./dist/components/CwChatChoiceBlock/index.js"
+    },
     "./CwChatConversationCell": {
       "types": "./dist/components/CwChatConversationCell/index.d.ts",
       "node": "./dist/components/CwChatConversationCell/index.js",
@@ -1732,6 +1756,18 @@
       "import": "./dist/components/CwChatForwardConversationPickerRow/index.js",
       "default": "./dist/components/CwChatForwardConversationPickerRow/index.js"
     },
+    "./CwChatMarkdownKlineBlock": {
+      "types": "./dist/components/CwChatMarkdownKlineBlock/index.d.ts",
+      "node": "./dist/components/CwChatMarkdownKlineBlock/index.js",
+      "import": "./dist/components/CwChatMarkdownKlineBlock/index.js",
+      "default": "./dist/components/CwChatMarkdownKlineBlock/index.js"
+    },
+    "./components/CwChatMarkdownKlineBlock": {
+      "types": "./dist/components/CwChatMarkdownKlineBlock/index.d.ts",
+      "node": "./dist/components/CwChatMarkdownKlineBlock/index.js",
+      "import": "./dist/components/CwChatMarkdownKlineBlock/index.js",
+      "default": "./dist/components/CwChatMarkdownKlineBlock/index.js"
+    },
     "./CwChatMarkdownMermaidBlock": {
       "types": "./dist/components/CwChatMarkdownMermaidBlock/index.d.ts",
       "node": "./dist/components/CwChatMarkdownMermaidBlock/index.js",
@@ -1743,6 +1779,18 @@
       "node": "./dist/components/CwChatMarkdownMermaidBlock/index.js",
       "import": "./dist/components/CwChatMarkdownMermaidBlock/index.js",
       "default": "./dist/components/CwChatMarkdownMermaidBlock/index.js"
+    },
+    "./CwChatMeetingBlock": {
+      "types": "./dist/components/CwChatMeetingBlock/index.d.ts",
+      "node": "./dist/components/CwChatMeetingBlock/index.js",
+      "import": "./dist/components/CwChatMeetingBlock/index.js",
+      "default": "./dist/components/CwChatMeetingBlock/index.js"
+    },
+    "./components/CwChatMeetingBlock": {
+      "types": "./dist/components/CwChatMeetingBlock/index.d.ts",
+      "node": "./dist/components/CwChatMeetingBlock/index.js",
+      "import": "./dist/components/CwChatMeetingBlock/index.js",
+      "default": "./dist/components/CwChatMeetingBlock/index.js"
     },
     "./CwChatMessageCell": {
       "types": "./dist/components/CwChatMessageCell/index.d.ts",
@@ -1948,6 +1996,18 @@
       "import": "./dist/components/CwChatOverlayStackShell/index.js",
       "default": "./dist/components/CwChatOverlayStackShell/index.js"
     },
+    "./CwChatProjectRunPanel": {
+      "types": "./dist/components/CwChatProjectRunPanel/index.d.ts",
+      "node": "./dist/components/CwChatProjectRunPanel/index.js",
+      "import": "./dist/components/CwChatProjectRunPanel/index.js",
+      "default": "./dist/components/CwChatProjectRunPanel/index.js"
+    },
+    "./components/CwChatProjectRunPanel": {
+      "types": "./dist/components/CwChatProjectRunPanel/index.d.ts",
+      "node": "./dist/components/CwChatProjectRunPanel/index.js",
+      "import": "./dist/components/CwChatProjectRunPanel/index.js",
+      "default": "./dist/components/CwChatProjectRunPanel/index.js"
+    },
     "./CwChatQueuedOutboundDock": {
       "types": "./dist/components/CwChatQueuedOutboundDock/index.d.ts",
       "node": "./dist/components/CwChatQueuedOutboundDock/index.js",
@@ -1971,6 +2031,18 @@
       "node": "./dist/components/CwChatReadonlyMessageBubbleList/index.js",
       "import": "./dist/components/CwChatReadonlyMessageBubbleList/index.js",
       "default": "./dist/components/CwChatReadonlyMessageBubbleList/index.js"
+    },
+    "./CwChatReportBlock": {
+      "types": "./dist/components/CwChatReportBlock/index.d.ts",
+      "node": "./dist/components/CwChatReportBlock/index.js",
+      "import": "./dist/components/CwChatReportBlock/index.js",
+      "default": "./dist/components/CwChatReportBlock/index.js"
+    },
+    "./components/CwChatReportBlock": {
+      "types": "./dist/components/CwChatReportBlock/index.d.ts",
+      "node": "./dist/components/CwChatReportBlock/index.js",
+      "import": "./dist/components/CwChatReportBlock/index.js",
+      "default": "./dist/components/CwChatReportBlock/index.js"
     },
     "./CwChatShell": {
       "types": "./dist/components/CwChatShell/index.d.ts",

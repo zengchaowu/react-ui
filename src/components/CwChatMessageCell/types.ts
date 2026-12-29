@@ -25,6 +25,18 @@ export interface CwChatMessageCellOwnSideActionSlotScope {
   message: ChatMessage
 }
 
+/**
+ * `im.choice` 卡片点选结果：宿主据此以当前用户身份发一条文本消息。
+ * 与 `CwChatChoiceBlock` 的 `onPick` 合并消息上下文后的形态。
+ */
+export interface CwChatChoicePickPayload {
+  message: ChatMessage
+  /** 选中的选项 id（单选长度恒为 1） */
+  optionIds: string[]
+  /** 已按共享函数拼好的回复文本 */
+  text: string
+}
+
 export interface CwChatMessageCellProps
   extends Omit<HTMLAttributes<HTMLDivElement>, 'onClick'> {
   message: ChatMessage
@@ -174,6 +186,8 @@ export interface CwChatMessageCellProps
   onOwnMessageEditCancel?: (message: ChatMessage) => void
   /** workspace：停止进行中的智能体回复 */
   onStopAiReply?: (message: ChatMessage) => void
+  /** 点选 `im.choice` 选项卡片：宿主负责发一条文本消息 */
+  onChoicePick?: (payload: CwChatChoicePickPayload) => void
 
   /** 具名插槽 `assistantShare`（作用域插槽） */
   assistantShareSlot?: (scope: CwChatMessageCellAssistantShareSlotScope) => ReactNode

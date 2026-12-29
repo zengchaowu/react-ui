@@ -11,8 +11,13 @@ import type { DocEditorController } from '@zengchaowu/shared/functions/editor/do
 import type {
   BsDocumentCodeExport,
   BsDocumentCodeHighlighter,
+  BsDocumentCommentState,
   BsDocumentFormulaRenderer,
+  BsDocumentImageOcrPort,
   BsDocumentImageUpload,
+  BsDocumentMermaidRenderer,
+  BsDocumentRefBlockSourcePort,
+  BsDocumentSyncGroupPort,
 } from '@zengchaowu/ui-shared/components/BsDocumentEditor/types'
 
 /** 表格单元格内嵌编辑器的编辑作用域：外层工具栏 / 链接弹窗据此把操作路由到当前单元格 */
@@ -37,10 +42,16 @@ export interface BsDocumentEditorContextValue {
   highlightCode?: BsDocumentCodeHighlighter
   /** 公式渲染（宿主注入，组件库不依赖 KaTeX） */
   renderFormula?: BsDocumentFormulaRenderer
+  /** Mermaid 图表渲染（宿主注入，组件库不依赖 Mermaid） */
+  renderMermaid?: BsDocumentMermaidRenderer
   /** 代码块导出（宿主注入，右键菜单里的「导出」入口） */
   codeExport?: BsDocumentCodeExport
   /** 图片替换上传（宿主注入） */
   uploadImage?: BsDocumentImageUpload
+  /** 图片 OCR 端口（宿主注入）；缺省时图片工具条 OCR 置灰 */
+  imageOcr?: BsDocumentImageOcrPort
+  /** 评论能力（宿主注入控制器与成员）；图片工具条评论入口据此启用 */
+  comments?: BsDocumentCommentState
   /** 正在输入法合成的块路径：合成期间该块不重新渲染，避免打断 IME */
   composingKey: MutableRefObject<string | null>
   /**
@@ -58,6 +69,14 @@ export interface BsDocumentEditorContextValue {
   reportTablePresence?: (
     presence: import('@zengchaowu/shared/functions/collab/docCollabCursor').DocAwarenessTablePresence | null,
   ) => void
+  /** 跨文档引用块来源端口（宿主注入）；缺省时引用块不展示打开原文 / 同步能力 */
+  refBlockSource?: BsDocumentRefBlockSourcePort
+  /** 重试某个跨文档引用来源（由编辑器根组件的 shared 运行时提供） */
+  retryRefBlock?: (sourceDocId: string, sourceBlockId: string) => void
+  /** 跨文档同步组端口（宿主注入）；缺省时同步块只保留文档内同步能力 */
+  syncGroups?: BsDocumentSyncGroupPort | null
+  /** 当前文档 id：同步组关联当前文档时使用 */
+  docId?: string | null
 }
 
 /** 上下文对象 */

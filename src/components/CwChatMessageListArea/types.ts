@@ -100,6 +100,8 @@ export interface CwChatMessageListAreaProps {
   onAttachmentPreviewOpen?: (payload: CwChatAttachmentPreviewOpenPayload) => void
   /** 等价 Vue `@open-path` */
   onOpenPath?: (path: string) => void
+  /** 等价 Vue `@choice-pick` */
+  onChoicePick?: (payload: import('../CwChatMessageCell/types').CwChatChoicePickPayload) => void
   /** 等价 Vue `@inline-attachments-open` */
   onInlineAttachmentsOpen?: (message: ChatMessage) => void
   /** 等价 Vue `@forward-bundle-open` */
