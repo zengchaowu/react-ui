@@ -18,9 +18,9 @@
   border-right: 1px solid var(--cw-excel-border);
 }
 
-/* 格子自带边框时，这条默认细线让开，黑线画在格子内侧。 */
+/* 格子自带右边线时，默认外边框整体让位；只透明颜色仍会留下 1px wrapper 白底。 */
 .cw-editable-table .cw-data-table .group > div:has([data-excel-br]) {
-  border-right-color: transparent;
+  border-right: 0;
 }
 
 .cw-editable-table .cw-data-table .cw-div__viewport .group:not(.border-b-0) > div:has([data-excel-grid='plain'])::after {
@@ -32,10 +32,19 @@
   height: 1px;
   background: var(--cw-excel-border);
   pointer-events: none;
-  z-index: var(--z-index-above);
+  /* 单元格内容 SPAN 带不透明白底时 z-index: above-high(2)，底线必须同级或更高才不会被白底盖住；
+     但不能超过 above-top(3)，否则会压住文字层。*/
+  z-index: var(--z-index-above-high);
 }
 
 .cw-editable-table .cw-data-table .cw-div__viewport .group:not(.border-b-0) > div:has([data-excel-bb])::after {
+  background: transparent;
+}
+
+/* 选中态 / 范围选区底边：wrapper 默认底线（z=2 灰线）DOM 顺序在格 span 之后，
+   会盖住蓝底边（格内 ::after, inset 0 -2px）的最底 1px，看起来底部比顶部细、左右角缺一块；
+   选中框统一接管四边，默认底线让位。 */
+.cw-editable-table .cw-data-table .cw-div__viewport .group:not(.border-b-0) > div:has([data-excel-on='1'], [data-excel-edge~='b'])::after {
   background: transparent;
 }
 
@@ -111,8 +120,9 @@
 }
 
 /*
- * 合并块外廓：与 plain 格相同，只画东、南两边（border-right + ::after 底线）。
- * 北、西由上一行底线 / 左列 border-right 负责，避免相邻合并块叠出粗线。
+ * 合并块默认只画东、南两边（border-right + ::after 底线）。
+ * 北、西由上一行底线 / 左列 border-right 负责，避免相邻合并块叠出粗线；
+ * 自定义边框统一交给内侧 .cw-excel-merge-border 的阴影绘制。
  */
 .cw-editable-table .cw-excel-merge-cell {
   z-index: var(--z-index-above-high);
@@ -120,15 +130,9 @@
   border-right: 1px solid var(--cw-excel-border);
 }
 
-/* 单元格自定义右边线：inline 样式只在有自定义边框时覆盖这两个默认值 */
-.cw-editable-table {
-  --cw-excel-br: var(--text-color-primary);
-  --cw-excel-br-width: 1px;
-}
-
+/* 自定义右边线画在铺满合并块的内阴影层；外边框清零，避免底色与边线之间夹 1px 空白。 */
 .cw-editable-table .cw-excel-merge-cell[data-excel-br] {
-  border-right-color: var(--cw-excel-br);
-  border-right-width: var(--cw-excel-br-width);
+  border-right: 0;
 }
 
 .cw-editable-table .cw-excel-merge-cell[data-excel-bb]:not(.cw-excel-merge-selected)::after {
@@ -150,10 +154,15 @@
   z-index: var(--z-index-above);
 }
 
-/* 子元素的 position 会盖掉 absolute，白底也会盖住内阴影。边框层要铺满合并块，并压在白底上。 */
+/*
+ * 子元素的 position 会盖掉 absolute，白底也会盖住内阴影。边框层要铺满合并块，并压在白底上。
+ * z-index 只能取 above-high：选中框的 ::before/::after 是 above-top，两者同层时
+ * .cw-excel-merge-border 在 DOM 里排在 ::before 之后，反而会盖住左侧/右侧那条 2px 蓝边，
+ * 右竖线变成半蓝半灰、看起来比左边细。低一级才能让选中框稳定压在上面。
+ */
 .cw-editable-table .cw-excel-merge-cell > .cw-excel-merge-border {
   position: absolute;
-  z-index: var(--z-index-above-top);
+  z-index: var(--z-index-above-high);
 }
 
 /* 底边线和选中框都画在文字上面。outline 会被合并块的 overflow:hidden 裁掉。 */
@@ -227,6 +236,12 @@
   background-image: linear-gradient(var(--cw-excel-selection-bg), var(--cw-excel-selection-bg));
 }
 
+/* 合并块内容 SPAN 带用户设的不透明白底时，会盖住合并块自身的选中态浅蓝填充；
+   选区内让内容 SPAN 背景透明，浅蓝填充才能透出。内联 background-color 必须用 !important 覆盖。 */
+.cw-editable-table .cw-data-table .cw-excel-merge-cell[data-excel-in] > span.relative {
+  background-color: transparent !important;
+}
+
 /* 合并块上的选区边：浮层格自带整块尺寸，边按整块画（::after 已被默认底线与选中框占用，这里覆盖） */
 .cw-editable-table .cw-data-table .cw-excel-merge-cell[data-excel-edge]::before,
 .cw-editable-table .cw-data-table .cw-excel-merge-cell[data-excel-edge]::after {
@@ -262,12 +277,14 @@
 }
 
 /*
- * 合并块的 ::before 是「遮住底层网格」的底色层（background: inherit），必须始终在内容下面。
- * 上面的通用选区边规则会把它的 z-index 提到 above-top；合并块被选区矩形纳入后，
- * 继承来的选区填充色就会整块盖住合并块里的文字（表现为选中后文字消失）。
+ * 合并块的 ::before 原本是「遮住底层网格」的底色层（background: inherit），必须始终在内容下面。
+ * 但合并块被选区矩形纳入后，::before 还要画左右竖线（inset 2px 0 / -2px 0），竖线在 z-index: base 会被内容层盖住。
+ * 解决：内容 SPAN 自身已有不透明白底遮网格，::before 不再需要重复遮一次——只保留竖线职责，
+ * background 改透明，z-index 提到 above-top，竖线就能看见且不会盖住文字。
  */
 .cw-editable-table .cw-data-table .cw-excel-merge-cell[data-excel-edge]::before {
-  z-index: var(--z-index-base);
+  z-index: var(--z-index-above-top);
+  background: transparent;
 }
 /*
  * 调整行列宽高手柄：命中区保持原尺寸，可见指示条收成 2px。

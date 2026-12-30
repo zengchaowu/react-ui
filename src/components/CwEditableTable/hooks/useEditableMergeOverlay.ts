@@ -68,12 +68,6 @@ export function useEditableMergeOverlay(options: {
             left: `${current.layoutLeft(merge.col)}px`,
             width: `${sumWidths(merge.col, merge.col + merge.colspan, current.layoutWidth)}px`,
             ...(cellStyle?.fill ? { backgroundColor: cellStyle.fill } : {}),
-            ...(border.rightColor
-              ? {
-                  '--cw-excel-br': border.rightColor,
-                  '--cw-excel-br-width': `${border.rightWidth}px`,
-                }
-              : {}),
           },
         })
         continue
@@ -101,12 +95,6 @@ export function useEditableMergeOverlay(options: {
           width: `${sumWidths(merge.col, merge.col + merge.colspan, current.layoutWidth)}px`,
           height: `${current.layoutRowSpanHeight(rowStart, end - rowStart)}px`,
           ...(cellStyle?.fill ? { backgroundColor: cellStyle.fill } : {}),
-          ...(border.rightColor
-            ? {
-                '--cw-excel-br': border.rightColor,
-                '--cw-excel-br-width': `${border.rightWidth}px`,
-              }
-            : {}),
         },
       })
     }

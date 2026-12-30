@@ -870,7 +870,9 @@ export const CwEditableTable = forwardRef<CwEditableTableHandle, CwEditableTable
         onDragOver={handleImageDragOver}
         onDrop={handleImageDrop}
       >
-        {formulaBar ? (
+        {/* 只读态不渲染公式栏：它自带 border-b，只读时上方工具栏又被摘掉，
+            两条下边框紧贴会显得特别粗；只读只是查看选中格值，没有编辑价值 */}
+        {formulaBar && !previewing ? (
           <EditableFormulaBar
             label={selectionLabelText}
             text={selectionText}
