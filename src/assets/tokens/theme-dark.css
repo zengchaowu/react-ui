@@ -172,7 +172,7 @@
   --chat-ding-row-hover-bg: color-mix(in srgb, var(--text-color-anti) 6%, var(--bg-color-container));
   --chat-ding-row-selected-bg: color-mix(in srgb, var(--brand-color-6) 8%, var(--chat-ding-sidebar-bg));
   --chat-ding-sidebar-bg: var(--bg-color-container);
-  --chat-message-area-bg: var(--bg-color-page);
+  --chat-message-area-bg: var(--bg-color-container);
   --chat-message-bubble-media-muted-bg: var(--bg-color-secondarycomponent);
   --chat-message-bubble-own-bg: color-mix(in srgb, var(--success-color-6) 28%, var(--bg-color-component));
   --chat-message-bubble-own-border: color-mix(in srgb, var(--text-color-primary) 6%, var(--border-color));
@@ -181,7 +181,7 @@
   --chat-message-bubble-progress-track: color-mix(in srgb, var(--text-color-anti) 12%, transparent);
   --chat-message-card-bg: var(--bg-color-secondarycontainer);
   --chat-message-row-selected-bg: color-mix(in srgb, var(--text-color-anti) 8%, transparent);
-  --chat-navbar-bg: var(--chat-message-area-bg);
+  --chat-navbar-bg: var(--bg-color-container);
   --chat-voice-recording-cancel-bg: #FA5151;
   --chat-voice-recording-dock-bg: #4c4c4c;
   --chat-voice-recording-hold-bg: #95EC69;
